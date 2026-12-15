@@ -21,6 +21,7 @@ def hit(
         page_start=page,
         page_end=page_end or page,
         title=title,
+        section_title=None,
         text=text,
         source_kind=source_kind,
         token_count=token_count or max(1, len(text) // 4),

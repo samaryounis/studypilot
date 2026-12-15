@@ -96,3 +96,26 @@ def test_estimate_tokens():
     assert estimate_tokens("") == 0
     assert estimate_tokens("abcd") == 1
     assert estimate_tokens("abcde") == 2
+
+
+def test_merged_the_end_slide_does_not_become_the_title():
+    doc = _doc(_page(32, words(80), "Worst-Case Complexity"), _page(33, "The End", "The End"))
+    [chunk] = Chunker().build_chunks(doc, "C", "f.pdf")
+    assert chunk.title == "Worst-Case Complexity"
+    assert chunk.section_title is None
+
+
+def test_untitled_formula_slide_inherits_the_nearest_heading():
+    doc = _doc(
+        _page(12, words(50), "Solving Recurrences"),
+        _page(13, words(50, "s(n)"), None),
+        _page(14, words(50, "T(n)"), None),
+        _page(15, words(50), "Master theorem"),
+    )
+    chunks = Chunker().build_chunks(doc, "C", "f.pdf")
+    assert [(c.title, c.section_title) for c in chunks] == [
+        ("Solving Recurrences", None),
+        (None, "Solving Recurrences"),
+        (None, "Solving Recurrences"),
+        ("Master theorem", None),
+    ]

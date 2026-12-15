@@ -42,13 +42,27 @@ class Chunker:
         groups.sort(key=lambda g: (g[0].page_number, g[0].source_kind != "body"))
 
         drafts: list[ChunkDraft] = []
+        heading: str | None = None  # nearest title seen so far, in page order
         for group in groups:
             text = "\n\n".join(p.text for p in group if p.text).strip()
             if not text:
                 continue  # nothing searchable (e.g. image-only page)
             first, last = group[0], group[-1]
-            title = last.title or first.title
-            section_title = first.title if len(group) > 1 and first.title != title else None
+            # The title comes from the slide with the most content, so a merged
+            # "The End" or title slide never names the chunk.
+            main = max(group, key=lambda p: p.word_count)
+            title = main.title or next((p.title for p in group if p.title), None)
+            # Section heading: a divider merged in before the main slide (e.g. a
+            # "Normalization" title slide), or, for a slide without a title
+            # (formula-only), the nearest title before it.
+            before_main = group[: group.index(main)]
+            section_title = next((p.title for p in before_main if p.title), None)
+            if title is None:
+                section_title = section_title or heading
+            if section_title == title:
+                section_title = None
+            if first.source_kind == "body":
+                heading = title or heading
             needs_ocr = any(
                 p.has_images and p.word_count < config.ocr_word_threshold for p in group
             )

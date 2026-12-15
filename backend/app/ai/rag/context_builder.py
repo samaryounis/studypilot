@@ -31,7 +31,8 @@ class ContextBuilder:
         c = hit.chunk
         pages = str(c.page_start) if c.page_start == c.page_end else f"{c.page_start}-{c.page_end}"
         kind = ", speaker notes" if c.source_kind == "notes" else ""
-        title = c.title or "-"
+        # A formula-only slide has no title; name it after its section instead.
+        title = c.title or (f"{c.section_title} (cont.)" if c.section_title else "-")
         return (
             f"[{label}] file: {hit.file_name}, slide/page: {pages}{kind}, title: {title}\n{c.text}"
         )

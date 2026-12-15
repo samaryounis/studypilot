@@ -37,3 +37,21 @@ def test_corrupt_files_raise_validation_failed():
         PdfParser().parse(b"%PDF-broken", "x.pdf")
     with pytest.raises(ValidationFailed):
         PptxParser().parse(b"PK\x03\x04broken", "x.pptx")
+
+
+def test_pdf_title_skips_formulas_and_bullets_and_low_lines():
+    import pymupdf
+
+    doc = pymupdf.open()
+    formula = doc.new_page()  # page height 842: top 30% is y <= 252
+    formula.insert_text((72, 60), "2T(n/2) + c", fontsize=40)
+    formula.insert_text((72, 120), "- bullet point text", fontsize=40)
+    formula.insert_text((72, 600), "Big text far down the page", fontsize=60)
+    titled = doc.new_page()
+    titled.insert_text((72, 60), "Master theorem", fontsize=32)
+    titled.insert_text((72, 120), "Recurrence Examples Below", fontsize=32)
+    content = doc.tobytes()
+
+    parsed = PdfParser().parse(content, "x.pdf")
+    assert parsed.pages[0].title is None
+    assert parsed.pages[1].title == "Master theorem"  # same size: topmost wins
