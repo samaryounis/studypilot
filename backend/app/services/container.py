@@ -6,6 +6,9 @@ from functools import cached_property
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import Embedder
+from app.ai.llm import LLMClient
+from app.ai.prompt_registry import PromptRegistry
+from app.ai.rag.answerer import GroundedAnswerer
 from app.ai.rag.retriever import HybridRetriever
 from app.core.clock import Clock
 from app.core.config import Settings
@@ -29,12 +32,14 @@ class ServiceContainer:
         clock: Clock,
         embedder: Embedder,
         storage: StorageClient,
+        llm: LLMClient,
     ):
         self.session = session
         self.settings = settings
         self.clock = clock
         self.embedder = embedder
         self.storage = storage
+        self.llm = llm
 
     # Repositories
     @cached_property
@@ -78,6 +83,21 @@ class ServiceContainer:
             max_upload_bytes=self.settings.max_upload_mb * 1024 * 1024,
         )
 
+    # AI building blocks
+    @cached_property
+    def retriever(self) -> HybridRetriever:
+        return HybridRetriever(self.chunk_repo, self.embedder)
+
+    @cached_property
+    def answerer(self) -> GroundedAnswerer:
+        return GroundedAnswerer(
+            self.retriever,
+            self.llm,
+            PromptRegistry(),
+            min_similarity=self.settings.relevance_min_similarity,
+            max_context_tokens=self.settings.context_max_tokens,
+        )
+
     @cached_property
     def search(self) -> SearchService:
-        return SearchService(HybridRetriever(self.chunk_repo, self.embedder), self.access)
+        return SearchService(self.retriever, self.answerer, self.access)

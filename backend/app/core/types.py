@@ -42,3 +42,33 @@ class RetrievalResult:
     chunks: list[ScoredChunk]
     best_similarity: float
     keyword_hits: int
+
+
+@dataclass(frozen=True)
+class SourceBundle:
+    """The numbered sources shown to the LLM (S1...), kept to verify citations."""
+
+    labels: dict[str, ScoredChunk]
+    rendered_text: str
+
+
+@dataclass(frozen=True)
+class Citation:
+    """The one citation shape used by the API, chat, quizzes and exams."""
+
+    marker: str
+    material_id: UUID
+    file_name: str
+    page_start: int
+    page_end: int
+    snippet: str
+    viewer_url: str
+
+
+@dataclass(frozen=True)
+class GroundedResult:
+    status: str  # answered | partial | not_found
+    answer: str
+    citations: list[Citation]
+    missing_info: str | None = None
+    prompt_version: str | None = None

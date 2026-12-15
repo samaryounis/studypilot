@@ -1,17 +1,29 @@
 """SearchService: search the materials without any LLM (L3)."""
 
+from dataclasses import asdict
 from uuid import UUID
 
+from app.ai.rag.answerer import GroundedAnswerer
 from app.ai.rag.retriever import HybridRetriever
-from app.schemas.search import SearchRequest, SearchResponse, SearchResultOut
+from app.schemas.common import CitationOut
+from app.schemas.search import (
+    AskRequest,
+    AskResponse,
+    SearchRequest,
+    SearchResponse,
+    SearchResultOut,
+)
 from app.services.access_service import AccessService
 
 SNIPPET_CHARS = 200
 
 
 class SearchService:
-    def __init__(self, retriever: HybridRetriever, access: AccessService):
+    def __init__(
+        self, retriever: HybridRetriever, answerer: GroundedAnswerer, access: AccessService
+    ):
         self.retriever = retriever
+        self.answerer = answerer
         self.access = access
 
     async def search(self, user_id: UUID, req: SearchRequest) -> SearchResponse:
@@ -35,6 +47,17 @@ class SearchService:
                 )
                 for hit in result.chunks
             ]
+        )
+
+    async def ask(self, user_id: UUID, req: AskRequest) -> AskResponse:
+        """A grounded answer with citations, or the fixed not-found message."""
+        course_ids = await self._resolve_courses(user_id, req.course_id)
+        result = await self.answerer.answer(req.question, course_ids, material_id=req.material_id)
+        return AskResponse(
+            status=result.status,
+            answer=result.answer,
+            citations=[CitationOut(**asdict(c)) for c in result.citations],
+            missing_info=result.missing_info,
         )
 
     async def _resolve_courses(self, user_id: UUID, course_id: UUID | None) -> list[UUID]:

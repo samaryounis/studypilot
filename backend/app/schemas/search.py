@@ -1,7 +1,9 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.schemas.common import CitationOut
 
 
 class SearchRequest(BaseModel):
@@ -28,3 +30,18 @@ class SearchResultOut(BaseModel):
 
 class SearchResponse(BaseModel):
     results: list[SearchResultOut]
+
+
+class AskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: Annotated[str, Field(min_length=1, max_length=1000)]
+    course_id: UUID | None = None
+    material_id: UUID | None = None
+
+
+class AskResponse(BaseModel):
+    status: Literal["answered", "partial", "not_found"]
+    answer: str
+    citations: list[CitationOut]
+    missing_info: str | None

@@ -76,3 +76,12 @@ class HybridRetriever:
             best_similarity=max((s for _, _, s in vector_hits), default=0.0),
             keyword_hits=len(keyword_hits),
         )
+
+
+def passes_gate(result: RetrievalResult, min_similarity: float) -> bool:
+    """The relevance gate: worth asking the LLM only if meaning search found
+    something close enough, or keyword search found the words at all. Lives
+    here because it needs the scores only retrieval has."""
+    if not result.chunks:
+        return False
+    return result.best_similarity >= min_similarity or result.keyword_hits > 0

@@ -35,7 +35,7 @@ def get_services(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> ServiceContainer:
     state = request.app.state
-    return ServiceContainer(session, settings, clock, state.embedder, state.storage)
+    return ServiceContainer(session, settings, clock, state.embedder, state.storage, state.llm)
 
 
 async def get_current_user(

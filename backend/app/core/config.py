@@ -28,6 +28,11 @@ class Settings(BaseSettings):
 
     # AI. "fake" = offline HashingEmbedder (no key, no cost, keyword-level quality).
     embedding_provider: str = "fake"
+    # "fake" = offline ExtractiveFakeLLM (copies the top source's first sentence).
+    llm_provider: str = "fake"
+    # Relevance gate: below this similarity AND no keyword hit => "not found".
+    relevance_min_similarity: float = 0.35
+    context_max_tokens: int = 6000
 
     # MVP single-user mode: every request acts as this user until real
     # sign-in (Supabase JWT) replaces it. Only api/deps.get_current_user reads these.

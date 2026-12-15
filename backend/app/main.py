@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.embeddings import build_embedder
+from app.ai.llm import build_llm
 from app.api.router import api_router
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
@@ -26,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = create_engine_from_settings(settings)
         app.state.session_factory = create_session_factory(engine)
         app.state.embedder = build_embedder(settings.embedding_provider)
+        app.state.llm = build_llm(settings.llm_provider)
         app.state.storage = LocalStorage(settings.storage_dir)
         app.state.pipeline = IngestionPipeline(
             app.state.session_factory, app.state.storage, app.state.embedder, Clock()
