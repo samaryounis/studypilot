@@ -1,0 +1,22 @@
+// Friendly names for the generated backend types (schema.d.ts comes from
+// `pnpm gen:api`; never edit it by hand).
+import type { components } from "./schema";
+
+type S = components["schemas"];
+
+export type Course = S["CourseOut"];
+export type CourseDetail = S["CourseDetailOut"];
+export type CourseCreate = S["CourseCreate"];
+export type Material = S["MaterialOut"];
+export type MaterialUploaded = S["MaterialUploadedOut"];
+export type PageContent = S["PageContentOut"];
+export type Citation = S["CitationOut"];
+export type AskRequest = S["AskRequest"];
+export type AskResponse = S["AskResponse"];
+export type Quiz = S["QuizOut"];
+export type QuizItem = S["QuizItemOut"];
+export type QuizCreate = S["QuizCreate"];
+export type AnswerSubmit = S["AnswerSubmit"];
+export type AnswerFeedback = S["AnswerFeedbackOut"];
+export type QuizFinish = S["QuizFinishOut"];
+export type Verdict = S["ItemResultOut"]["verdict"];

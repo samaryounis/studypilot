@@ -15,3 +15,18 @@ format:     ## Auto-fix style
 
 migrate:    ## Apply database migrations
 	cd backend && uv run alembic upgrade head
+
+# Web app (web/). Needs Node 22 and pnpm.
+.PHONY: web web-test web-e2e api-types
+
+web:        ## Run the web app on http://localhost:3000 (start `make dev` too)
+	cd web && pnpm dev
+
+web-test:   ## Type-check and run the web unit tests
+	cd web && pnpm typecheck && pnpm test
+
+web-e2e:    ## Browser test of upload → ask → citation → quiz (both servers running)
+	cd web && pnpm e2e
+
+api-types:  ## Regenerate web/src/lib/api/schema.d.ts after changing the API
+	cd web && pnpm gen:api

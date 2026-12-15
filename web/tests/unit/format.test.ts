@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { fileSize, isMaterialBusy, materialStatusLabel, pageLabel, percent } from "@/lib/format";
+
+describe("percent", () => {
+  it("rounds a 0..1 score", () => {
+    expect(percent(0.456)).toBe("46%");
+    expect(percent(1)).toBe("100%");
+    expect(percent(0)).toBe("0%");
+  });
+  it("clamps out-of-range values", () => {
+    expect(percent(1.2)).toBe("100%");
+    expect(percent(-0.1)).toBe("0%");
+  });
+  it("shows a dash when there is no score yet", () => {
+    expect(percent(null)).toBe("–");
+    expect(percent(undefined)).toBe("–");
+  });
+});
+
+describe("pageLabel", () => {
+  it("uses one slide when start equals end", () => {
+    expect(pageLabel(4, 4)).toBe("slide 4");
+    expect(pageLabel(4)).toBe("slide 4");
+  });
+  it("uses a range otherwise", () => {
+    expect(pageLabel(4, 6)).toBe("slides 4–6");
+  });
+});
+
+describe("material status", () => {
+  it("labels known statuses and passes unknown ones through", () => {
+    expect(materialStatusLabel("embedding")).toBe("Indexing");
+    expect(materialStatusLabel("weird")).toBe("weird");
+  });
+  it("is busy until ready or failed", () => {
+    expect(isMaterialBusy("parsing")).toBe(true);
+    expect(isMaterialBusy("ready")).toBe(false);
+    expect(isMaterialBusy("failed")).toBe(false);
+  });
+});
+
+describe("fileSize", () => {
+  it("picks a readable unit", () => {
+    expect(fileSize(500)).toBe("500 B");
+    expect(fileSize(2048)).toBe("2 KB");
+    expect(fileSize(2.5 * 1024 * 1024)).toBe("2.5 MB");
+  });
+});
