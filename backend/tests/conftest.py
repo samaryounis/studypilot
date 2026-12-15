@@ -20,12 +20,17 @@ TEST_DATABASE_URL = _ENV.get("TEST_DATABASE_URL")
 
 
 @pytest.fixture(scope="session")
-def settings() -> Settings:
+def settings(tmp_path_factory) -> Settings:
     if not TEST_DATABASE_URL:
         pytest.exit("Set TEST_DATABASE_URL (see .env.example) to run the tests.", returncode=2)
     if TEST_DATABASE_URL == _ENV.get("DATABASE_URL"):
         pytest.exit("TEST_DATABASE_URL must differ from DATABASE_URL: tests wipe it.", returncode=2)
-    return Settings(app_env="test", database_url=TEST_DATABASE_URL)
+    return Settings(
+        app_env="test",
+        database_url=TEST_DATABASE_URL,
+        storage_dir=str(tmp_path_factory.mktemp("uploads")),
+        resume_ingestion_on_startup=False,
+    )
 
 
 @pytest.fixture(scope="session")
@@ -43,7 +48,7 @@ async def _clean_tables(request, settings: Settings) -> AsyncIterator[None]:
         return
     engine = create_async_engine(settings.database_url)
     async with engine.begin() as conn:
-        await conn.execute(text("TRUNCATE profiles CASCADE"))
+        await conn.execute(text("TRUNCATE profiles, courses CASCADE"))
     await engine.dispose()
 
 

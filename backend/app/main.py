@@ -1,16 +1,21 @@
 """Application factory. A factory (not a module-level app) so tests can build
 an isolated app with their own settings."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.ai.embeddings import build_embedder
 from app.api.router import api_router
+from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.db.session import create_engine_from_settings, create_session_factory
+from app.ingestion.pipeline import IngestionPipeline
+from app.ingestion.storage import LocalStorage
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -20,7 +25,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine_from_settings(settings)
         app.state.session_factory = create_session_factory(engine)
+        app.state.embedder = build_embedder(settings.embedding_provider)
+        app.state.storage = LocalStorage(settings.storage_dir)
+        app.state.pipeline = IngestionPipeline(
+            app.state.session_factory, app.state.storage, app.state.embedder, Clock()
+        )
+        resume = None
+        if settings.resume_ingestion_on_startup:
+            # Finish uploads a restart interrupted, without delaying startup.
+            resume = asyncio.create_task(app.state.pipeline.resume_stuck())
         yield
+        if resume is not None and not resume.done():
+            resume.cancel()
         await engine.dispose()
 
     app = FastAPI(

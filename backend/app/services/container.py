@@ -5,24 +5,79 @@ from functools import cached_property
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ai.embeddings import Embedder
+from app.ai.rag.retriever import HybridRetriever
 from app.core.clock import Clock
 from app.core.config import Settings
+from app.ingestion.storage import StorageClient
 from app.repositories.account_repo import AccountRepository
+from app.repositories.chunk_repo import ChunkRepository
+from app.repositories.course_repo import CourseRepository
+from app.repositories.material_repo import MaterialRepository
+from app.services.access_service import AccessService
+from app.services.course_service import CourseService
+from app.services.material_service import MaterialService
 from app.services.profile_service import ProfileService
+from app.services.search_service import SearchService
 
 
 class ServiceContainer:
-    def __init__(self, session: AsyncSession, settings: Settings, clock: Clock):
+    def __init__(
+        self,
+        session: AsyncSession,
+        settings: Settings,
+        clock: Clock,
+        embedder: Embedder,
+        storage: StorageClient,
+    ):
         self.session = session
         self.settings = settings
         self.clock = clock
+        self.embedder = embedder
+        self.storage = storage
 
     # Repositories
     @cached_property
     def accounts(self) -> AccountRepository:
         return AccountRepository(self.session)
 
-    # Services (L2)
+    @cached_property
+    def course_repo(self) -> CourseRepository:
+        return CourseRepository(self.session)
+
+    @cached_property
+    def material_repo(self) -> MaterialRepository:
+        return MaterialRepository(self.session)
+
+    @cached_property
+    def chunk_repo(self) -> ChunkRepository:
+        return ChunkRepository(self.session)
+
+    # L1
+    @cached_property
+    def access(self) -> AccessService:
+        return AccessService(self.course_repo, self.accounts)
+
+    # L2
     @cached_property
     def profile(self) -> ProfileService:
         return ProfileService(self.accounts)
+
+    # L3
+    @cached_property
+    def courses(self) -> CourseService:
+        return CourseService(self.course_repo, self.material_repo, self.access)
+
+    @cached_property
+    def materials(self) -> MaterialService:
+        return MaterialService(
+            self.material_repo,
+            self.chunk_repo,
+            self.access,
+            self.storage,
+            max_upload_bytes=self.settings.max_upload_mb * 1024 * 1024,
+        )
+
+    @cached_property
+    def search(self) -> SearchService:
+        return SearchService(HybridRetriever(self.chunk_repo, self.embedder), self.access)

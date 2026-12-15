@@ -10,10 +10,12 @@ class ProfileService:
     def __init__(self, accounts: AccountRepository):
         self.accounts = accounts
 
-    async def ensure_profile(self, user: CurrentUser) -> Profile:
+    async def ensure_profile(self, user: CurrentUser, can_create_course: bool = False) -> Profile:
         """Create the profile row on first contact, else return it."""
         return await self.accounts.upsert_profile(
-            user.id, display_name_default=user.email.split("@")[0]
+            user.id,
+            display_name_default=user.email.split("@")[0],
+            can_create_course=can_create_course,
         )
 
     async def get_me(self, user: CurrentUser) -> MeOut:

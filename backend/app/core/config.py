@@ -21,6 +21,14 @@ class Settings(BaseSettings):
 
     allowed_origins: list[str] = ["http://localhost:3000"]
 
+    # Uploads and ingestion
+    storage_dir: str = "data/uploads"  # local disk in the MVP; Supabase Storage later
+    max_upload_mb: int = 50
+    resume_ingestion_on_startup: bool = True
+
+    # AI. "fake" = offline HashingEmbedder (no key, no cost, keyword-level quality).
+    embedding_provider: str = "fake"
+
     # MVP single-user mode: every request acts as this user until real
     # sign-in (Supabase JWT) replaces it. Only api/deps.get_current_user reads these.
     dev_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")

@@ -1,13 +1,23 @@
-"""Identity tables (spec §7.1). Phase 0 has only profiles; courses and
-course_members arrive in Phase 1."""
+"""Identity tables (spec §7.1): profiles, courses, course_members."""
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, Integer, String, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.db.base import Base, TimestampMixin
+from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Profile(TimestampMixin, Base):
@@ -29,4 +39,39 @@ class Profile(TimestampMixin, Base):
     )
     can_create_course: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false"), nullable=False
+    )
+
+
+class Course(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "courses"
+
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(40))
+    term: Mapped[str | None] = mapped_column(String(40))
+    color: Mapped[str | None] = mapped_column(String(20))
+    invite_code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL")
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CourseMember(Base):
+    """Membership is the root of every permission check."""
+
+    __tablename__ = "course_members"
+    __table_args__ = (
+        CheckConstraint("role IN ('student', 'admin')", name="role"),
+        Index("ix_course_members_user_id", "user_id"),
+    )
+
+    course_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(10), nullable=False)
+    joined_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
     )
