@@ -72,3 +72,32 @@ class GroundedResult:
     citations: list[Citation]
     missing_info: str | None = None
     prompt_version: str | None = None
+
+
+@dataclass(frozen=True)
+class QuestionDraft:
+    """A validated generated question, before it is saved to the bank."""
+
+    chunk_id: UUID
+    type: str
+    difficulty: str
+    question: str
+    options: list[str] | None
+    correct_index: int | None
+    reference_answer: str
+    key_points: list[str]
+    explanation: str
+    model: str
+    prompt_version: str
+
+
+@dataclass(frozen=True)
+class GradeOutcome:
+    """The single result of grading one answer."""
+
+    verdict: str  # correct | partially_correct | wrong
+    score: float
+    explanation: str
+    matched_points: list[str]
+    missing_points: list[str]
+    graded_by: str  # code | llm

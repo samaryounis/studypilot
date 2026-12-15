@@ -139,6 +139,21 @@ class ChunkRepository(BaseRepository):
         rows = await self.session.execute(query.order_by(rank.desc(), Chunk.id).limit(top_k))
         return [(chunk, file_name, float(r)) for chunk, file_name, r in rows.all()]
 
+    async def list_for_range(
+        self, material_id: UUID, page_from: int | None = None, page_to: int | None = None
+    ) -> list[Chunk]:
+        """Chunks overlapping a page range (the whole file if no range)."""
+        query = select(Chunk).where(Chunk.material_id == material_id)
+        if page_from is not None:
+            query = query.where(Chunk.page_end >= page_from)
+        if page_to is not None:
+            query = query.where(Chunk.page_start <= page_to)
+        rows = await self.session.execute(query.order_by(Chunk.chunk_index))
+        return list(rows.scalars())
+
+    async def get(self, chunk_id: UUID) -> Chunk | None:
+        return await self._one_or_none(select(Chunk).where(Chunk.id == chunk_id))
+
     async def get_page(self, material_id: UUID, page: int) -> list[Chunk]:
         rows = await self.session.execute(
             select(Chunk)

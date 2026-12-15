@@ -1,0 +1,30 @@
+from uuid import UUID
+
+from fastapi import APIRouter, status
+
+from app.api.deps import ServicesDep, UserDep
+from app.schemas.quiz import AnswerFeedbackOut, AnswerSubmit, QuizCreate, QuizFinishOut, QuizOut
+
+router = APIRouter(prefix="/quizzes", tags=["quizzes"])
+
+
+@router.post("", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
+async def create_quiz(body: QuizCreate, user: UserDep, services: ServicesDep) -> QuizOut:
+    return await services.quizzes.create_quiz(user.id, body)
+
+
+@router.get("/{quiz_id}", response_model=QuizOut)
+async def get_quiz(quiz_id: UUID, user: UserDep, services: ServicesDep) -> QuizOut:
+    return await services.quizzes.get_quiz(user.id, quiz_id)
+
+
+@router.post("/{quiz_id}/answers", response_model=AnswerFeedbackOut)
+async def submit_answer(
+    quiz_id: UUID, body: AnswerSubmit, user: UserDep, services: ServicesDep
+) -> AnswerFeedbackOut:
+    return await services.quizzes.submit_answer(user.id, quiz_id, body)
+
+
+@router.post("/{quiz_id}/finish", response_model=QuizFinishOut)
+async def finish_quiz(quiz_id: UUID, user: UserDep, services: ServicesDep) -> QuizFinishOut:
+    return await services.quizzes.finish_quiz(user.id, quiz_id)

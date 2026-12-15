@@ -11,3 +11,27 @@ class GroundedAnswerLLM(BaseModel):
     answer: str = ""
     used_sources: list[str] = Field(default_factory=list)
     missing_info: str | None = None
+
+
+class QuestionLLM(BaseModel):
+    type: Literal["mcq", "short", "true_false"]
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
+    question: str
+    options: list[str] | None = None
+    correct_index: int | None = None
+    reference_answer: str
+    key_points: list[str] = Field(default_factory=list)
+    explanation: str = ""
+    source: str  # label of the SOURCE block, e.g. "C2"
+
+
+class QuestionBatchLLM(BaseModel):
+    questions: list[QuestionLLM]
+
+
+class GradeLLM(BaseModel):
+    verdict: Literal["correct", "partially_correct", "wrong"]
+    matched_key_points: list[str] = Field(default_factory=list)
+    missing_key_points: list[str] = Field(default_factory=list)
+    explanation: str
+    score_hint: float | None = Field(default=None, ge=0, le=1)

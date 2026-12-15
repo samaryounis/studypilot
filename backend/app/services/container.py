@@ -6,6 +6,8 @@ from functools import cached_property
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import Embedder
+from app.ai.generators.answer_grader import AnswerGrader
+from app.ai.generators.question_generator import QuestionGenerator
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.rag.answerer import GroundedAnswerer
@@ -14,13 +16,18 @@ from app.core.clock import Clock
 from app.core.config import Settings
 from app.ingestion.storage import StorageClient
 from app.repositories.account_repo import AccountRepository
+from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.material_repo import MaterialRepository
+from app.repositories.question_repo import QuestionRepository
+from app.repositories.quiz_repo import QuizRepository
 from app.services.access_service import AccessService
 from app.services.course_service import CourseService
+from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.profile_service import ProfileService
+from app.services.quiz_service import QuizService
 from app.services.search_service import SearchService
 
 
@@ -58,10 +65,26 @@ class ServiceContainer:
     def chunk_repo(self) -> ChunkRepository:
         return ChunkRepository(self.session)
 
+    @cached_property
+    def question_repo(self) -> QuestionRepository:
+        return QuestionRepository(self.session)
+
+    @cached_property
+    def quiz_repo(self) -> QuizRepository:
+        return QuizRepository(self.session)
+
+    @cached_property
+    def attempt_repo(self) -> AttemptRepository:
+        return AttemptRepository(self.session)
+
     # L1
     @cached_property
     def access(self) -> AccessService:
         return AccessService(self.course_repo, self.accounts)
+
+    @cached_property
+    def grading(self) -> GradingService:
+        return GradingService(AnswerGrader(self.llm, self.prompts))
 
     # L2
     @cached_property
@@ -85,6 +108,10 @@ class ServiceContainer:
 
     # AI building blocks
     @cached_property
+    def prompts(self) -> PromptRegistry:
+        return PromptRegistry()
+
+    @cached_property
     def retriever(self) -> HybridRetriever:
         return HybridRetriever(self.chunk_repo, self.embedder)
 
@@ -93,7 +120,7 @@ class ServiceContainer:
         return GroundedAnswerer(
             self.retriever,
             self.llm,
-            PromptRegistry(),
+            self.prompts,
             min_similarity=self.settings.relevance_min_similarity,
             max_context_tokens=self.settings.context_max_tokens,
         )
@@ -101,3 +128,17 @@ class ServiceContainer:
     @cached_property
     def search(self) -> SearchService:
         return SearchService(self.retriever, self.answerer, self.access)
+
+    @cached_property
+    def quizzes(self) -> QuizService:
+        return QuizService(
+            quizzes=self.quiz_repo,
+            questions=self.question_repo,
+            attempts=self.attempt_repo,
+            materials=self.material_repo,
+            chunks=self.chunk_repo,
+            access=self.access,
+            grading=self.grading,
+            generator=QuestionGenerator(self.llm, self.prompts),
+            clock=self.clock,
+        )

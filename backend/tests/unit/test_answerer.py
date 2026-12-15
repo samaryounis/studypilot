@@ -1,6 +1,6 @@
 import pytest
 
-from app.ai.llm import ExtractiveFakeLLM
+from app.ai.fake_llm import ExtractiveFakeLLM
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.rag.answerer import NOT_FOUND_MESSAGE, GroundedAnswerer
 from app.ai.rag.retriever import passes_gate

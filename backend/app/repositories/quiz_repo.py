@@ -1,0 +1,73 @@
+"""Quizzes: a set of questions served to one student. Every read is scoped
+to the student (personal data rule)."""
+
+from collections.abc import Sequence
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import select, update
+
+from app.db.models import Question, Quiz, QuizItem
+from app.repositories.base import BaseRepository
+
+
+class QuizRepository(BaseRepository):
+    async def create(
+        self,
+        *,
+        user_id: UUID,
+        course_id: UUID,
+        material_id: UUID | None,
+        page_from: int | None,
+        page_to: int | None,
+        question_ids: Sequence[UUID],
+    ) -> Quiz:
+        quiz = Quiz(
+            user_id=user_id,
+            course_id=course_id,
+            material_id=material_id,
+            page_from=page_from,
+            page_to=page_to,
+        )
+        self.session.add(quiz)
+        await self.session.flush()
+        self.session.add_all(
+            QuizItem(quiz_id=quiz.id, question_id=qid, position=i)
+            for i, qid in enumerate(question_ids, start=1)
+        )
+        await self.session.flush()
+        await self.session.refresh(quiz)
+        return quiz
+
+    async def get(self, quiz_id: UUID, *, user_id: UUID) -> Quiz | None:
+        return await self._one_or_none(
+            select(Quiz).where(Quiz.id == quiz_id, Quiz.user_id == user_id)
+        )
+
+    async def items(self, quiz_id: UUID) -> list[tuple[QuizItem, Question]]:
+        """Items in order with their questions. Callers load the quiz with
+        get(..., user_id=...) first, which is the ownership check."""
+        rows = await self.session.execute(
+            select(QuizItem, Question)
+            .join(Question, Question.id == QuizItem.question_id)
+            .where(QuizItem.quiz_id == quiz_id)
+            .order_by(QuizItem.position)
+        )
+        return [(item, question) for item, question in rows.all()]
+
+    async def mark_item_answered(self, item_id: UUID) -> bool:
+        """Pending -> answered. False if it was already answered, so the same
+        item can never be graded twice (even by two requests at once)."""
+        result = await self.session.execute(
+            update(QuizItem)
+            .where(QuizItem.id == item_id, QuizItem.status == "pending")
+            .values(status="answered")
+        )
+        return result.rowcount == 1
+
+    async def finish(self, quiz_id: UUID, score: float, at: datetime) -> None:
+        await self.session.execute(
+            update(Quiz)
+            .where(Quiz.id == quiz_id)
+            .values(status="finished", score=score, finished_at=at)
+        )

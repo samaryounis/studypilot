@@ -27,6 +27,18 @@ class CitationBuilder:
             )
         return citations
 
+    def for_chunk(self, chunk, file_name: str, marker: str = "S1") -> Citation:
+        """A citation for one known chunk (e.g. a quiz question's source slide)."""
+        return Citation(
+            marker=marker,
+            material_id=chunk.material_id,
+            file_name=file_name,
+            page_start=chunk.page_start,
+            page_end=chunk.page_end,
+            snippet=self._snippet(chunk.text),
+            viewer_url=self._viewer_url(chunk.material_id, chunk.page_start),
+        )
+
     @staticmethod
     def _snippet(text: str, n: int = SNIPPET_CHARS) -> str:
         flat = " ".join(text.split())

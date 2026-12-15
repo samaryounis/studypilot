@@ -1,0 +1,133 @@
+"""ExtractiveFakeLLM: an offline stand-in for development. No key, no cost,
+no intelligence: it copies sentences from the sources it is given, so every
+pipeline (ask, quiz generation, grading) can be tried end to end. Real
+quality needs a real model.
+"""
+
+import re
+
+from pydantic import BaseModel
+
+from app.ai.llm import LLMClient, Messages, Role
+from app.ai.schemas import GradeLLM, GroundedAnswerLLM, QuestionBatchLLM
+
+_BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
+_SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
+_REQUEST = re.compile(r"Create exactly these questions: ([0-9a-z_, ]+) \(")
+_COUNT = re.compile(r"(\d+) (mcq|short|true_false)")
+_WORD = re.compile(r"\w{3,}", re.UNICODE)
+
+
+def _blocks(text: str) -> list[tuple[str, str, str]]:
+    """(label, title, body) for each numbered source block."""
+    headers = list(_BLOCK.finditer(text))
+    out = []
+    for i, h in enumerate(headers):
+        end = headers[i + 1].start() if i + 1 < len(headers) else text.rfind(">>>")
+        out.append((h.group(1), h.group(2).strip(), " ".join(text[h.end() : end].split())))
+    return out
+
+
+def _first_sentence(text: str) -> str:
+    """First real sentence: skips fragments like "7." from numbered lists."""
+    sentences = _SENTENCE_END.split(text)
+    return next((s for s in sentences if len(s.split()) >= 4), text)[:300]
+
+
+def _between(text: str, start: str, end: str) -> str:
+    i = text.find(start)
+    j = text.find(end, i + len(start))
+    return text[i + len(start) : j].strip() if i >= 0 and j >= 0 else ""
+
+
+class ExtractiveFakeLLM(LLMClient):
+    model_name = "fake-extractive-v1"
+
+    async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:
+        system, user = messages[0]["content"], messages[-1]["content"]
+        if schema is GroundedAnswerLLM:
+            return self._grounded_answer(user)
+        if schema is QuestionBatchLLM:
+            return self._questions(system, user)
+        if schema is GradeLLM:
+            return self._grade(user)
+        raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
+
+    @staticmethod
+    def _grounded_answer(user: str) -> dict:
+        blocks = _blocks(user)
+        if not blocks:
+            return {"status": "not_found", "answer": "", "used_sources": []}
+        label, _, body = blocks[0]
+        return {
+            "status": "answered",
+            "answer": f"{_first_sentence(body)} [{label}]",
+            "used_sources": [label],
+        }
+
+    @staticmethod
+    def _questions(system: str, user: str) -> dict:
+        match = _REQUEST.search(system)
+        wanted = [(t, int(k)) for k, t in _COUNT.findall(match.group(1))] if match else []
+        plan = [t for t, k in wanted for _ in range(k)] or ["short"] * 3
+        types = {t for t, _ in wanted} or {"short"}
+        blocks = [(lbl, title, _first_sentence(body)) for lbl, title, body in _blocks(user)]
+        statements = [s for _, _, s in blocks]
+        questions = []
+        for i, kind in enumerate(plan):
+            label, title, sentence = blocks[i % len(blocks)]
+            topic = title if title and title != "-" else "this part of the slides"
+            if kind == "mcq" and len(set(statements)) < 4:
+                # Not enough distinct statements for 4 options: use another requested type.
+                kind = "true_false" if "true_false" in types else "short"
+            if kind == "mcq":
+                others = [s for s in dict.fromkeys(statements) if s != sentence][:3]
+                correct = i % 4
+                options = others[:correct] + [sentence] + others[correct:]
+                questions.append({
+                    "type": "mcq", "source": label, "correct_index": correct,
+                    "question": f'Which statement is from the slides about "{topic}"? (#{i + 1})',
+                    "options": options, "reference_answer": sentence,
+                    "explanation": f'The slides about "{topic}" say: {sentence}',
+                })  # fmt: skip
+            elif kind == "true_false":
+                questions.append({
+                    "type": "true_false", "source": label, "correct_index": 0,
+                    "question": f"True or false: {sentence}", "options": ["True", "False"],
+                    "reference_answer": "True",
+                    "explanation": f"True. The slides state: {sentence}",
+                })  # fmt: skip
+            else:
+                words = sentence.split()
+                half = max(1, len(words) // 2)
+                questions.append({
+                    "type": "short", "source": label,
+                    "question": f'What do the slides say about "{topic}"? (#{i + 1})',
+                    "reference_answer": sentence,
+                    "key_points": [" ".join(words[:half]), " ".join(words[half:])],
+                    "explanation": f"The slides state: {sentence}",
+                })  # fmt: skip
+        return {"questions": questions}
+
+    @staticmethod
+    def _grade(user: str) -> dict:
+        """Word overlap with the reference answer: a crude stand-in for meaning."""
+        reference = _between(user, "REFERENCE ANSWER:", "\nKEY POINTS:")
+        answer = _between(user, "<<<STUDENT_ANSWER", "STUDENT_ANSWER>>>")
+        ref_words = {w.lower() for w in _WORD.findall(reference)}
+        found = {w.lower() for w in _WORD.findall(answer)} & ref_words
+        ratio = len(found) / len(ref_words) if ref_words else 0.0
+        if ratio >= 0.6:
+            verdict = "correct"
+        elif ratio >= 0.25:
+            verdict = "partially_correct"
+        else:
+            verdict = "wrong"
+        return {
+            "verdict": verdict,
+            "score_hint": round(ratio, 2),
+            "explanation": (
+                f"Your answer covers {len(found)} of {len(ref_words)} key words. "
+                f"The expected idea: {reference}"
+            ),
+        }

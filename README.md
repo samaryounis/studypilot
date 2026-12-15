@@ -13,8 +13,8 @@ from those slides (with slide/page citations), and take graded quizzes.
 | 0 | Skeleton: config, DB, migrations, tests, `/health`, `/me` | done |
 | 1 | Ingestion and search (upload → chunks → embeddings → hybrid search) | done (fake embeddings) |
 | 2 | Grounded Q&A with citations and "not in the materials" | done (fake LLM) |
-| 3 | Quiz generation, grading, scores | next |
-| 4 | Minimal UI: upload, chat, quiz pages | |
+| 3 | Quiz generation, grading, scores | done (fake LLM) |
+| 4 | Minimal UI: upload, chat, quiz pages | next |
 
 The MVP runs in **single-user mode**: every request acts as the user set by
 `DEV_USER_ID`. Every personal table still has `user_id`, so real sign-in can
@@ -29,7 +29,9 @@ later needs no other code change, then re-embedding the chunks.
 
 `LLM_PROVIDER=fake` uses `ExtractiveFakeLLM`: it quotes the first sentence of
 the best-matching slide and cites it. It does not understand the question, so
-it never says "not found" by itself; only the relevance gate does. A real model
+it never says "not found" by itself; only the relevance gate does. Its quiz
+questions are mechanical ("Which statement is from the slides about X?") and
+it grades short answers by word overlap with the reference answer. A real model
 (Gemini, via the same `LLMClient` interface) comes next.
 
 ## Try it
@@ -41,6 +43,8 @@ With the server running (`make dev`), open http://localhost:8000/docs and:
 3. Poll `GET /api/v1/materials/{id}/status` until `ready`.
 4. `POST /api/v1/search` with `{"query": "3NF"}`.
 5. `POST /api/v1/ask` with `{"question": "What is 3NF?"}`.
+6. `POST /api/v1/quizzes` with `{"material_id": "...", "page_from": 1, "page_to": 5}`,
+   then `POST /api/v1/quizzes/{id}/answers` for each item and `POST .../finish`.
 
 To measure answer quality on your own slides, write a golden set (see the
 docstring in `backend/scripts/eval_golden_set.py`) and run it.
@@ -64,7 +68,9 @@ Needs Python 3.12, [uv](https://docs.astral.sh/uv/), and PostgreSQL 16 with the
 backend/app/
   core/          settings, errors, clock, shared types
   ingestion/     validate → parse (PDF/PPTX) → clean → chunk → pipeline
-  ai/            llm, embeddings, prompts/*.md, guards,
+  domain/        pure rules, no I/O (scoring)
+  ai/            llm, fake_llm, embeddings, prompts/*.md, guards,
+                 generators/ (questions P5, grading P6),
                  rag/ (fusion, retriever + relevance gate, context, citations, answerer)
   jobs/          background work (ingestion runner)
   db/            SQLAlchemy base, sessions, models (tables)

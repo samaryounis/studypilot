@@ -2,5 +2,16 @@
 
 from app.db.models.content import Chunk, Material
 from app.db.models.identity import Course, CourseMember, Profile
+from app.db.models.quiz import Attempt, Question, Quiz, QuizItem
 
-__all__ = ["Chunk", "Course", "CourseMember", "Material", "Profile"]
+__all__ = [
+    "Attempt",
+    "Chunk",
+    "Course",
+    "CourseMember",
+    "Material",
+    "Profile",
+    "Question",
+    "Quiz",
+    "QuizItem",
+]
