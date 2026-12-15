@@ -1,9 +1,11 @@
 import uuid
 
-from sqlalchemy import func, select, update
+from sqlalchemy import select, update
 
 from app.db.models import Chunk
+from app.db.models.content import EMBEDDING_DIM
 from app.db.session import session_scope
+from app.repositories.chunk_repo import ChunkRepository
 from tests.api.helpers import create_course, upload
 from tests.factories.files import make_pdf, make_pptx, words
 
@@ -99,16 +101,49 @@ async def test_no_match_returns_empty_keyword_results(client):
 async def test_reingesting_keeps_unchanged_embeddings(client):
     _, material_id = await _setup(client)
     state = client._transport.app.state
-    # Mark the stored embeddings; a re-run must not recompute unchanged chunks.
+    # Mark the stored vectors; a re-run must not recompute unchanged chunks.
+    marker = [1.0] + [0.0] * (EMBEDDING_DIM - 1)
     async with session_scope(state.session_factory) as session:
-        await session.execute(update(Chunk).values(embedding_model="marker"))
-        count = await session.scalar(select(func.count()).select_from(Chunk))
+        await session.execute(update(Chunk).values(embedding=marker))
 
     await state.pipeline.run(uuid.UUID(material_id))
 
     async with state.session_factory() as session:
-        models = list(await session.scalars(select(Chunk.embedding_model)))
-    assert len(models) == count
-    assert set(models) == {"marker"}
+        vectors = list(await session.scalars(select(Chunk.embedding)))
+    assert vectors and all(list(v) == marker for v in vectors)
+    status = (await client.get(f"/api/v1/materials/{material_id}/status")).json()
+    assert status["status"] == "ready"
+
+
+async def test_switching_embedding_model_reembeds(client):
+    _, material_id = await _setup(client)
+    state = client._transport.app.state
+    # Vectors from another model can't be compared with this model's queries.
+    async with session_scope(state.session_factory) as session:
+        await session.execute(update(Chunk).values(embedding_model="old-model-768"))
+        repo = ChunkRepository(session)
+        assert await repo.materials_needing_embedding(state.embedder.model_name) == [
+            uuid.UUID(material_id)
+        ]
+
+    await state.pipeline.run(uuid.UUID(material_id))
+
+    async with state.session_factory() as session:
+        models = set(await session.scalars(select(Chunk.embedding_model)))
+    assert models == {state.embedder.model_name}
+
+
+async def test_reembed_stale_keeps_files_ready(client):
+    _, material_id = await _setup(client)
+    state = client._transport.app.state
+    async with session_scope(state.session_factory) as session:
+        await session.execute(update(Chunk).values(embedding_model="old-model-768"))
+
+    assert await state.pipeline.reembed_stale() == 1
+    assert await state.pipeline.reembed_stale() == 0  # nothing left to do
+
+    async with state.session_factory() as session:
+        models = set(await session.scalars(select(Chunk.embedding_model)))
+    assert models == {state.embedder.model_name}
     status = (await client.get(f"/api/v1/materials/{material_id}/status")).json()
     assert status["status"] == "ready"

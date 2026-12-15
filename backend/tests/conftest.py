@@ -30,6 +30,10 @@ def settings(tmp_path_factory) -> Settings:
         database_url=TEST_DATABASE_URL,
         storage_dir=str(tmp_path_factory.mktemp("uploads")),
         resume_ingestion_on_startup=False,
+        # Always offline in tests, whatever .env says: no key, no cost, repeatable.
+        llm_provider="fake",
+        embedding_provider="fake",
+        relevance_min_similarity=0.35,
     )
 
 

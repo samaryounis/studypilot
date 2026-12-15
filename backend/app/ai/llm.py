@@ -2,8 +2,8 @@
 
 Every call goes through generate_structured, so validation and the retry on
 bad output live in one place. Providers implement one method, _complete_json.
-For now only the offline ExtractiveFakeLLM exists (ai/fake_llm.py); a real provider (e.g. Gemini
-through LangChain) is added later, chosen by LLM_PROVIDER.
+Providers: GeminiLLM (ai/gemini.py) and the offline ExtractiveFakeLLM
+(ai/fake_llm.py), chosen by LLM_PROVIDER.
 """
 
 import logging
@@ -12,6 +12,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
+from app.core.config import Settings
 from app.core.errors import AIUnavailable
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,10 @@ Messages = list[dict[str, str]]
 
 class LLMClient(ABC):
     model_name: str = "unknown"  # stored with generated content
+
+    def model_for(self, role: Role) -> str:
+        """The model a role uses (providers with one model for both: model_name)."""
+        return self.model_name
 
     async def generate_structured[M: BaseModel](
         self, role: Role, schema: type[M], messages: Messages, prompt_version: str
@@ -41,9 +46,14 @@ class LLMClient(ABC):
         """Provider-specific call returning the model's JSON as a dict."""
 
 
-def build_llm(provider: str) -> LLMClient:
-    if provider == "fake":
+def build_llm(settings: Settings) -> LLMClient:
+    # Imported lazily: tests and offline runs never load the Gemini SDK.
+    if settings.llm_provider == "gemini":
+        from app.ai.gemini import GeminiLLM
+
+        return GeminiLLM(settings)
+    if settings.llm_provider == "fake":
         from app.ai.fake_llm import ExtractiveFakeLLM
 
         return ExtractiveFakeLLM()
-    raise ValueError(f"Unknown LLM_PROVIDER: {provider!r}")
+    raise ValueError(f"Unknown LLM_PROVIDER: {settings.llm_provider!r}")

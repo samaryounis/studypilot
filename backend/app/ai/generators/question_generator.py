@@ -2,6 +2,7 @@
 is validated here (it knows the format it asked for); bad ones are dropped."""
 
 import logging
+import random
 
 from app.ai.guards import wrap_untrusted
 from app.ai.llm import LLMClient
@@ -16,9 +17,12 @@ TRUE_FALSE = ["True", "False"]
 
 
 class QuestionGenerator:
-    def __init__(self, llm: LLMClient, prompts: PromptRegistry):
+    def __init__(self, llm: LLMClient, prompts: PromptRegistry, rng: random.Random | None = None):
         self.llm = llm
         self.prompts = prompts
+        # Models tend to put the right option first; we shuffle so the answer's
+        # position gives nothing away. Injectable so tests are repeatable.
+        self.rng = rng or random.Random()
 
     async def generate(
         self,
@@ -61,15 +65,14 @@ class QuestionGenerator:
                     reference_answer=fixed.reference_answer.strip(),
                     key_points=fixed.key_points,
                     explanation=fixed.explanation.strip(),
-                    model=self.llm.model_name,
+                    model=self.llm.model_for("bulk"),
                     prompt_version=version,
                 )
             )
         return drafts[:n]
 
-    @staticmethod
     def _validate(
-        q: QuestionLLM, labels: dict, types: set[str], seen: set[str]
+        self, q: QuestionLLM, labels: dict, types: set[str], seen: set[str]
     ) -> QuestionLLM | None:
         """The question, possibly normalized, or None if unusable."""
         if q.source not in labels or q.type not in types:
@@ -82,7 +85,8 @@ class QuestionGenerator:
                 return None
             if q.correct_index is None or not 0 <= q.correct_index < 4:
                 return None
-            return q.model_copy(update={"options": options})
+            options, correct = shuffle_options(options, q.correct_index, self.rng)
+            return q.model_copy(update={"options": options, "correct_index": correct})
         if q.type == "true_false":
             if q.correct_index not in (0, 1):
                 return None
@@ -101,3 +105,12 @@ class QuestionGenerator:
         pages = str(c.page_start) if c.page_start == c.page_end else f"{c.page_start}-{c.page_end}"
         title = c.title or c.section_title or "-"
         return f"[{label}] file: {hit.file_name}, page: {pages}, title: {title}\n{c.text}"
+
+
+def shuffle_options(
+    options: list[str], correct_index: int, rng: random.Random
+) -> tuple[list[str], int]:
+    """The same options in random order, and where the correct one ended up."""
+    order = list(range(len(options)))
+    rng.shuffle(order)
+    return [options[i] for i in order], order.index(correct_index)

@@ -1,0 +1,98 @@
+"""Gemini, Google's models, behind our own interfaces (plan §10).
+
+GeminiLLM implements LLMClient and GeminiEmbedder implements Embedder, so
+nothing outside ai/ knows Gemini is used. Both go through LangChain's Gemini
+integration (langchain-google-genai), as the spec chose, so a second provider
+is one more small class like these.
+"""
+
+import logging
+
+from langchain_core.exceptions import OutputParserException
+from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
+from pydantic import BaseModel
+
+from app.ai.llm import LLMClient, Messages, Role
+from app.core.config import Settings
+from app.core.errors import AIUnavailable
+from app.db.models.content import EMBEDDING_DIM
+
+logger = logging.getLogger(__name__)
+
+BUSY_MESSAGE = "The AI service is busy or unreachable right now. Please try again in a minute."
+
+
+class GeminiLLM(LLMClient):
+    """If a role's model fails (overloaded, timed out), the fallback model gets
+    one try before the student sees an error: free-tier models are sometimes
+    "experiencing high demand" for minutes at a time."""
+
+    def __init__(self, settings: Settings):
+        self._models = {"chat": settings.llm_chat_model, "bulk": settings.llm_bulk_model}
+        self._fallback = settings.llm_fallback_model
+        self._clients = {
+            name: ChatGoogleGenerativeAI(
+                model=name,
+                google_api_key=settings.google_api_key,
+                thinking_level="low",  # answers come from given slides; speed matters more
+                timeout=settings.llm_timeout_sec,
+                max_retries=1,  # one SDK retry; then the fallback model, not a long wait
+            )
+            for name in {*self._models.values(), self._fallback}
+        }
+        self.model_name = settings.llm_bulk_model
+
+    def model_for(self, role: Role) -> str:
+        return self._models[role]
+
+    async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:
+        for model in dict.fromkeys([self._models[role], self._fallback]):  # each once
+            # Gemini's native structured output: the reply must match the JSON
+            # schema. LLMClient still validates it with Pydantic.
+            runnable = self._clients[model].with_structured_output(
+                schema.model_json_schema(), method="json_schema"
+            )
+            try:
+                result = await runnable.ainvoke(messages)
+            except OutputParserException:
+                return {}  # unreadable JSON: LLMClient treats it as invalid and retries once
+            except Exception as exc:  # overloaded, rate-limited, timed out
+                logger.warning("Gemini %s (%s) failed: %s", model, role, exc)
+                continue
+            return result if isinstance(result, dict) else {}
+        raise AIUnavailable(BUSY_MESSAGE)
+
+
+class GeminiEmbedder:
+    """768 numbers per text. Documents and queries use different task types,
+    which Gemini tunes for retrieval (a question vs. the passage answering it)."""
+
+    def __init__(self, settings: Settings):
+        self._model = settings.embedding_model
+        self._client = GoogleGenerativeAIEmbeddings(
+            model=settings.embedding_model,
+            google_api_key=settings.google_api_key,
+            output_dimensionality=EMBEDDING_DIM,
+        )
+
+    @property
+    def model_name(self) -> str:
+        return f"{self._model}-{EMBEDDING_DIM}"
+
+    async def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        try:
+            return await self._client.aembed_documents(
+                texts, task_type="RETRIEVAL_DOCUMENT", output_dimensionality=EMBEDDING_DIM
+            )
+        except Exception as exc:
+            logger.warning("Gemini embedding failed: %s", exc)
+            raise AIUnavailable(BUSY_MESSAGE) from exc
+
+    async def embed_query(self, text: str) -> list[float]:
+        try:
+            return await self._client.aembed_query(
+                text, task_type="RETRIEVAL_QUERY", output_dimensionality=EMBEDDING_DIM
+            )
+        except Exception as exc:
+            logger.warning("Gemini embedding failed: %s", exc)
+            raise AIUnavailable(BUSY_MESSAGE) from exc

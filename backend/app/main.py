@@ -26,16 +26,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine_from_settings(settings)
         app.state.session_factory = create_session_factory(engine)
-        app.state.embedder = build_embedder(settings.embedding_provider)
-        app.state.llm = build_llm(settings.llm_provider)
+        app.state.embedder = build_embedder(settings)
+        app.state.llm = build_llm(settings)
         app.state.storage = LocalStorage(settings.storage_dir)
         app.state.pipeline = IngestionPipeline(
             app.state.session_factory, app.state.storage, app.state.embedder, Clock()
         )
         resume = None
         if settings.resume_ingestion_on_startup:
-            # Finish uploads a restart interrupted, without delaying startup.
-            resume = asyncio.create_task(app.state.pipeline.resume_stuck())
+            # In the background, so startup isn't delayed: finish uploads a
+            # restart interrupted, then re-embed files from an older model.
+            async def catch_up() -> None:
+                await app.state.pipeline.resume_stuck()
+                await app.state.pipeline.reembed_stale()
+
+            resume = asyncio.create_task(catch_up())
         yield
         if resume is not None and not resume.done():
             resume.cancel()

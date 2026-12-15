@@ -11,28 +11,36 @@ from those slides (with slide/page citations), and take graded quizzes.
 | Phase | What | State |
 |---|---|---|
 | 0 | Skeleton: config, DB, migrations, tests, `/health`, `/me` | done |
-| 1 | Ingestion and search (upload → chunks → embeddings → hybrid search) | done (fake embeddings) |
-| 2 | Grounded Q&A with citations and "not in the materials" | done (fake LLM) |
-| 3 | Quiz generation, grading, scores | done (fake LLM) |
+| 1 | Ingestion and search (upload → chunks → embeddings → hybrid search) | done |
+| 2 | Grounded Q&A with citations and "not in the materials" | done |
+| 3 | Quiz generation, grading, scores | done |
 | 4 | Minimal UI: upload, chat, quiz pages | done |
+| + | Real AI: Gemini answers, questions, grading and embeddings | done |
 
 The MVP runs in **single-user mode**: every request acts as the user set by
 `DEV_USER_ID`. Every personal table still has `user_id`, so real sign-in can
 replace `api/deps.get_current_user` later without changing anything else.
 
-### Embeddings and the LLM are fake for now
+### AI: Gemini, or offline fakes
 
-`EMBEDDING_PROVIDER=fake` uses `HashingEmbedder`: words are hashed into a
-768-number vector, so "meaning" search only matches shared words (no synonyms,
-no Arabic↔English). Keyword search is real. Swapping in a real embedding model
-later needs no other code change, then re-embedding the chunks.
+With `LLM_PROVIDER=gemini` and `EMBEDDING_PROVIDER=gemini` (and a free
+`GOOGLE_API_KEY` from https://aistudio.google.com), answers, quiz questions and
+grading come from Gemini Flash-Lite, and search uses `gemini-embedding-001`
+(Arabic and English in one space: an Arabic question finds English slides).
+Answers come back in the language of the question.
 
-`LLM_PROVIDER=fake` uses `ExtractiveFakeLLM`: it quotes the first sentence of
-the best-matching slide and cites it. It does not understand the question, so
-it never says "not found" by itself; only the relevance gate does. Its quiz
-questions are mechanical ("Which statement is from the slides about X?") and
-it grades short answers by word overlap with the reference answer. A real model
-(Gemini, via the same `LLMClient` interface) comes next.
+On the Lecture 4 golden set (10 questions about the slides, 7 outside them,
+2 of them in Arabic): **11/11 cited the right slide, 6/6 outside ones
+refused**. The offline fakes scored 6/10 and 3/5.
+
+Free-tier models are sometimes "experiencing high demand": each call tries
+the role's model, then `LLM_FALLBACK_MODEL`, then shows a clear "busy, try
+again" message. Switching `EMBEDDING_MODEL` re-embeds old files on the next
+start, in the background, while they stay searchable by keyword.
+
+`fake` providers need no key and no network (`HashingEmbedder` matches shared
+words only; `ExtractiveFakeLLM` quotes the best slide). The tests always use
+them.
 
 ## Try it
 
@@ -65,7 +73,8 @@ Needs Python 3.12, [uv](https://docs.astral.sh/uv/), and PostgreSQL 16 with the
 
 1. Create two databases, one for development and one the tests can wipe:
    `studypilot` and `studypilot_test`.
-2. `cd backend && cp .env.example .env`, then fill in `DATABASE_URL` and `TEST_DATABASE_URL`.
+2. `cd backend && cp .env.example .env`, then fill in `DATABASE_URL`,
+   `TEST_DATABASE_URL` and `GOOGLE_API_KEY` (or set both providers to `fake`).
 3. `uv sync` installs the dependencies.
 4. `make migrate` creates the tables.
 5. `make test` should pass.

@@ -1,14 +1,16 @@
 """Embeddings: text -> list of 768 numbers (plan §10.2).
 
-Nothing outside ai/ knows which provider is used. Phase 1 ships only the
-offline HashingEmbedder; a real provider (e.g. Gemini) is added later behind
-the same Embedder interface, chosen by EMBEDDING_PROVIDER.
+Nothing outside ai/ knows which provider is used: GeminiEmbedder
+(ai/gemini.py) or the offline HashingEmbedder, chosen by EMBEDDING_PROVIDER.
 """
 
 import hashlib
 import math
 import re
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING:
+    from app.core.config import Settings
 
 from app.db.models.content import EMBEDDING_DIM
 
@@ -58,7 +60,11 @@ class HashingEmbedder:
         return [v / norm for v in vector]
 
 
-def build_embedder(provider: str) -> Embedder:
-    if provider == "fake":
+def build_embedder(settings: "Settings") -> Embedder:
+    if settings.embedding_provider == "gemini":
+        from app.ai.gemini import GeminiEmbedder
+
+        return GeminiEmbedder(settings)
+    if settings.embedding_provider == "fake":
         return HashingEmbedder()
-    raise ValueError(f"Unknown EMBEDDING_PROVIDER: {provider!r}")
+    raise ValueError(f"Unknown EMBEDDING_PROVIDER: {settings.embedding_provider!r}")

@@ -35,12 +35,14 @@ def main() -> int:
         questions = json.load(f)["questions"]
 
     in_scope = correct = out_scope = refused = 0
-    with httpx.Client(base_url=args.base_url, timeout=60) as client:
+    with httpx.Client(base_url=args.base_url, timeout=120) as client:
         for item in questions:
             body = {"question": item["q"]}
             if args.course_id:
                 body["course_id"] = args.course_id
             result = client.post("/api/v1/ask", json=body).json()
+            if "error" in result:  # e.g. the AI provider was busy: count it as a fail
+                result = {"status": "error", "citations": []}
             if item.get("not_found"):
                 out_scope += 1
                 ok = result["status"] == "not_found"

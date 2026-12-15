@@ -83,7 +83,7 @@ class IngestionPipeline:
             await materials.set_page_count(material_id, doc.page_count)
             await materials.set_status(material_id, "embedding", 0)
 
-    async def _step_embed(self, material_id: UUID) -> None:
+    async def _step_embed(self, material_id: UUID, report_progress: bool = True) -> None:
         """Embed only chunks still missing a vector, one batch per transaction,
         so an interrupted run continues where it stopped."""
         async with session_scope(self.session_factory) as session:
@@ -91,7 +91,9 @@ class IngestionPipeline:
         while True:
             async with session_scope(self.session_factory) as session:
                 chunks = ChunkRepository(session)
-                batch = await chunks.list_missing_embeddings(material_id, EMBED_BATCH_SIZE)
+                batch = await chunks.list_missing_embeddings(
+                    material_id, self.embedder.model_name, EMBED_BATCH_SIZE
+                )
                 if not batch:
                     return
                 vectors = await self.embedder.embed_documents([c.embedding_text for c in batch])
@@ -99,9 +101,28 @@ class IngestionPipeline:
                     [(c.id, v) for c, v in zip(batch, vectors, strict=True)],
                     self.embedder.model_name,
                 )
-                remaining = await chunks.count_missing_embeddings(material_id)
+                if not report_progress:
+                    continue
+                remaining = await chunks.count_missing_embeddings(
+                    material_id, self.embedder.model_name
+                )
                 done_pct = 100 * (total - remaining) // total if total else 100
                 await MaterialRepository(session).set_status(material_id, "embedding", done_pct)
+
+    async def reembed_stale(self) -> int:
+        """Re-embed ready files whose vectors came from another embedding model
+        (e.g. after switching from the fake embedder to Gemini). The files stay
+        "ready" meanwhile; until a chunk is re-embedded, keyword search still
+        finds it. Returns how many files were updated."""
+        model = self.embedder.model_name
+        async with session_scope(self.session_factory) as session:
+            stale = await ChunkRepository(session).materials_needing_embedding(model)
+        for material_id in stale:
+            try:
+                await self._step_embed(material_id, report_progress=False)
+            except Exception:
+                logger.exception("Re-embedding failed for material %s", material_id)
+        return len(stale)
 
     async def resume_stuck(self, idle_for: timedelta = timedelta(minutes=5)) -> int:
         """Restart materials whose processing was interrupted (e.g. the server

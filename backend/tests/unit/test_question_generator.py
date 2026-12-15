@@ -37,7 +37,7 @@ async def test_valid_questions_are_linked_to_their_source_chunk():
     assert [d.type for d in drafts] == ["mcq", "short"]
     assert drafts[0].chunk_id == SOURCES[0].chunk.id
     assert drafts[1].chunk_id == SOURCES[1].chunk.id
-    assert drafts[0].prompt_version == "p5_questions@v2"
+    assert drafts[0].prompt_version == "p5_questions@v3"
     system_prompt, user_prompt = (m["content"] for m in llm.calls[0])
     assert "Create exactly these questions: 2 mcq, 2 short, 2 true_false (6 in total" in (
         system_prompt
@@ -72,3 +72,27 @@ async def test_true_false_options_are_normalized():
     tf = {**SHORT, "type": "true_false", "options": None, "correct_index": 1, "key_points": []}
     drafts, _ = await _generate(tf)
     assert drafts[0].options == ["True", "False"]
+
+
+async def test_mcq_options_are_shuffled_and_the_answer_follows():
+    import random
+
+    llm = ScriptedLLM(*[{"questions": [MCQ]}] * 20)
+    positions = set()
+    for seed in range(20):
+        generator = QuestionGenerator(llm, PromptRegistry(), rng=random.Random(seed))
+        (draft,) = await generator.generate(SOURCES, {"mcq": 1}, [])
+        assert sorted(draft.options) == sorted(MCQ["options"])
+        assert draft.options[draft.correct_index] == "A pivot"  # still the right one
+        positions.add(draft.correct_index)
+    assert len(positions) > 1  # the answer is not always in the same place
+
+
+def test_shuffle_options_keeps_track_of_the_answer():
+    import random
+
+    from app.ai.generators.question_generator import shuffle_options
+
+    options, correct = shuffle_options(["a", "b", "c", "d"], 2, random.Random(1))
+    assert options[correct] == "c"
+    assert sorted(options) == ["a", "b", "c", "d"]

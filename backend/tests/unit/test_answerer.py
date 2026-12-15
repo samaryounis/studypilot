@@ -31,7 +31,7 @@ async def test_answer_with_verified_citation():
     assert result.answer == "No transitive dependency [S1]."
     [c] = result.citations
     assert (c.file_name, c.page_start) == ("L3.pdf", 12)
-    assert result.prompt_version == "p2_grounded_answer@v1"
+    assert result.prompt_version == "p2_grounded_answer@v2"
     # The model saw the numbered sources inside the data block.
     user_prompt = llm.calls[0][1]["content"]
     assert "[S1] file: L3.pdf, slide/page: 12" in user_prompt

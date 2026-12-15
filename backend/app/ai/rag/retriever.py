@@ -50,7 +50,7 @@ class HybridRetriever:
         query_vector = await self.embedder.embed_query(query)
         # Sequential, not parallel: one database session runs one query at a time.
         vector_hits = await self.chunks.vector_search(
-            course_ids, query_vector, CANDIDATES_PER_SEARCH, material_id
+            course_ids, query_vector, self.embedder.model_name, CANDIDATES_PER_SEARCH, material_id
         )
         keyword_hits = await self.chunks.keyword_search(
             course_ids, keyword_terms(query), CANDIDATES_PER_SEARCH, material_id

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from functools import reduce
 from uuid import UUID
 
-from sqlalchemy import case, delete, func, select, update
+from sqlalchemy import case, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import Chunk, Material
@@ -59,10 +59,18 @@ class ChunkRepository(BaseRepository):
             delete(Chunk).where(Chunk.material_id == material_id, Chunk.chunk_index >= len(drafts))
         )
 
-    async def list_missing_embeddings(self, material_id: UUID, limit: int) -> list[Chunk]:
+    @staticmethod
+    def _needs_embedding(model: str):
+        """No vector yet, or one made by another model (vectors from different
+        models can't be compared, so switching models means re-embedding)."""
+        return or_(Chunk.embedding.is_(None), Chunk.embedding_model.is_distinct_from(model))
+
+    async def list_missing_embeddings(
+        self, material_id: UUID, model: str, limit: int
+    ) -> list[Chunk]:
         rows = await self.session.execute(
             select(Chunk)
-            .where(Chunk.material_id == material_id, Chunk.embedding.is_(None))
+            .where(Chunk.material_id == material_id, self._needs_embedding(model))
             .order_by(Chunk.chunk_index)
             .limit(limit)
         )
@@ -76,12 +84,22 @@ class ChunkRepository(BaseRepository):
                 .values(embedding=vector, embedding_model=model)
             )
 
-    async def count_missing_embeddings(self, material_id: UUID) -> int:
+    async def count_missing_embeddings(self, material_id: UUID, model: str) -> int:
         return await self.session.scalar(
             select(func.count())
             .select_from(Chunk)
-            .where(Chunk.material_id == material_id, Chunk.embedding.is_(None))
+            .where(Chunk.material_id == material_id, self._needs_embedding(model))
         )
+
+    async def materials_needing_embedding(self, model: str) -> list[UUID]:
+        """Ready files with chunks the current embedding model hasn't embedded."""
+        rows = await self.session.execute(
+            select(Chunk.material_id)
+            .join(Material, Material.id == Chunk.material_id)
+            .where(Material.status == "ready", self._needs_embedding(model))
+            .distinct()
+        )
+        return list(rows.scalars())
 
     async def count_for_material(self, material_id: UUID) -> int:
         return await self.session.scalar(
@@ -103,10 +121,12 @@ class ChunkRepository(BaseRepository):
         self,
         course_ids: Sequence[UUID],
         query_vector: list[float],
+        model: str,
         top_k: int,
         material_id: UUID | None = None,
     ) -> list[tuple[Chunk, str, float]]:
-        """Meaning-based half of search: (chunk, file_name, cosine similarity)."""
+        """Meaning-based half of search: (chunk, file_name, cosine similarity).
+        Only vectors from the same model as the query are compared."""
         if not course_ids:
             return []
         distance = Chunk.embedding.cosine_distance(query_vector)
@@ -114,7 +134,7 @@ class ChunkRepository(BaseRepository):
             select(Chunk, Material.file_name, (1 - distance).label("similarity")),
             course_ids,
             material_id,
-        ).where(Chunk.embedding.is_not(None))
+        ).where(Chunk.embedding.is_not(None), Chunk.embedding_model == model)
         rows = await self.session.execute(query.order_by(distance, Chunk.id).limit(top_k))
         return [(chunk, file_name, float(sim)) for chunk, file_name, sim in rows.all()]
 
