@@ -17,9 +17,9 @@ from those slides (with slide/page citations), and take graded quizzes.
 | 4 | Minimal UI: upload, chat, quiz pages | done |
 | + | Real AI: Gemini answers, questions, grading and embeddings | done |
 
-The MVP runs in **single-user mode**: every request acts as the user set by
-`DEV_USER_ID`. Every personal table still has `user_id`, so real sign-in can
-replace `api/deps.get_current_user` later without changing anything else.
+Locally the app runs without sign-in (`AUTH_MODE=dev`: every request is
+`DEV_USER_ID`). Deployed, it uses Supabase email sign-in, limited to
+`ALLOWED_EMAILS`, and stores files in Supabase Storage. See **[DEPLOY.md](DEPLOY.md)**.
 
 ### AI: Gemini, or offline fakes
 

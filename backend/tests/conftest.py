@@ -34,6 +34,7 @@ def settings(tmp_path_factory) -> Settings:
         llm_provider="fake",
         embedding_provider="fake",
         relevance_min_similarity=0.35,
+        auth_mode="dev",
     )
 
 

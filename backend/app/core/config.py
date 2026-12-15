@@ -5,6 +5,7 @@ mysteriously later.
 """
 
 from functools import lru_cache
+from typing import Literal
 from uuid import UUID
 
 from pydantic import SecretStr, field_validator, model_validator
@@ -23,7 +24,14 @@ class Settings(BaseSettings):
     allowed_origins: list[str] = ["http://localhost:3000"]
 
     # Uploads and ingestion
-    storage_dir: str = "data/uploads"  # local disk in the MVP; Supabase Storage later
+    # "local" = a folder on this machine; "supabase" = Supabase Storage (deployed:
+    # free hosts wipe their disk on restart).
+    storage_provider: Literal["local", "supabase"] = "local"
+    storage_dir: str = "data/uploads"
+    storage_bucket: str = "materials"
+    # Server-only Supabase secret (service role) key, used for Storage. Never
+    # put it in the web app.
+    supabase_secret_key: SecretStr | None = None
     max_upload_mb: int = 50
     resume_ingestion_on_startup: bool = True
 
@@ -45,8 +53,16 @@ class Settings(BaseSettings):
     relevance_min_similarity: float = 0.35
     context_max_tokens: int = 6000
 
-    # MVP single-user mode: every request acts as this user until real
-    # sign-in (Supabase JWT) replaces it. Only api/deps.get_current_user reads these.
+    # Sign-in. "dev": no sign-in, every request acts as DEV_USER (local and
+    # tests only; refused in production). "supabase": verify Supabase tokens.
+    auth_mode: Literal["dev", "supabase"] = "dev"
+    supabase_url: str = ""
+    supabase_jwt_audience: str = "authenticated"
+    # Who may use the app, comma-separated (e.g. "me@uni.edu,friend@uni.edu").
+    # Anyone else who signs in is refused.
+    allowed_emails: str = ""
+
+    # Dev mode's user. Only api/deps.get_current_user reads these.
     dev_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")
     dev_user_email: str = "me@studypilot.local"
 
@@ -58,8 +74,9 @@ class Settings(BaseSettings):
         url = url.strip()
         for prefix in ("postgres://", "postgresql://"):
             if url.startswith(prefix):
-                return "postgresql+asyncpg://" + url[len(prefix) :]
-        return url
+                url = "postgresql+asyncpg://" + url[len(prefix) :]
+        # asyncpg spells libpq's "sslmode" as "ssl".
+        return url.replace("sslmode=", "ssl=")
 
     @model_validator(mode="after")
     def _key_for_real_providers(self):
@@ -67,6 +84,27 @@ class Settings(BaseSettings):
         if uses_gemini and not (self.google_api_key and self.google_api_key.get_secret_value()):
             raise ValueError("GOOGLE_API_KEY is required when a provider is 'gemini'.")
         return self
+
+    @model_validator(mode="after")
+    def _real_sign_in_when_deployed(self):
+        if self.is_production() and self.auth_mode != "supabase":
+            raise ValueError("AUTH_MODE must be 'supabase' in production.")
+        if self.storage_provider == "supabase" and not (
+            self.supabase_url and self.supabase_secret_key
+        ):
+            raise ValueError(
+                "SUPABASE_URL and SUPABASE_SECRET_KEY are required for Supabase storage."
+            )
+        if self.auth_mode == "supabase":
+            if not self.supabase_url:
+                raise ValueError("SUPABASE_URL is required when AUTH_MODE is 'supabase'.")
+            if not self.allowed_email_set:
+                raise ValueError("ALLOWED_EMAILS is required when AUTH_MODE is 'supabase'.")
+        return self
+
+    @property
+    def allowed_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.allowed_emails.split(",") if e.strip()}
 
     def is_production(self) -> bool:
         return self.app_env == "production"

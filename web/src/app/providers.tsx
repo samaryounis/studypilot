@@ -2,6 +2,10 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
+import { setUpAuth } from "@/lib/auth";
+
+// Before any request: attach tokens to API calls (no-op in dev mode).
+if (typeof window !== "undefined") setUpAuth();
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // One client per browser tab, created once (not on every render).

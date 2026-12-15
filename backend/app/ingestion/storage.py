@@ -1,6 +1,7 @@
 """Where uploaded files live (plan §9.3). Only this module knows.
 
-MVP: a folder on local disk. Later: Supabase Storage with the same methods.
+LocalStorage: a folder on local disk (development and tests). The deployed
+app uses SupabaseStorage (supabase_storage.py) with the same methods.
 """
 
 from pathlib import Path

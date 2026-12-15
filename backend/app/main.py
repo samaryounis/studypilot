@@ -14,9 +14,23 @@ from app.api.router import api_router
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
+from app.core.security import JWTVerifier
 from app.db.session import create_engine_from_settings, create_session_factory
 from app.ingestion.pipeline import IngestionPipeline
 from app.ingestion.storage import LocalStorage
+from app.ingestion.supabase_storage import SupabaseStorage
+
+
+async def build_storage(settings: Settings):
+    if settings.storage_provider == "supabase":
+        storage = SupabaseStorage(
+            settings.supabase_url,
+            settings.supabase_secret_key.get_secret_value(),
+            settings.storage_bucket,
+        )
+        await storage.ensure_bucket()
+        return storage
+    return LocalStorage(settings.storage_dir)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,7 +42,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.session_factory = create_session_factory(engine)
         app.state.embedder = build_embedder(settings)
         app.state.llm = build_llm(settings)
-        app.state.storage = LocalStorage(settings.storage_dir)
+        app.state.storage = await build_storage(settings)
+        app.state.jwt_verifier = (
+            JWTVerifier(settings.supabase_url, settings.supabase_jwt_audience)
+            if settings.auth_mode == "supabase"
+            else None
+        )
         app.state.pipeline = IngestionPipeline(
             app.state.session_factory, app.state.storage, app.state.embedder, Clock()
         )
@@ -44,6 +63,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         if resume is not None and not resume.done():
             resume.cancel()
+        if isinstance(app.state.storage, SupabaseStorage):
+            await app.state.storage.aclose()
         await engine.dispose()
 
     app = FastAPI(

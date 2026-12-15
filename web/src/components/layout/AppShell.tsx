@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { AuthGate } from "@/components/auth/AuthGate";
+import { UserMenu } from "@/components/auth/UserMenu";
+import { WakeUpBanner } from "./WakeUpBanner";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -11,9 +14,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </span>
             StudyPilot
           </Link>
+          <UserMenu />
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <WakeUpBanner />
+      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <AuthGate>{children}</AuthGate>
+      </main>
     </div>
   );
 }

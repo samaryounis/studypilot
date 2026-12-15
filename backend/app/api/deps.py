@@ -1,13 +1,16 @@
 """Small functions FastAPI runs before each endpoint (dependencies)."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
+from app.core.errors import Forbidden, Unauthorized
 from app.core.types import CurrentUser
 from app.db.session import session_scope
 from app.services.container import ServiceContainer
@@ -39,17 +42,30 @@ def get_services(
 
 
 async def get_current_user(
+    request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
     services: Annotated[ServiceContainer, Depends(get_services)],
 ) -> CurrentUser:
-    """MVP single-user mode: always the configured user, who may create courses.
+    """Who is calling. With AUTH_MODE=supabase: the verified token's user, if
+    their email is allowed. With AUTH_MODE=dev: always DEV_USER.
 
-    Later this verifies the Supabase JWT (core/security.JWTVerifier). Nothing
-    else in the app changes when that happens.
-    """
-    user = CurrentUser(id=settings.dev_user_id, email=settings.dev_user_email)
+    Allowed users may create courses (the MVP is for a few trusted people)."""
+    if settings.auth_mode == "dev":
+        user = CurrentUser(id=settings.dev_user_id, email=settings.dev_user_email)
+    else:
+        claims = await asyncio.to_thread(request.app.state.jwt_verifier.verify, _bearer(request))
+        if claims.email.lower() not in settings.allowed_email_set:
+            raise Forbidden("This account isn't allowed to use StudyPilot.")
+        user = CurrentUser(id=UUID(claims.sub), email=claims.email)
     await services.profile.ensure_profile(user, can_create_course=True)
     return user
+
+
+def _bearer(request: Request) -> str:
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise Unauthorized("Please sign in.")
+    return token.strip()
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session, scope="function")]
