@@ -1,0 +1,42 @@
+# Copies backend/ into a Hugging Face Space, which builds backend/Dockerfile.
+# Runs only once the repository has the HF_SPACE variable ("user/space-name")
+# and the HF_TOKEN secret (a Hugging Face token with write access).
+name: Deploy API to Hugging Face
+
+on:
+  push:
+    branches: [main]
+    paths: ["backend/**", "deploy/hf-space/**", ".github/workflows/deploy-hf.yml"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-hf
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: vars.HF_SPACE != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Collect the Space's files
+        run: |
+          mkdir space
+          cp -r backend/app backend/alembic backend/alembic.ini backend/pyproject.toml \
+                backend/uv.lock backend/Dockerfile backend/.dockerignore space/
+          cp deploy/hf-space/README.md space/
+          find space -name __pycache__ -prune -exec rm -rf {} +
+
+      - name: Push to the Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          cd space
+          git init -q -b main
+          git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com \
+              commit -qm "Deploy ${GITHUB_SHA::7}"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main
