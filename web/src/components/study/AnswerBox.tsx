@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { QuizItem } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { Button } from "@/components/ui/Button";
@@ -18,7 +18,12 @@ export function AnswerBox({
   busy: boolean;
   onSubmit: (answer: Answer) => void;
 }) {
-  const started = useRef(Date.now());
+  // When the question appeared (for the time-to-answer stat). Set in an effect,
+  // not during render: render must stay pure, and runs more than once.
+  const started = useRef(0);
+  useEffect(() => {
+    started.current = Date.now();
+  }, []);
   const [selected, setSelected] = useState<number | null>(null);
   const [text, setText] = useState("");
   const options = item.options ?? null;

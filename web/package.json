@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start --port 3000",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
     "gen:api": "cd ../backend && PYTHONPATH=. uv run python scripts/export_openapi.py > ../web/openapi.json && cd ../web && openapi-typescript openapi.json -o src/lib/api/schema.d.ts"
@@ -30,6 +31,8 @@
     "@types/node": "22.19.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "16.4.6",
     "jsdom": "27.0.0",
     "openapi-typescript": "7.13.0",
     "tailwindcss": "4.3.4",
