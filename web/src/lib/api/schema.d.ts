@@ -640,13 +640,22 @@ export interface components {
         };
         /** ItemResultOut */
         ItemResultOut: {
+            /**
+             * Answered
+             * @default true
+             */
+            answered: boolean;
             citation: components["schemas"]["CitationOut"] | null;
             /** Correct Answer */
             correct_answer: string;
+            /** Correct Index */
+            correct_index?: number | null;
             /** Explanation */
             explanation: string;
             /** Score */
             score: number;
+            /** Selected Index */
+            selected_index?: number | null;
             /**
              * Verdict
              * @enum {string}

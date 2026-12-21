@@ -54,6 +54,10 @@ class ItemResultOut(BaseModel):
     correct_answer: str
     your_answer: str | None
     citation: CitationOut | None
+    # Choice questions: the option picked (None if not answered) and the right one.
+    selected_index: int | None = None
+    correct_index: int | None = None
+    answered: bool = True  # False: the quiz ended before this was answered
 
 
 class QuizItemOut(BaseModel):
@@ -63,7 +67,9 @@ class QuizItemOut(BaseModel):
     question: str
     options: list[str] | None
     status: Literal["pending", "answered"]
-    result: ItemResultOut | None = None  # only once answered: no peeking
+    # Once answered, or for every item once the quiz is finished (unanswered
+    # ones then show the right answer, scored 0). Never before: no peeking.
+    result: ItemResultOut | None = None
 
 
 class QuizOut(BaseModel):

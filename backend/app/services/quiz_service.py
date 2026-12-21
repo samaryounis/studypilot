@@ -149,7 +149,8 @@ class QuizService:
         out = []
         for item, question in items:
             attempt = attempts.get(item.id)
-            result = await self._item_result(question, attempt) if attempt else None
+            finished = quiz.status == "finished"
+            result = await self._item_result(question, attempt) if attempt or finished else None
             out.append(self._item_out(item, question, result))
         return QuizOut(
             id=quiz.id,
@@ -421,18 +422,24 @@ class QuizService:
         c = self.citations.for_chunk(chunk, file_name)
         return CitationOut(**c.__dict__)
 
-    async def _item_result(self, question: Question, attempt: Attempt) -> ItemResultOut:
+    async def _item_result(self, question: Question, attempt: Attempt | None) -> ItemResultOut:
+        """The result of an answer; without one (the quiz ended first), the
+        right answer with a score of 0."""
         chunk, file_name = await self._source(question)
-        your_answer = attempt.answer_text
-        if attempt.selected_index is not None and question.options:
-            your_answer = question.options[attempt.selected_index]
+        selected = attempt.selected_index if attempt else None
+        your_answer = attempt.answer_text if attempt else None
+        if selected is not None and question.options:
+            your_answer = question.options[selected]
         return ItemResultOut(
-            verdict=attempt.verdict,
-            score=attempt.score,
-            explanation=attempt.explanation,
+            verdict=attempt.verdict if attempt else "wrong",
+            score=attempt.score if attempt else 0.0,
+            explanation=attempt.explanation if attempt else "",
             correct_answer=self._correct_answer(question),
             your_answer=your_answer,
             citation=self._citation(chunk, file_name),
+            selected_index=selected,
+            correct_index=question.correct_index if question.options else None,
+            answered=attempt is not None,
         )
 
     @staticmethod

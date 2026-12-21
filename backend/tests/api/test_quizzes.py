@@ -256,3 +256,23 @@ async def test_questions_come_from_the_whole_file(client, monkeypatch):
             .where(Question.question.in_([i["question"] for i in quiz["items"]]))
         )
         assert sorted(pages) == [1, 2, 3, 4, 5]  # not just the first slides
+
+
+async def test_finished_quiz_reveals_every_answer(client):
+    quiz = await _quiz(client, material_id=await _material(client))
+    first = quiz["items"][0]
+    await _answer(client, quiz["id"], first["id"], selected_index=1)
+
+    running = (await client.get(f"/api/v1/quizzes/{quiz['id']}")).json()
+    assert running["items"][0]["result"]["selected_index"] == 1
+    assert running["items"][1]["result"] is None  # not before the end
+
+    await client.post(f"/api/v1/quizzes/{quiz['id']}/finish")
+    done = (await client.get(f"/api/v1/quizzes/{quiz['id']}")).json()
+    answered, skipped = done["items"][0], done["items"][1]
+    assert answered["result"]["correct_index"] in range(4)
+    assert answered["result"]["answered"] and not skipped["result"]["answered"]
+    assert skipped["result"]["verdict"] == "wrong" and skipped["result"]["score"] == 0
+    assert skipped["result"]["selected_index"] is None
+    assert skipped["result"]["correct_index"] in range(4)
+    assert skipped["result"]["citation"]["file_name"] == "Lecture4.pdf"

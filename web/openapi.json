@@ -683,6 +683,11 @@
       },
       "ItemResultOut": {
         "properties": {
+          "answered": {
+            "default": true,
+            "title": "Answered",
+            "type": "boolean"
+          },
           "citation": {
             "anyOf": [
               {
@@ -697,6 +702,17 @@
             "title": "Correct Answer",
             "type": "string"
           },
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -704,6 +720,17 @@
           "score": {
             "title": "Score",
             "type": "number"
+          },
+          "selected_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Index"
           },
           "verdict": {
             "enum": [
