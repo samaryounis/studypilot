@@ -45,6 +45,7 @@ async def list_messages(thread_id: UUID, user: UserDep, services: ServicesDep) -
 async def send_message(
     thread_id: UUID, body: SendMessageRequest, user: UserDep, services: ServicesDep
 ) -> SendMessageOut:
+    await services.usage.ensure_can_ask(user)
     return await services.chat.send_message(user.id, thread_id, body)
 
 
@@ -69,6 +70,7 @@ async def stream_message(
     The request's own transaction ends when this function returns, before the
     stream runs, so the stream opens its own and commits it before "done"."""
     await services.chat.check_thread(user.id, thread_id)  # 404/403 as plain HTTP errors
+    await services.usage.ensure_can_ask(user)  # and the daily limit (429)
 
     async def events() -> AsyncIterator[str]:
         try:

@@ -2,7 +2,7 @@
 
 from app.db.models.chat import ChatMessage, ChatThread
 from app.db.models.content import Chunk, Material
-from app.db.models.identity import AllowedUser, Course, CourseMember, Profile
+from app.db.models.identity import AllowedUser, Course, CourseMember, InviteCode, Profile
 from app.db.models.quiz import Attempt, Question, Quiz, QuizItem
 
 __all__ = [
@@ -13,6 +13,7 @@ __all__ = [
     "Chunk",
     "Course",
     "CourseMember",
+    "InviteCode",
     "Material",
     "Profile",
     "Question",

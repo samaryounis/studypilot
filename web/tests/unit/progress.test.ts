@@ -4,6 +4,7 @@ import { courseTone, COURSE_TONES, shortName } from "@/lib/courseTone";
 import { weekLine } from "@/components/progress/MasteryRing";
 import { quizFor } from "@/components/chat/FollowUps";
 import { scoreTone } from "@/components/study/ScoreRing";
+import { left } from "@/hooks/useAccess";
 
 const cite = (material_id: string, page_start: number, page_end = page_start): Citation => ({
   marker: `S${page_start}`,
@@ -66,5 +67,13 @@ describe("scoreTone", () => {
     expect(scoreTone(0.13).message).toBe("Keep practicing!");
     expect(scoreTone(0.67).message).toBe("Good effort!");
     expect(scoreTone(0.8).message).toBe("Great job!");
+  });
+});
+
+describe("left", () => {
+  it("counts down to zero, and has no number without a limit", () => {
+    expect(left(3, 30)).toBe(27);
+    expect(left(31, 30)).toBe(0);
+    expect(left(5, null)).toBeNull();
   });
 });

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { Input, Label } from "@/components/ui/Field";
+import { InviteCard } from "./InviteCard";
 
 /** Shown once, right after a password was made: the admin sends it on. */
 type Credentials = { email: string; password: string };
@@ -73,10 +74,12 @@ export function AdminUsers() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Admin</h1>
         <p className="mt-1 text-sm text-stone-600">
-          Decide who can use StudyPilot. No emails are sent: you send the temporary password
-          yourself.
+          Decide who can use StudyPilot: share the invite link, or add someone yourself. No
+          emails are sent.
         </p>
       </div>
+
+      <InviteCard />
 
       <Card>
         <CardTitle>Give someone access</CardTitle>

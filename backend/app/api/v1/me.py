@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.deps import ServicesDep, UserDep
+from app.schemas.access import UsageOut
 from app.schemas.me import MeOut, MeUpdate
 from app.schemas.progress import StreakOut
 
@@ -20,3 +21,9 @@ async def patch_me(body: MeUpdate, user: UserDep, services: ServicesDep) -> MeOu
 @router.get("/streak", response_model=StreakOut)
 async def get_streak(user: UserDep, services: ServicesDep) -> StreakOut:
     return await services.progress.streak(user.id)
+
+
+@router.get("/usage", response_model=UsageOut)
+async def get_usage(user: UserDep, services: ServicesDep) -> UsageOut:
+    """Today's questions and quizzes against the daily limits."""
+    return await services.usage.today(user)

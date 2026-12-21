@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { left, useUsage } from "@/hooks/useAccess";
 import { useMaterials } from "@/hooks/useMaterials";
 import { useCreateQuiz } from "@/hooks/useQuiz";
 import { Button } from "@/components/ui/Button";
@@ -24,6 +25,8 @@ export function QuizSetup({
   const router = useRouter();
   const materials = useMaterials(courseId);
   const create = useCreateQuiz();
+  const usage = useUsage();
+  const quizzesLeft = usage.data ? left(usage.data.quizzes_used, usage.data.quizzes_limit) : null;
   const [picked, setPicked] = useState<string[] | null>(
     initialMaterialIds.length ? initialMaterialIds : null,
   );
@@ -199,9 +202,22 @@ export function QuizSetup({
           </p>
         )}
         <ErrorNote error={create.error} />
+        {quizzesLeft !== null && (
+          <p className={`text-sm ${quizzesLeft === 0 ? "text-amber-800" : "text-stone-500"}`}>
+            {quizzesLeft === 0
+              ? "You’ve started today’s quizzes. You can start more after midnight."
+              : `${quizzesLeft} ${quizzesLeft === 1 ? "quiz" : "quizzes"} left today.`}
+          </p>
+        )}
         <Button
           type="submit"
-          disabled={create.isPending || selected.length === 0 || tooManyFiles || badLimit}
+          disabled={
+            create.isPending ||
+            selected.length === 0 ||
+            tooManyFiles ||
+            badLimit ||
+            quizzesLeft === 0
+          }
         >
           {create.isPending
             ? count > 10

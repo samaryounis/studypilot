@@ -1,4 +1,4 @@
-import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { createReviewQuiz, getCourseProgress, getStreak } from "@/lib/api/progress";
 import { keys } from "@/lib/queryKeys";
 
@@ -14,7 +14,11 @@ export function useStreak(enabled = true) {
 
 /** "Quiz me on these": a quiz of the questions missed last time. */
 export function useReviewQuiz() {
-  return useMutation({ mutationFn: createReviewQuiz });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: createReviewQuiz,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: keys.usage() }),
+  });
 }
 
 /** After an answer or a question to the tutor, the numbers move. */

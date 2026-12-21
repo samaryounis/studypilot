@@ -4,6 +4,31 @@
  */
 
 export interface paths {
+    "/api/v1/admin/invite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Invite */
+        get: operations["get_invite_api_v1_admin_invite_get"];
+        put?: never;
+        /**
+         * New Invite
+         * @description A new code for the sign-up link; the old link stops working.
+         */
+        post: operations["new_invite_api_v1_admin_invite_post"];
+        /**
+         * Stop Invite
+         * @description Sign-up off: no code works until a new one is made.
+         */
+        delete: operations["stop_invite_api_v1_admin_invite_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -65,8 +90,34 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask */
+        /**
+         * Ask
+         * @description One-off questions, before the chat existed. Kept for the site admin
+         *     (testing): its answers aren't saved, so they can't count toward the
+         *     daily limit. Everyone else uses the chat.
+         */
         post: operations["ask_api_v1_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Signup
+         * @description Makes an account with the invite code from the shared link. No sign-in
+         *     needed (that's the point); the code is the permission.
+         */
+        post: operations["signup_api_v1_auth_signup_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -333,6 +384,26 @@ export interface paths {
         };
         /** Get Streak */
         get: operations["get_streak_api_v1_me_streak_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Usage
+         * @description Today's questions and quizzes against the daily limits.
+         */
+        get: operations["get_usage_api_v1_me_usage_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -716,6 +787,16 @@ export interface components {
             status: string;
             /** Version */
             version: string;
+        };
+        /**
+         * InviteOut
+         * @description The live invite code, or None when sign-up is off.
+         */
+        InviteOut: {
+            /** Code */
+            code: string | null;
+            /** Created At */
+            created_at: string | null;
         };
         /** ItemResultOut */
         ItemResultOut: {
@@ -1107,6 +1188,23 @@ export interface components {
             /** Material Id */
             material_id?: string | null;
         };
+        /** SignupOut */
+        SignupOut: {
+            /** Email */
+            email: string;
+        };
+        /**
+         * SignupRequest
+         * @description Making an account with the invite code from the shared link.
+         */
+        SignupRequest: {
+            /** Email */
+            email: string;
+            /** Invite Code */
+            invite_code: string;
+            /** Password */
+            password: string;
+        };
         /** StreakOut */
         StreakOut: {
             /** Current */
@@ -1149,6 +1247,21 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * UsageOut
+         * @description Today's use against the daily limits. A limit of None means no limit
+         *     (site admins).
+         */
+        UsageOut: {
+            /** Questions Limit */
+            questions_limit: number | null;
+            /** Questions Used */
+            questions_used: number;
+            /** Quizzes Limit */
+            quizzes_limit: number | null;
+            /** Quizzes Used */
+            quizzes_used: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1190,6 +1303,66 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_invite_api_v1_admin_invite_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+        };
+    };
+    new_invite_api_v1_admin_invite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+        };
+    };
+    stop_invite_api_v1_admin_invite_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+        };
+    };
     list_users_api_v1_admin_users_get: {
         parameters: {
             query?: never;
@@ -1323,6 +1496,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signup_api_v1_auth_signup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignupRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupOut"];
                 };
             };
             /** @description Validation Error */
@@ -1925,6 +2131,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StreakOut"];
+                };
+            };
+        };
+    };
+    get_usage_api_v1_me_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageOut"];
                 };
             };
         };

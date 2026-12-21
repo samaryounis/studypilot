@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 
 from app.db.models import Question, Quiz, QuizItem
 from app.repositories.base import BaseRepository
@@ -24,6 +24,7 @@ class QuizRepository(BaseRepository):
         question_ids: Sequence[UUID],
         time_limit_sec: int | None = None,
         deadline_at: datetime | None = None,
+        started_at: datetime | None = None,
     ) -> Quiz:
         quiz = Quiz(
             time_limit_sec=time_limit_sec,
@@ -35,6 +36,8 @@ class QuizRepository(BaseRepository):
             page_from=page_from,
             page_to=page_to,
         )
+        if started_at is not None:
+            quiz.started_at = started_at
         self.session.add(quiz)
         await self.session.flush()
         self.session.add_all(
@@ -81,4 +84,12 @@ class QuizRepository(BaseRepository):
             update(Quiz)
             .where(Quiz.id == quiz_id)
             .values(status="finished", score=score, finished_at=at)
+        )
+
+    async def started_since(self, user_id: UUID, since: datetime) -> int:
+        """How many quizzes the student started since a moment."""
+        return await self.session.scalar(
+            select(func.count())
+            .select_from(Quiz)
+            .where(Quiz.user_id == user_id, Quiz.started_at >= since)
         )

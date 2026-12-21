@@ -108,3 +108,16 @@ class ChatRepository(BaseRepository):
             .distinct()
         )
         return list(rows.scalars())
+
+    async def questions_since(self, user_id: UUID, since: datetime) -> int:
+        """How many questions the student asked the tutor since a moment."""
+        return await self.session.scalar(
+            select(func.count())
+            .select_from(ChatMessage)
+            .join(ChatThread, ChatThread.id == ChatMessage.thread_id)
+            .where(
+                ChatThread.user_id == user_id,
+                ChatMessage.role == "user",
+                ChatMessage.created_at >= since,
+            )
+        )

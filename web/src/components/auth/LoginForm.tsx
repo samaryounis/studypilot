@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { callbackUrl, rememberSetPassword } from "@/lib/auth";
@@ -41,7 +42,7 @@ export function LoginForm() {
     setError(
       error.status === 429
         ? "Too many attempts. Please wait a few minutes and try again."
-        : "Wrong email or password. First time here? Use the link below to set a password.",
+        : "Wrong email or password. Forgot it? Use the link below to set a new one.",
     );
   }
 
@@ -139,8 +140,14 @@ export function LoginForm() {
             className="block w-full text-center text-sm text-brand-700 hover:underline"
             onClick={() => switchTo("link")}
           >
-            First time here or forgot your password?
+            Forgot your password?
           </button>
+          <Link
+            href="/signup"
+            className="block text-center text-sm text-stone-500 hover:text-ink"
+          >
+            Have an invite code? <span className="font-semibold text-brand-700">Create an account</span>
+          </Link>
         </form>
       )}
 

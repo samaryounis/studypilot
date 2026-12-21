@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { left, useUsage } from "@/hooks/useAccess";
 import { useChat } from "@/hooks/useChat";
 import { useMaterials } from "@/hooks/useMaterials";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +10,8 @@ import { Spinner } from "@/components/ui/Feedback";
 import { ChatInput } from "./ChatInput";
 import { FollowUps } from "./FollowUps";
 import { MessageBubble } from "./MessageBubble";
+
+const LOW = 5; // say how many questions are left once this few remain
 
 export function ChatPanel({ courseId }: { courseId: string }) {
   const chat = useChat(courseId);
@@ -46,6 +49,10 @@ export function ChatPanel({ courseId }: { courseId: string }) {
       ? { question: question.text, citations: last.response.citations }
       : null;
   const send = (text: string) => chat.send(text, materialId || undefined);
+  const usage = useUsage();
+  const questionsLeft = usage.data
+    ? left(usage.data.questions_used, usage.data.questions_limit)
+    : null;
   const small = "h-9 w-auto rounded-xl border-stone-100 bg-stone-50 text-[13px]";
 
   function confirmDelete() {
@@ -143,7 +150,14 @@ export function ChatPanel({ courseId }: { courseId: string }) {
       </div>
 
       <div className="shrink-0 border-t border-stone-100 px-4 py-4 sm:px-5">
-        <ChatInput onSend={send} disabled={chat.isSending} />
+        <ChatInput onSend={send} disabled={chat.isSending || questionsLeft === 0} />
+        {questionsLeft !== null && questionsLeft <= LOW && (
+          <p className="mt-2 text-xs text-stone-500" aria-live="polite">
+            {questionsLeft === 0
+              ? "You’ve asked today’s questions. You can ask more after midnight."
+              : `${questionsLeft} ${questionsLeft === 1 ? "question" : "questions"} left today.`}
+          </p>
+        )}
       </div>
     </div>
   );

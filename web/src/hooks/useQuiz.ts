@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/quizzes";
 import type { AnswerSubmit, Quiz } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
+import { refreshUsage } from "./useAccess";
 import { refreshProgress } from "./useProgress";
 
 const TIME_UP = "Time is up for this quiz."; // the API's message
@@ -18,7 +19,10 @@ export function useCreateQuiz() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createQuiz,
-    onSuccess: (quiz) => queryClient.setQueryData(keys.quiz(quiz.id), quiz),
+    onSuccess: (quiz) => {
+      queryClient.setQueryData(keys.quiz(quiz.id), quiz);
+      refreshUsage(queryClient);
+    },
   });
 }
 

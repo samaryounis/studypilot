@@ -22,6 +22,7 @@ from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chat_repo import ChatRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
+from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
@@ -35,6 +36,8 @@ from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
 from app.services.search_service import SearchService
+from app.services.signup_service import SignupService
+from app.services.usage_service import UsageService
 
 
 class ServiceContainer:
@@ -93,7 +96,22 @@ class ServiceContainer:
     def attempt_repo(self) -> AttemptRepository:
         return AttemptRepository(self.session)
 
+    @cached_property
+    def invite_repo(self) -> InviteRepository:
+        return InviteRepository(self.session)
+
     # L1
+    @cached_property
+    def usage(self) -> UsageService:
+        return UsageService(
+            self.chat_repo,
+            self.quiz_repo,
+            self.accounts,
+            self.clock,
+            question_limit=self.settings.daily_chat_limit,
+            quiz_limit=self.settings.daily_quiz_limit,
+        )
+
     @cached_property
     def access(self) -> AccessService:
         return AccessService(self.course_repo, self.accounts)
@@ -169,6 +187,16 @@ class ServiceContainer:
     @cached_property
     def chat(self) -> ChatService:
         return ChatService(self.chat_repo, self.answerer, self.access)
+
+    @cached_property
+    def signup(self) -> SignupService:
+        return SignupService(
+            self.invite_repo,
+            self.allowed_users,
+            self.auth_admin,
+            self.settings.admin_email_set,
+            self.clock,
+        )
 
     @cached_property
     def admin(self) -> AdminService:

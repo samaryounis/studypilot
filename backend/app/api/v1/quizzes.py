@@ -19,6 +19,7 @@ router = APIRouter(prefix="/quizzes", tags=["quizzes"])
 
 @router.post("", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
 async def create_quiz(body: QuizCreate, user: UserDep, services: ServicesDep) -> QuizOut:
+    await services.usage.ensure_can_quiz(user)
     return await services.quizzes.create_quiz(user.id, body)
 
 
@@ -26,6 +27,7 @@ async def create_quiz(body: QuizCreate, user: UserDep, services: ServicesDep) ->
 async def create_review_quiz(
     body: ReviewQuizCreate, user: UserDep, services: ServicesDep
 ) -> QuizOut:
+    await services.usage.ensure_can_quiz(user)
     return await services.quizzes.create_review_quiz(user.id, body)
 
 

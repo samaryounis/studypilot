@@ -14,4 +14,6 @@ export const keys = {
   progress: (courseId: string) => ["progress", courseId] as const,
   allProgress: () => ["progress"] as const,
   streak: () => ["streak"] as const,
+  usage: () => ["usage"] as const,
+  invite: () => ["admin", "invite"] as const,
 };

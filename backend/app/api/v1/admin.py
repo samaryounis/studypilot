@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Response, status
 
 from app.api.deps import ServicesDep, UserDep
+from app.schemas.access import InviteOut
 from app.schemas.admin import AccessGrantedOut, AllowedUserCreate, AllowedUserOut, PasswordResetOut
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -27,3 +28,20 @@ async def reset_password(email: str, user: UserDep, services: ServicesDep) -> Pa
 async def remove_user(email: str, user: UserDep, services: ServicesDep) -> Response:
     await services.admin.remove_user(user, email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/invite", response_model=InviteOut)
+async def get_invite(user: UserDep, services: ServicesDep) -> InviteOut:
+    return await services.signup.invite(user)
+
+
+@router.post("/invite", response_model=InviteOut)
+async def new_invite(user: UserDep, services: ServicesDep) -> InviteOut:
+    """A new code for the sign-up link; the old link stops working."""
+    return await services.signup.new_invite(user)
+
+
+@router.delete("/invite", response_model=InviteOut)
+async def stop_invite(user: UserDep, services: ServicesDep) -> InviteOut:
+    """Sign-up off: no code works until a new one is made."""
+    return await services.signup.stop_invites(user)

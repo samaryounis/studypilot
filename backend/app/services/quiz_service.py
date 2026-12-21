@@ -119,6 +119,7 @@ class QuizService:
             time_limit_sec=limit,
             # The clock starts once the questions are written, not while waiting.
             deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
+            started_at=self.clock.now(),
         )
         return await self.get_quiz(user_id, quiz.id)
 
@@ -148,6 +149,7 @@ class QuizService:
             question_ids=[a.question_id for a in missed],
             time_limit_sec=limit,
             deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
+            started_at=self.clock.now(),
         )
         return await self.get_quiz(user_id, quiz.id)
 

@@ -32,3 +32,7 @@ export type CourseProgress = S["CourseProgressOut"];
 export type WeakSpot = S["WeakSpotOut"];
 export type Streak = S["StreakOut"];
 export type ReviewQuizCreate = S["ReviewQuizCreate"];
+export type Usage = S["UsageOut"];
+export type Invite = S["InviteOut"];
+export type SignupRequest = S["SignupRequest"];
+export type SignupOut = S["SignupOut"];
