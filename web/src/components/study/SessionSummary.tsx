@@ -51,9 +51,14 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
       </Card>
 
       {toReview.length > 0 && (
-        <ItemSection title={`To review (${toReview.length})`} items={toReview} />
+        <ItemSection
+          title={`To review (${toReview.length})`}
+          items={toReview}
+        />
       )}
-      {correct.length > 0 && <ItemSection title={`Correct (${correct.length})`} items={correct} />}
+      {correct.length > 0 && (
+        <ItemSection title={`Correct (${correct.length})`} items={correct} />
+      )}
     </div>
   );
 }
@@ -77,14 +82,18 @@ function ItemSection({ title, items }: { title: string; items: Item[] }) {
                   {item.position}. {item.question}
                 </p>
                 {item.result?.answered ? (
-                  <Badge tone={VERDICT_TONE[item.result.verdict]}>{verdictLabel(item.result.verdict)}</Badge>
+                  <Badge tone={VERDICT_TONE[item.result.verdict]}>
+                    {verdictLabel(item.result.verdict)}
+                  </Badge>
                 ) : (
                   <Badge tone="bad">Not answered</Badge>
                 )}
               </div>
               {item.result && (
                 <div className="mt-3 space-y-2 text-sm">
-                  {item.options && item.result.correct_index != null ? (
+                  {item.options &&
+                  (item.result.correct_index != null ||
+                    item.result.correct_indexes) ? (
                     <Choices options={item.options} result={item.result} />
                   ) : (
                     <TextAnswer result={item.result} />
@@ -108,17 +117,22 @@ function ItemSection({ title, items }: { title: string; items: Item[] }) {
   );
 }
 
-/** The options with the right one in green (✓) and a wrong pick in red (✗).
- * A right answer needs no list: just the answer. */
+/** The options with the right ones in green (✓) and wrong picks in red (✗).
+ * A right answer needs no list: just the answer. Multiple-answer questions
+ * mark every right option, picked or missed. */
 function Choices({ options, result }: { options: string[]; result: Result }) {
-  const right = result.correct_index!;
-  const picked = result.selected_index;
-  const shown = picked === right ? [right] : options.map((_, i) => i);
+  const right = result.correct_indexes ?? [result.correct_index!];
+  const picked =
+    result.selected_indexes ??
+    (result.selected_index != null ? [result.selected_index] : []);
+  const allRight =
+    picked.length === right.length && right.every((i) => picked.includes(i));
+  const shown = allRight ? right : options.map((_, i) => i);
   return (
     <ul className="space-y-1.5">
       {shown.map((i) => {
-        const isRight = i === right;
-        const isWrongPick = i === picked && !isRight;
+        const isRight = right.includes(i);
+        const isWrongPick = picked.includes(i) && !isRight;
         return (
           <li
             key={i}
@@ -135,9 +149,16 @@ function Choices({ options, result }: { options: string[]; result: Result }) {
             <span dir="auto" className="flex-1">
               {options[i]}
             </span>
+            {result.correct_indexes && isRight && !picked.includes(i) && (
+              <span className="shrink-0 text-xs font-semibold text-emerald-700">Missed</span>
+            )}
             {(isRight || isWrongPick) && (
               <span className="sr-only">
-                {isRight ? (i === picked ? "your answer, correct" : "correct answer") : "your answer, wrong"}
+                {isRight
+                  ? picked.includes(i)
+                    ? "your answer, correct"
+                    : "correct answer"
+                  : "your answer, wrong"}
               </span>
             )}
           </li>
@@ -152,7 +173,10 @@ function TextAnswer({ result }: { result: Result }) {
   return (
     <div className="space-y-1">
       {result.your_answer && (
-        <p className="rounded-lg border border-stone-200 px-3 py-2 text-stone-600" dir="auto">
+        <p
+          className="rounded-lg border border-stone-200 px-3 py-2 text-stone-600"
+          dir="auto"
+        >
           {result.your_answer}
         </p>
       )}

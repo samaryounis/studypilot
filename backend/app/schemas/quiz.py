@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.common import CitationOut
 
-QuestionType = Literal["mcq", "short", "true_false"]
+QuestionType = Literal["mcq", "short", "true_false", "multi"]
+OptionIndex = Annotated[int, Field(ge=0, le=3)]  # questions have at most 4 options
 MAX_QUIZ_QUESTIONS = 99  # "fewer than 100"
 MAX_MINUTES = 24 * 60  # for a time limit, and for each extra-time request
 Verdict = Literal["correct", "partially_correct", "wrong"]
@@ -25,6 +26,9 @@ class QuizCreate(BaseModel):
     page_to: Annotated[int, Field(ge=1)] | None = None
     count: Annotated[int, Field(ge=1, le=MAX_QUIZ_QUESTIONS)] = 3
     types: Annotated[list[QuestionType], Field(min_length=1)] | None = None
+    # How many of each type, e.g. {"mcq": 5, "true_false": 3}. Replaces count
+    # and types: the total is the quiz length.
+    counts: dict[QuestionType, Annotated[int, Field(ge=0, le=MAX_QUIZ_QUESTIONS)]] | None = None
     # Optional. With it, the quiz ends by itself when the time runs out.
     time_limit_minutes: Annotated[int, Field(ge=1, le=MAX_MINUTES)] | None = None
 
@@ -36,6 +40,14 @@ class QuizCreate(BaseModel):
             self.material_ids = [self.material_id]
         self.material_ids = list(dict.fromkeys(self.material_ids))  # no duplicates
         self.material_id = None
+        if self.counts is not None:
+            if self.types is not None:
+                raise ValueError("Give counts or types, not both")
+            self.counts = {t: k for t, k in self.counts.items() if k > 0}
+            total = sum(self.counts.values())
+            if not 1 <= total <= MAX_QUIZ_QUESTIONS:
+                raise ValueError(f"Ask for 1 to {MAX_QUIZ_QUESTIONS} questions in total")
+            self.count = total
         if len(self.material_ids) > 1 and (self.page_from or self.page_to):
             raise ValueError("A slide range works with one file only")
         if len(self.material_ids) > self.count:
@@ -57,6 +69,9 @@ class ItemResultOut(BaseModel):
     # Choice questions: the option picked (None if not answered) and the right one.
     selected_index: int | None = None
     correct_index: int | None = None
+    # Multiple-answer questions: every option picked, and every right one.
+    selected_indexes: list[int] | None = None
+    correct_indexes: list[int] | None = None
     answered: bool = True  # False: the quiz ended before this was answered
 
 
@@ -105,7 +120,9 @@ class AnswerSubmit(BaseModel):
 
     quiz_item_id: UUID
     answer_text: Annotated[str, Field(max_length=4000)] | None = None
-    selected_index: Annotated[int, Field(ge=0, le=3)] | None = None
+    selected_index: OptionIndex | None = None
+    # Multiple-answer questions: every option ticked (none = no answer).
+    selected_indexes: Annotated[list[OptionIndex], Field(max_length=4)] | None = None
     time_spent_sec: Annotated[int, Field(ge=0, le=86400)] | None = None
 
 

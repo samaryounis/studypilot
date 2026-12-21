@@ -94,7 +94,7 @@ class QuizService:
             raise Conflict(f"{', '.join(busy)} is still being processed. Try again in a moment.")
 
         limit = req.time_limit_minutes * 60 if req.time_limit_minutes else None
-        plan = self._type_plan(req.count, req.types)
+        plan = self._type_plan(req.count, req.types, req.counts)
         shares = self._share_plan(plan, len(materials))
         picked: list[list[Question]] = []
         for material, share in zip(materials, shares, strict=True):
@@ -240,6 +240,12 @@ class QuizService:
         if question.type != "short" and req.selected_index is not None:
             if req.selected_index >= len(question.options or []):
                 raise ValidationFailed("selected_index is out of range")
+        if req.selected_indexes is not None:
+            if question.type != "multi":
+                raise ValidationFailed("selected_indexes is for multiple-answer questions")
+            if any(i >= len(question.options or []) for i in req.selected_indexes):
+                raise ValidationFailed("selected_indexes is out of range")
+        picked = sorted(set(req.selected_indexes)) if req.selected_indexes else None
         # Claim the item first: a second submit (even a simultaneous one) fails here.
         # If grading then fails, the request's transaction rolls this back.
         if not await self.quizzes.mark_item_answered(item.id):
@@ -249,6 +255,7 @@ class QuizService:
         outcome = await self.grading.grade(
             question,
             selected_index=req.selected_index,
+            selected_indexes=picked,
             answer_text=req.answer_text,
             source=chunk,
             source_label=f"file: {file_name}, page: {chunk.page_start}" if chunk else "",
@@ -260,6 +267,7 @@ class QuizService:
             quiz_item_id=item.id,
             answer_text=req.answer_text,
             selected_index=req.selected_index,
+            selected_indexes=picked,
             time_spent_sec=req.time_spent_sec,
             # The clock decides "when", so streaks and weekly changes follow it.
             answered_at=self.clock.now(),
@@ -308,8 +316,22 @@ class QuizService:
     # ---- question selection and generation --------------------------------
 
     @staticmethod
-    def _type_plan(count: int, types: list[str] | None) -> list[str]:
-        """Which type each position should have, e.g. [mcq, short, short]."""
+    def _type_plan(
+        count: int, types: list[str] | None, counts: dict[str, int] | None = None
+    ) -> list[str]:
+        """Which type each position should have, e.g. [mcq, short, short].
+        With counts, the types take turns until each has its number, so they
+        are spread through the quiz: {mcq: 3, multi: 1} -> mcq, multi, mcq, mcq."""
+        if counts:
+            left = {t: k for t, k in counts.items() if k > 0}
+            plan: list[str] = []
+            while left:
+                for t in list(left):
+                    plan.append(t)
+                    left[t] -= 1
+                    if not left[t]:
+                        del left[t]
+            return plan
         mix = list(dict.fromkeys(types)) if types else DEFAULT_MIX
         return [mix[i % len(mix)] for i in range(count)]
 
@@ -318,9 +340,14 @@ class QuizService:
     ) -> list[Question]:
         """Fill the plan from the bank in this student's priority order.
         Positions whose type is unavailable take any remaining allowed type."""
-        pool = await self.questions.candidates_for_chunks(
-            [c.id for c in chunks], user_id, sorted(set(plan)), limit=len(plan) * 4
-        )
+        # One query per type: a bank full of one type must not crowd the
+        # others out of the shortlist.
+        chunk_ids = [c.id for c in chunks]
+        pool: list[Question] = []
+        for kind, k in sorted(Counter(plan).items()):
+            pool += await self.questions.candidates_for_chunks(
+                chunk_ids, user_id, [kind], limit=k * 4
+            )
         chosen: list[Question] = []
         for wanted in plan:
             pick = next((q for q in pool if q.type == wanted and q not in chosen), None)
@@ -463,9 +490,12 @@ class QuizService:
         right answer with a score of 0."""
         chunk, file_name = await self._source(question)
         selected = attempt.selected_index if attempt else None
+        ticked = attempt.selected_indexes if attempt else None
         your_answer = attempt.answer_text if attempt else None
         if selected is not None and question.options:
             your_answer = question.options[selected]
+        if ticked and question.options:
+            your_answer = "; ".join(question.options[i] for i in ticked)
         return ItemResultOut(
             verdict=attempt.verdict if attempt else "wrong",
             score=attempt.score if attempt else 0.0,
@@ -475,11 +505,15 @@ class QuizService:
             citation=self._citation(chunk, file_name),
             selected_index=selected,
             correct_index=question.correct_index if question.options else None,
+            selected_indexes=ticked if question.type == "multi" else None,
+            correct_indexes=question.correct_indexes if question.type == "multi" else None,
             answered=attempt is not None,
         )
 
     @staticmethod
     def _correct_answer(question: Question) -> str:
+        if question.options and question.correct_indexes:
+            return "; ".join(question.options[i] for i in question.correct_indexes)
         if question.options and question.correct_index is not None:
             return question.options[question.correct_index]
         return question.reference_answer

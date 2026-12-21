@@ -28,6 +28,20 @@ def score_choice(selected_index: int | None, correct_index: int) -> tuple[str, f
     return "wrong", 0.0
 
 
+def score_multi(selected: list[int] | None, correct: list[int]) -> tuple[str, float]:
+    """Multiple answers ("select all that apply"), compared by code.
+    Each right pick earns a share, each wrong pick takes one back, never below
+    0: picking every option cannot beat knowing the answer. All right and
+    nothing extra = 1.0."""
+    picked, right = set(selected or []), set(correct)
+    if picked == right:
+        return "correct", 1.0
+    score = max(0.0, (len(picked & right) - len(picked - right)) / len(right))
+    if score == 0:
+        return "wrong", 0.0
+    return "partially_correct", round(score, 2)
+
+
 def verdict_to_score(verdict: str, score_hint: float | None = None) -> float:
     """correct = 1.0; partially correct = hint clamped to 0.25-0.75 (default
     0.5); wrong = 0. Keeps the LLM from setting arbitrary numbers."""

@@ -30,7 +30,7 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __tablename__ = "questions"
     __table_args__ = (
-        CheckConstraint("type IN ('mcq', 'short', 'true_false')", name="type"),
+        CheckConstraint("type IN ('mcq', 'short', 'true_false', 'multi')", name="type"),
         CheckConstraint("difficulty IN ('easy', 'medium', 'hard')", name="difficulty"),
         CheckConstraint("status IN ('active', 'flagged', 'retired')", name="status"),
         Index("ix_questions_chunk_id", "chunk_id"),
@@ -46,8 +46,9 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     type: Mapped[str] = mapped_column(String(10), nullable=False)
     difficulty: Mapped[str] = mapped_column(String(6), nullable=False, server_default="medium")
     question: Mapped[str] = mapped_column(Text, nullable=False)
-    options: Mapped[list | None] = mapped_column(JSONB)  # mcq / true_false
+    options: Mapped[list | None] = mapped_column(JSONB)  # mcq / true_false / multi
     correct_index: Mapped[int | None] = mapped_column(Integer)
+    correct_indexes: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))  # multi
     reference_answer: Mapped[str] = mapped_column(Text, nullable=False)
     key_points: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     explanation: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
@@ -137,6 +138,7 @@ class Attempt(UUIDPrimaryKeyMixin, Base):
     )
     answer_text: Mapped[str | None] = mapped_column(Text)
     selected_index: Mapped[int | None] = mapped_column(Integer)
+    selected_indexes: Mapped[list[int] | None] = mapped_column(ARRAY(Integer))  # multi
     verdict: Mapped[str] = mapped_column(String(17), nullable=False)
     score: Mapped[float] = mapped_column(Float, nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False)

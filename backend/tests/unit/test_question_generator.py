@@ -37,7 +37,7 @@ async def test_valid_questions_are_linked_to_their_source_chunk():
     assert [d.type for d in drafts] == ["mcq", "short"]
     assert drafts[0].chunk_id == SOURCES[0].chunk.id
     assert drafts[1].chunk_id == SOURCES[1].chunk.id
-    assert drafts[0].prompt_version == "p5_questions@v4"
+    assert drafts[0].prompt_version == "p5_questions@v5"
     system_prompt, user_prompt = (m["content"] for m in llm.calls[0])
     assert "Create exactly these questions: 2 mcq, 2 short, 2 true_false (6 in total" in (
         system_prompt
@@ -96,3 +96,35 @@ def test_shuffle_options_keeps_track_of_the_answer():
     options, correct = shuffle_options(["a", "b", "c", "d"], 2, random.Random(1))
     assert options[correct] == "c"
     assert sorted(options) == ["a", "b", "c", "d"]
+
+
+MULTI = {
+    "type": "multi",
+    "question": "Which are divide-and-conquer sorts? Pick all that apply.",
+    "options": ["Quicksort", "Merge sort", "Bubble sort", "Insertion sort"],
+    "correct_indexes": [0, 1],
+    "reference_answer": "Quicksort and merge sort",
+    "explanation": "Both split the input.",
+    "source": "C1",
+}
+
+
+async def test_multiple_answer_questions_keep_their_right_options_when_shuffled():
+    drafts, _ = await _generate(MULTI, types=("multi",))
+    [draft] = drafts
+    assert draft.type == "multi" and draft.correct_index is None
+    right = {draft.options[i] for i in draft.correct_indexes}
+    assert right == {"Quicksort", "Merge sort"}
+    assert sorted(draft.options) == sorted(MULTI["options"])
+
+
+async def test_multiple_answer_questions_need_two_or_three_right_options():
+    bad = [
+        {**MULTI, "correct_indexes": [1]},  # only one: that is an mcq
+        {**MULTI, "question": "q2", "correct_indexes": [0, 1, 2, 3]},  # all of them
+        {**MULTI, "question": "q3", "correct_indexes": [0, 4]},  # out of range
+        {**MULTI, "question": "q4", "correct_indexes": None},
+        {**MULTI, "question": "q5", "options": ["A", "B", "C"]},
+    ]
+    drafts, _ = await _generate(*bad, types=("multi",))
+    assert drafts == []

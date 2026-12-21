@@ -63,6 +63,7 @@ class QuestionGenerator:
                     question=fixed.question.strip(),
                     options=fixed.options,
                     correct_index=fixed.correct_index,
+                    correct_indexes=fixed.correct_indexes,
                     reference_answer=fixed.reference_answer.strip(),
                     key_points=fixed.key_points,
                     explanation=fixed.explanation.strip(),
@@ -88,6 +89,22 @@ class QuestionGenerator:
                 return None
             options, correct = shuffle_options(options, q.correct_index, self.rng)
             return q.model_copy(update={"options": options, "correct_index": correct})
+        if q.type == "multi":
+            options = [o.strip() for o in q.options or []]
+            if len(options) != 4 or len(set(options)) != 4 or not all(options):
+                return None
+            right = sorted(set(q.correct_indexes or []))
+            if not 2 <= len(right) <= 3 or not all(0 <= i < 4 for i in right):
+                return None
+            order = list(range(4))
+            self.rng.shuffle(order)
+            return q.model_copy(
+                update={
+                    "options": [options[i] for i in order],
+                    "correct_indexes": sorted(order.index(i) for i in right),
+                    "correct_index": None,
+                }
+            )
         if q.type == "true_false":
             if q.correct_index not in (0, 1):
                 return None

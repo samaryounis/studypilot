@@ -22,7 +22,7 @@ from app.ai.schemas import (
 _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
 _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
 _REQUEST = re.compile(r"Create exactly these questions: ([0-9a-z_, ]+) \(")
-_COUNT = re.compile(r"(\d+) (mcq|short|true_false)")
+_COUNT = re.compile(r"(\d+) (mcq|short|true_false|multi)")
 _WORD = re.compile(r"\w{3,}", re.UNICODE)
 
 
@@ -130,6 +130,21 @@ class ExtractiveFakeLLM(LLMClient):
                 questions.append({
                     "type": "mcq", "source": label, "correct_index": correct,
                     "question": f'Which statement is from the slides about "{topic}"? (#{serial})',
+                    "options": options, "reference_answer": sentence,
+                    "explanation": f'The slides about "{topic}" say: {sentence}',
+                })  # fmt: skip
+            elif kind == "multi":
+                # Right options: this slide's statement and its title; wrong
+                # ones: filler that is in no slide.
+                options = [
+                    sentence,
+                    f'A point about "{topic}"',
+                    "Not in these slides (1)",
+                    "Not in these slides (2)",
+                ]
+                questions.append({
+                    "type": "multi", "source": label, "correct_indexes": [0, 1],
+                    "question": f'Which are about "{topic}"? Pick all that apply. (#{serial})',
                     "options": options, "reference_answer": sentence,
                     "explanation": f'The slides about "{topic}" say: {sentence}',
                 })  # fmt: skip

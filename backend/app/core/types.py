@@ -106,6 +106,7 @@ class QuestionDraft:
     explanation: str
     model: str
     prompt_version: str
+    correct_indexes: list[int] | None = None  # multi only
 
 
 @dataclass(frozen=True)

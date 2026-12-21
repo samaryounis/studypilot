@@ -195,6 +195,23 @@
             ],
             "title": "Selected Index"
           },
+          "selected_indexes": {
+            "anyOf": [
+              {
+                "items": {
+                  "maximum": 3.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Indexes"
+          },
           "time_spent_sec": {
             "anyOf": [
               {
@@ -838,6 +855,20 @@
             ],
             "title": "Correct Index"
           },
+          "correct_indexes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Indexes"
+          },
           "explanation": {
             "title": "Explanation",
             "type": "string"
@@ -856,6 +887,20 @@
               }
             ],
             "title": "Selected Index"
+          },
+          "selected_indexes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Indexes"
           },
           "verdict": {
             "enum": [
@@ -1347,6 +1392,30 @@
             "title": "Count",
             "type": "integer"
           },
+          "counts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "maximum": 99.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "mcq",
+                    "short",
+                    "true_false",
+                    "multi"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts"
+          },
           "material_id": {
             "anyOf": [
               {
@@ -1420,7 +1489,8 @@
                   "enum": [
                     "mcq",
                     "short",
-                    "true_false"
+                    "true_false",
+                    "multi"
                   ],
                   "type": "string"
                 },
@@ -1525,7 +1595,8 @@
             "enum": [
               "mcq",
               "short",
-              "true_false"
+              "true_false",
+              "multi"
             ],
             "title": "Type",
             "type": "string"

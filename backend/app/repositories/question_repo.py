@@ -24,6 +24,7 @@ class QuestionRepository(BaseRepository):
                 question=d.question,
                 options=d.options,
                 correct_index=d.correct_index,
+                correct_indexes=d.correct_indexes,
                 reference_answer=d.reference_answer,
                 key_points=d.key_points,
                 explanation=d.explanation,

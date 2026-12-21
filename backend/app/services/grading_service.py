@@ -4,7 +4,7 @@ and reviews), so the rules live in exactly one place."""
 from app.ai.generators.answer_grader import AnswerGrader
 from app.core.types import GradeOutcome
 from app.db.models import Chunk, Question
-from app.domain.scoring import is_blank_answer, score_choice, verdict_to_score
+from app.domain.scoring import is_blank_answer, score_choice, score_multi, verdict_to_score
 
 
 class GradingService:
@@ -16,6 +16,7 @@ class GradingService:
         question: Question,
         *,
         selected_index: int | None,
+        selected_indexes: list[int] | None = None,
         answer_text: str | None,
         source: Chunk | None,
         source_label: str,
@@ -27,6 +28,17 @@ class GradingService:
             prefix = (
                 "Correct." if verdict == "correct" else f"Not quite: the answer is {correct!r}."
             )
+            explanation = f"{prefix} {question.explanation}".strip()
+            return GradeOutcome(verdict, score, explanation, [], [], graded_by="code")
+
+        if question.type == "multi":
+            verdict, score = score_multi(selected_indexes, question.correct_indexes)
+            right = ", ".join(repr(question.options[i]) for i in question.correct_indexes)
+            prefix = {
+                "correct": "Correct.",
+                "partially_correct": f"Partly right: the right answers are {right}.",
+                "wrong": f"Not quite: the right answers are {right}.",
+            }[verdict]
             explanation = f"{prefix} {question.explanation}".strip()
             return GradeOutcome(verdict, score, explanation, [], [], graded_by="code")
 

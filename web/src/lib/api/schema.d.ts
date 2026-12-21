@@ -599,6 +599,8 @@ export interface components {
             quiz_item_id: string;
             /** Selected Index */
             selected_index?: number | null;
+            /** Selected Indexes */
+            selected_indexes?: number[] | null;
             /** Time Spent Sec */
             time_spent_sec?: number | null;
         };
@@ -817,12 +819,16 @@ export interface components {
             correct_answer: string;
             /** Correct Index */
             correct_index?: number | null;
+            /** Correct Indexes */
+            correct_indexes?: number[] | null;
             /** Explanation */
             explanation: string;
             /** Score */
             score: number;
             /** Selected Index */
             selected_index?: number | null;
+            /** Selected Indexes */
+            selected_indexes?: number[] | null;
             /**
              * Verdict
              * @enum {string}
@@ -1007,6 +1013,10 @@ export interface components {
              * @default 3
              */
             count: number;
+            /** Counts */
+            counts?: {
+                [key: string]: number;
+            } | null;
             /** Material Id */
             material_id?: string | null;
             /** Material Ids */
@@ -1018,7 +1028,7 @@ export interface components {
             /** Time Limit Minutes */
             time_limit_minutes?: number | null;
             /** Types */
-            types?: ("mcq" | "short" | "true_false")[] | null;
+            types?: ("mcq" | "short" | "true_false" | "multi")[] | null;
         };
         /** QuizFinishOut */
         QuizFinishOut: {
@@ -1059,7 +1069,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "mcq" | "short" | "true_false";
+            type: "mcq" | "short" | "true_false" | "multi";
         };
         /** QuizOut */
         QuizOut: {

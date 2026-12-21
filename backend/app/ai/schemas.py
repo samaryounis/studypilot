@@ -29,11 +29,12 @@ class StandaloneQuestionLLM(BaseModel):
 
 
 class QuestionLLM(BaseModel):
-    type: Literal["mcq", "short", "true_false"]
+    type: Literal["mcq", "short", "true_false", "multi"]
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     question: str
     options: list[str] | None = None
     correct_index: int | None = None
+    correct_indexes: list[int] | None = None  # multi only
     reference_answer: str
     key_points: list[str] = Field(default_factory=list)
     explanation: str = ""

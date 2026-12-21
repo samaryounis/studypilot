@@ -1,6 +1,12 @@
 import pytest
 
-from app.domain.scoring import is_blank_answer, quiz_score, score_choice, verdict_to_score
+from app.domain.scoring import (
+    is_blank_answer,
+    quiz_score,
+    score_choice,
+    score_multi,
+    verdict_to_score,
+)
 
 
 @pytest.mark.parametrize(
@@ -70,3 +76,14 @@ def test_generation_counts_top_up_and_cap():
     assert counts(Counter({"mcq": 1})) == {"mcq": 3}
     assert counts(Counter({"mcq": 40})) == {"mcq": 40}
     assert sum(counts(Counter({"mcq": 200})).values()) == 102  # 99 + 3 spares
+
+
+def test_score_multi_gives_credit_for_each_right_pick_minus_wrong_ones():
+    assert score_multi([0, 2], [2, 0]) == ("correct", 1.0)
+    assert score_multi([0], [0, 2]) == ("partially_correct", 0.5)
+    assert score_multi([0, 1], [0, 1, 2]) == ("partially_correct", 0.67)
+    assert score_multi([0, 1, 3], [0, 1, 2]) == ("partially_correct", 0.33)  # 2 right, 1 wrong
+    assert score_multi([0, 1, 2, 3], [0, 1]) == ("wrong", 0.0)  # ticking everything
+    assert score_multi([3], [0, 1]) == ("wrong", 0.0)
+    assert score_multi(None, [0, 1]) == ("wrong", 0.0)
+    assert score_multi([], [0, 1]) == ("wrong", 0.0)

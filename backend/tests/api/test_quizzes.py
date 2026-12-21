@@ -2,7 +2,7 @@ import uuid
 
 from sqlalchemy import func, select
 
-from app.db.models import Attempt, Chunk, Question
+from app.db.models import Attempt, Chunk, Question, QuizItem
 from tests.api.helpers import create_course, upload
 from tests.factories.files import make_pdf, words
 
@@ -276,3 +276,65 @@ async def test_finished_quiz_reveals_every_answer(client):
     assert skipped["result"]["selected_index"] is None
     assert skipped["result"]["correct_index"] in range(4)
     assert skipped["result"]["citation"]["file_name"] == "Lecture4.pdf"
+
+
+async def test_counts_pick_how_many_of_each_type(client):
+    material_id = await _material(client)
+    quiz = await _quiz(
+        client, material_id=material_id, counts={"mcq": 2, "true_false": 1, "multi": 1}
+    )
+    assert [i["type"] for i in quiz["items"]] == ["mcq", "true_false", "multi", "mcq"]
+    multi = quiz["items"][2]
+    assert len(multi["options"]) == 4 and "correct_indexes" not in multi  # no peeking
+
+
+async def test_counts_need_at_least_one_question(client):
+    material_id = await _material(client)
+    response = await client.post(
+        "/api/v1/quizzes", json={"material_id": material_id, "counts": {"mcq": 0}}
+    )
+    assert response.status_code == 422
+
+
+async def _right_options(client, item_id) -> list[int]:
+    async with client._transport.app.state.session_factory() as session:
+        item = await session.get(QuizItem, uuid.UUID(item_id))
+        question = await session.get(Question, item.question_id)
+        return question.correct_indexes
+
+
+async def test_multiple_answers_score_each_right_pick(client):
+    material_id = await _material(client)
+    quiz = await _quiz(client, material_id=material_id, counts={"multi": 3})
+    first, second, third = quiz["items"]
+    right = [await _right_options(client, i["id"]) for i in quiz["items"]]
+    wrong = [sorted(set(range(4)) - set(r)) for r in right]
+
+    fb = (await _answer(client, quiz["id"], first["id"], selected_indexes=right[0])).json()
+    assert (fb["verdict"], fb["score"]) == ("correct", 1.0)
+    fb = (await _answer(client, quiz["id"], second["id"], selected_indexes=right[1][:1])).json()
+    assert (fb["verdict"], fb["score"]) == ("partially_correct", 0.5)
+    assert "Partly right" in fb["explanation"]
+    fb = (await _answer(client, quiz["id"], third["id"], selected_indexes=wrong[2])).json()
+    assert (fb["verdict"], fb["score"]) == ("wrong", 0.0)
+
+    done = (await client.get(f"/api/v1/quizzes/{quiz['id']}")).json()
+    result = done["items"][1]["result"]
+    assert result["correct_indexes"] == right[1]
+    assert result["selected_indexes"] == right[1][:1]
+    options = done["items"][1]["options"]
+    assert result["correct_answer"] == "; ".join(options[i] for i in right[1])
+
+
+async def test_selected_indexes_are_only_for_multiple_answers(client):
+    material_id = await _material(client)
+    quiz = await _quiz(client, material_id=material_id, count=1)
+    response = await _answer(client, quiz["id"], quiz["items"][0]["id"], selected_indexes=[0])
+    assert response.status_code == 422
+
+
+async def test_a_bank_full_of_one_type_still_serves_the_others(client):
+    material_id = await _material(client)
+    await _quiz(client, material_id=material_id, counts={"mcq": 30})
+    quiz = await _quiz(client, material_id=material_id, counts={"mcq": 1, "multi": 2})
+    assert sorted(i["type"] for i in quiz["items"]) == ["mcq", "multi", "multi"]
