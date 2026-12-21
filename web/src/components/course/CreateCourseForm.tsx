@@ -12,12 +12,11 @@ export function CreateCourseForm({ first }: { first: boolean }) {
   const router = useRouter();
   const create = useCreateCourse();
   const [name, setName] = useState("");
-  const [code, setCode] = useState("");
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     create.mutate(
-      { name: name.trim(), code: code.trim() || null },
+      { name: name.trim() },
       { onSuccess: (course) => router.push(`/courses/${course.id}`) },
     );
   }
@@ -34,15 +33,6 @@ export function CreateCourseForm({ first }: { first: boolean }) {
             placeholder="Design and Analysis of Algorithms"
             maxLength={120}
             required
-          />
-        </label>
-        <label className="block">
-          <Label>Code (optional)</Label>
-          <Input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="CS 311"
-            maxLength={40}
           />
         </label>
         <ErrorNote error={create.error} />
