@@ -8,6 +8,7 @@ import { ReviewSlide, VERDICT_TONE } from "./FeedbackCard";
 
 export function SessionSummary({ quiz }: { quiz: Quiz }) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
+  const correct = quiz.items.filter((i) => i.result?.verdict === "correct");
 
   return (
     <div className="mt-2 space-y-6">
@@ -33,8 +34,32 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
         </Link>
       </Card>
 
+      {toReview.length > 0 && (
+        <ItemSection title={`To review (${toReview.length})`} items={toReview} showExplanation />
+      )}
+      {correct.length > 0 && <ItemSection title={`Correct (${correct.length})`} items={correct} />}
+    </div>
+  );
+}
+
+type Item = Quiz["items"][number];
+
+/** Wrong, partly right and skipped questions come first with the
+ * explanation; the right ones follow in their own list. */
+function ItemSection({
+  title,
+  items,
+  showExplanation = false,
+}: {
+  title: string;
+  items: Item[];
+  showExplanation?: boolean;
+}) {
+  return (
+    <section>
+      <h2 className="mb-3 text-sm font-semibold text-stone-700">{title}</h2>
       <ol className="space-y-3">
-        {quiz.items.map((item) => (
+        {items.map((item) => (
           <li key={item.id}>
             <Card className="p-4">
               <div className="flex items-start justify-between gap-3">
@@ -59,6 +84,12 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
                     <span className="text-stone-400">Answer: </span>
                     <span dir="auto">{item.result.correct_answer}</span>
                   </p>
+                  {showExplanation && item.result.explanation && (
+                    <p dir="auto" className="text-stone-600">
+                      <span className="text-stone-400">Why: </span>
+                      {item.result.explanation}
+                    </p>
+                  )}
                   {item.result.citation && (
                     <ReviewSlide
                       citation={item.result.citation}
@@ -71,6 +102,6 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
           </li>
         ))}
       </ol>
-    </div>
+    </section>
   );
 }
