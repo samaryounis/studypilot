@@ -31,6 +31,7 @@ def settings(tmp_path_factory) -> Settings:
         storage_dir=str(tmp_path_factory.mktemp("uploads")),
         resume_ingestion_on_startup=False,
         prepare_questions=False,  # on only in the tests about it
+        make_slide_views=False,  # likewise
         # Always offline in tests, whatever .env says: no key, no cost, repeatable.
         llm_provider="fake",
         embedding_provider="fake",

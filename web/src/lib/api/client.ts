@@ -40,6 +40,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   return (await response.json()) as T;
 }
 
+/** A file's bytes (the slides PDF), sent with the same sign-in as JSON calls. */
+export async function apiFetchBytes(path: string): Promise<ArrayBuffer> {
+  return (await send(path, {})).arrayBuffer();
+}
+
 /**
  * A POST answered with Server-Sent Events (the streamed chat reply): calls
  * onEvent for each event as it arrives and resolves when the stream ends.

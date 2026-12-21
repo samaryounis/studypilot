@@ -1,4 +1,4 @@
-import { PageViewer } from "@/components/viewer/PageViewer";
+import { SlideReader } from "@/components/reader/SlideReader";
 
 export default async function MaterialPage({
   params,
@@ -10,5 +10,5 @@ export default async function MaterialPage({
   const { materialId } = await params;
   const { page } = await searchParams;
   const n = Number(page);
-  return <PageViewer materialId={materialId} page={Number.isInteger(n) && n > 0 ? n : 1} />;
+  return <SlideReader materialId={materialId} startPage={Number.isInteger(n) && n > 0 ? n : 1} />;
 }

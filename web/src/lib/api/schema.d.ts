@@ -362,6 +362,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/materials/{material_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Slide File */
+        get: operations["get_slide_file_api_v1_materials__material_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Notes */
+        get: operations["get_notes_api_v1_materials__material_id__notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}/notes/{page}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Notes */
+        put: operations["save_notes_api_v1_materials__material_id__notes__page__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/materials/{material_id}/pages/{page}": {
         parameters: {
             query?: never;
@@ -405,6 +456,27 @@ export interface paths {
         };
         /** Get Material Status */
         get: operations["get_material_status_api_v1_materials__material_id__status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Slide View
+         * @description ready: GET /file shows the slides. preparing: a PowerPoint file is being
+         *     turned into a PDF (started now if needed). unavailable: show the text.
+         */
+        get: operations["get_slide_view_api_v1_materials__material_id__view_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1100,6 +1172,17 @@ export interface components {
             /** Progress */
             progress: number;
         };
+        /** NoteIn */
+        NoteIn: {
+            /** Color */
+            color: string;
+            /** Text */
+            text: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** PageChunkOut */
         PageChunkOut: {
             /**
@@ -1396,6 +1479,58 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * SlideNotesIn
+         * @description Everything drawn and written on one slide. Empty lists clear it.
+         */
+        SlideNotesIn: {
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["NoteIn"][];
+            /**
+             * Strokes
+             * @default []
+             */
+            strokes: components["schemas"]["StrokeIn"][];
+        };
+        /** SlideNotesOut */
+        SlideNotesOut: {
+            /**
+             * Notes
+             * @default []
+             */
+            notes: components["schemas"]["NoteIn"][];
+            /** Page */
+            page: number;
+            /**
+             * Strokes
+             * @default []
+             */
+            strokes: components["schemas"]["StrokeIn"][];
+        };
+        /**
+         * SlideViewOut
+         * @description Can the real slides be shown? preparing: a PowerPoint file is being
+         *     turned into a PDF (ask again in a few seconds); unavailable: show text.
+         */
+        SlideViewOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** File Name */
+            file_name: string;
+            /** Page Count */
+            page_count: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "preparing" | "unavailable";
+        };
         /** StreakOut */
         StreakOut: {
             /** Current */
@@ -1404,6 +1539,23 @@ export interface components {
             today_done: boolean;
             /** Week */
             week: components["schemas"]["DayOut"][];
+        };
+        /** StrokeIn */
+        StrokeIn: {
+            /** Color */
+            color: string;
+            /** Points */
+            points: [
+                number,
+                number
+            ][];
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "pen" | "highlighter";
+            /** Width */
+            width: number;
         };
         /** ThreadCreate */
         ThreadCreate: {
@@ -2387,6 +2539,100 @@ export interface operations {
             };
         };
     };
+    get_slide_file_api_v1_materials__material_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_notes_api_v1_materials__material_id__notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlideNotesOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_notes_api_v1_materials__material_id__notes__page__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+                page: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SlideNotesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_material_page_api_v1_materials__material_id__pages__page__get: {
         parameters: {
             query?: never;
@@ -2468,6 +2714,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MaterialStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_slide_view_api_v1_materials__material_id__view_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlideViewOut"];
                 };
             };
             /** @description Validation Error */

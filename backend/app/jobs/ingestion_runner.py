@@ -7,12 +7,15 @@ from fastapi import FastAPI
 
 from app.jobs.question_prep import prepare_questions
 from app.jobs.roadmap_builder import build_roadmaps
+from app.jobs.slide_view import prepare_views
 
 
 async def run_ingestion(app: FastAPI, material_id: UUID) -> None:
     await app.state.pipeline.run(material_id)
-    # Its roadmap topics first (one quick AI call), then the questions.
+    # Its roadmap topics first (one quick AI call), then the questions, then
+    # the PDF that shows a PowerPoint file's real slides (no AI, but slow).
     await build_roadmaps(app, [material_id])
     # Once the file is ready: a starter set of questions, so the first quiz
     # on it doesn't wait for the AI. Skipped if processing failed.
     await prepare_questions(app, [material_id])
+    await prepare_views(app, [material_id])

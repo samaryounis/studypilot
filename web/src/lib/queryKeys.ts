@@ -8,6 +8,8 @@ export const keys = {
   materials: (courseId: string) => ["courses", courseId, "materials"] as const,
   materialPage: (materialId: string, page: number) =>
     ["materials", materialId, "pages", page] as const,
+  slideView: (materialId: string) => ["materials", materialId, "view"] as const,
+  slideNotes: (materialId: string) => ["materials", materialId, "notes"] as const,
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,

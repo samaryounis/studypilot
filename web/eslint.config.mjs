@@ -17,5 +17,6 @@ export default defineConfig([
     "src/lib/api/schema.d.ts",
     "test-results/**",
     "playwright-report/**",
+    "public/pdfjs/**", // copied from pdfjs-dist on install
   ]),
 ]);

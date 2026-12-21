@@ -1316,6 +1316,41 @@
         "title": "MyTopicOut",
         "type": "object"
       },
+      "NoteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 2000,
+            "title": "Text",
+            "type": "string"
+          },
+          "x": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "text",
+          "color"
+        ],
+        "title": "NoteIn",
+        "type": "object"
+      },
       "PageChunkOut": {
         "properties": {
           "chunk_id": {
@@ -2173,6 +2208,105 @@
         "title": "SignupRequest",
         "type": "object"
       },
+      "SlideNotesIn": {
+        "additionalProperties": false,
+        "description": "Everything drawn and written on one slide. Empty lists clear it.",
+        "properties": {
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NoteIn"
+            },
+            "maxItems": 100,
+            "title": "Notes",
+            "type": "array"
+          },
+          "strokes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StrokeIn"
+            },
+            "maxItems": 500,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "title": "SlideNotesIn",
+        "type": "object"
+      },
+      "SlideNotesOut": {
+        "properties": {
+          "notes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/NoteIn"
+            },
+            "maxItems": 100,
+            "title": "Notes",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "strokes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/StrokeIn"
+            },
+            "maxItems": 500,
+            "title": "Strokes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "title": "SlideNotesOut",
+        "type": "object"
+      },
+      "SlideViewOut": {
+        "description": "Can the real slides be shown? preparing: a PowerPoint file is being\nturned into a PDF (ask again in a few seconds); unavailable: show text.",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "status": {
+            "enum": [
+              "ready",
+              "preparing",
+              "unavailable"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "page_count",
+          "file_name",
+          "course_id"
+        ],
+        "title": "SlideViewOut",
+        "type": "object"
+      },
       "StreakOut": {
         "properties": {
           "current": {
@@ -2197,6 +2331,61 @@
           "week"
         ],
         "title": "StreakOut",
+        "type": "object"
+      },
+      "StrokeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "color": {
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Color",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "maximum": 1.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                }
+              ],
+              "type": "array"
+            },
+            "maxItems": 4000,
+            "minItems": 1,
+            "title": "Points",
+            "type": "array"
+          },
+          "tool": {
+            "enum": [
+              "pen",
+              "highlighter"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 0.1,
+            "title": "Width",
+            "type": "number"
+          }
+        },
+        "required": [
+          "tool",
+          "color",
+          "width",
+          "points"
+        ],
+        "title": "StrokeIn",
         "type": "object"
       },
       "ThreadCreate": {
@@ -3647,6 +3836,144 @@
         ]
       }
     },
+    "/api/v1/materials/{material_id}/file": {
+      "get": {
+        "operationId": "get_slide_file_api_v1_materials__material_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Slide File",
+        "tags": [
+          "slides"
+        ]
+      }
+    },
+    "/api/v1/materials/{material_id}/notes": {
+      "get": {
+        "operationId": "get_notes_api_v1_materials__material_id__notes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SlideNotesOut"
+                  },
+                  "title": "Response Get Notes Api V1 Materials  Material Id  Notes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Notes",
+        "tags": [
+          "slides"
+        ]
+      }
+    },
+    "/api/v1/materials/{material_id}/notes/{page}": {
+      "put": {
+        "operationId": "save_notes_api_v1_materials__material_id__notes__page__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page",
+            "required": true,
+            "schema": {
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SlideNotesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Notes",
+        "tags": [
+          "slides"
+        ]
+      }
+    },
     "/api/v1/materials/{material_id}/pages/{page}": {
       "get": {
         "operationId": "get_material_page_api_v1_materials__material_id__pages__page__get",
@@ -3782,6 +4109,50 @@
         "summary": "Get Material Status",
         "tags": [
           "materials"
+        ]
+      }
+    },
+    "/api/v1/materials/{material_id}/view": {
+      "get": {
+        "description": "ready: GET /file shows the slides. preparing: a PowerPoint file is being\nturned into a PDF (started now if needed). unavailable: show the text.",
+        "operationId": "get_slide_view_api_v1_materials__material_id__view_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SlideViewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Slide View",
+        "tags": [
+          "slides"
         ]
       }
     },

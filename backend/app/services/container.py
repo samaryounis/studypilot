@@ -24,6 +24,7 @@ from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
+from app.repositories.notes_repo import NotesRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.repositories.topic_repo import TopicRepository
@@ -150,6 +151,8 @@ class ServiceContainer:
             self.access,
             self.storage,
             max_upload_bytes=self.settings.max_upload_mb * 1024 * 1024,
+            notes=NotesRepository(self.session),
+            clock=self.clock,
         )
 
     @cached_property

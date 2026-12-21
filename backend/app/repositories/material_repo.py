@@ -88,6 +88,12 @@ class MaterialRepository(BaseRepository):
             update(Material).where(Material.id == material_id).values(**values)
         )
 
+    async def set_view_path(self, material_id: UUID, path: str) -> None:
+        material = await self.get(material_id)
+        if material is not None:
+            material.view_path = path
+            await self.session.flush()
+
     async def soft_delete(self, material_id: UUID) -> None:
         """Hide the material everywhere (get, lists, search) and free its chunks.
         The row stays so quizzes that used it keep their history."""
