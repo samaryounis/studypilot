@@ -1828,10 +1828,73 @@
         "title": "ReviewQuizCreate",
         "type": "object"
       },
+      "RoadmapGenerate": {
+        "additionalProperties": false,
+        "description": "Write the topics again with the AI (all files when none are given).\nReplaces those files' topics, edits included.",
+        "properties": {
+          "material_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Ids"
+          }
+        },
+        "title": "RoadmapGenerate",
+        "type": "object"
+      },
+      "RoadmapGenerateOut": {
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "RoadmapGenerateOut",
+        "type": "object"
+      },
+      "RoadmapOrderUpdate": {
+        "additionalProperties": false,
+        "description": "Every topic of the course, in the new order.",
+        "properties": {
+          "topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Topic Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "topic_ids"
+        ],
+        "title": "RoadmapOrderUpdate",
+        "type": "object"
+      },
       "RoadmapOut": {
         "properties": {
           "building": {
             "title": "Building",
+            "type": "boolean"
+          },
+          "can_edit": {
+            "title": "Can Edit",
             "type": "boolean"
           },
           "course_id": {
@@ -1866,6 +1929,7 @@
           "course_id",
           "topics",
           "building",
+          "can_edit",
           "progress",
           "mastery"
         ],
@@ -2208,6 +2272,22 @@
         "title": "TopicDoneIn",
         "type": "object"
       },
+      "TopicMerge": {
+        "additionalProperties": false,
+        "description": "Join this topic with another one right next to it in the same file.",
+        "properties": {
+          "with_topic_id": {
+            "format": "uuid",
+            "title": "With Topic Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "with_topic_id"
+        ],
+        "title": "TopicMerge",
+        "type": "object"
+      },
       "TopicOut": {
         "properties": {
           "est_minutes": {
@@ -2274,6 +2354,61 @@
           "my"
         ],
         "title": "TopicOut",
+        "type": "object"
+      },
+      "TopicSplit": {
+        "additionalProperties": false,
+        "description": "Cut a topic in two: slides from at_page on become a new topic.",
+        "properties": {
+          "at_page": {
+            "minimum": 2.0,
+            "title": "At Page",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at_page",
+          "name"
+        ],
+        "title": "TopicSplit",
+        "type": "object"
+      },
+      "TopicUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "title": "TopicUpdate",
         "type": "object"
       },
       "UsageOut": {
@@ -3355,6 +3490,106 @@
         ]
       }
     },
+    "/api/v1/courses/{course_id}/roadmap/generate": {
+      "post": {
+        "description": "Admin: the AI writes these files' topics again (edits are replaced).",
+        "operationId": "generate_roadmap_api_v1_courses__course_id__roadmap_generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadmapGenerate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapGenerateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Generate Roadmap",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/courses/{course_id}/roadmap/order": {
+      "put": {
+        "operationId": "reorder_roadmap_api_v1_courses__course_id__roadmap_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoadmapOrderUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reorder Roadmap",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -3969,6 +4204,86 @@
         ]
       }
     },
+    "/api/v1/topics/{topic_id}": {
+      "delete": {
+        "operationId": "delete_topic_api_v1_topics__topic_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Topic",
+        "tags": [
+          "roadmap"
+        ]
+      },
+      "patch": {
+        "operationId": "update_topic_api_v1_topics__topic_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Topic",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
     "/api/v1/topics/{topic_id}/complete": {
       "post": {
         "operationId": "complete_topic_api_v1_topics__topic_id__complete_post",
@@ -4010,6 +4325,98 @@
           }
         },
         "summary": "Complete Topic",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/topics/{topic_id}/merge": {
+      "post": {
+        "operationId": "merge_topics_api_v1_topics__topic_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicMerge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Merge Topics",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
+    "/api/v1/topics/{topic_id}/split": {
+      "post": {
+        "operationId": "split_topic_api_v1_topics__topic_id__split_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicSplit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Split Topic",
         "tags": [
           "roadmap"
         ]

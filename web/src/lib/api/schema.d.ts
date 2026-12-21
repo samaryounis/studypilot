@@ -291,6 +291,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/roadmap/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Roadmap
+         * @description Admin: the AI writes these files' topics again (edits are replaced).
+         */
+        post: operations["generate_roadmap_api_v1_courses__course_id__roadmap_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/courses/{course_id}/roadmap/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder Roadmap */
+        put: operations["reorder_roadmap_api_v1_courses__course_id__roadmap_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -553,6 +590,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topics/{topic_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Topic */
+        delete: operations["delete_topic_api_v1_topics__topic_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Topic */
+        patch: operations["update_topic_api_v1_topics__topic_id__patch"];
+        trace?: never;
+    };
     "/api/v1/topics/{topic_id}/complete": {
         parameters: {
             query?: never;
@@ -564,6 +619,40 @@ export interface paths {
         put?: never;
         /** Complete Topic */
         post: operations["complete_topic_api_v1_topics__topic_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topics/{topic_id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Merge Topics */
+        post: operations["merge_topics_api_v1_topics__topic_id__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topics/{topic_id}/split": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Split Topic */
+        post: operations["split_topic_api_v1_topics__topic_id__split_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1186,10 +1275,34 @@ export interface components {
             /** Time Limit Minutes */
             time_limit_minutes?: number | null;
         };
+        /**
+         * RoadmapGenerate
+         * @description Write the topics again with the AI (all files when none are given).
+         *     Replaces those files' topics, edits included.
+         */
+        RoadmapGenerate: {
+            /** Material Ids */
+            material_ids?: string[] | null;
+        };
+        /** RoadmapGenerateOut */
+        RoadmapGenerateOut: {
+            /** Files */
+            files: number;
+        };
+        /**
+         * RoadmapOrderUpdate
+         * @description Every topic of the course, in the new order.
+         */
+        RoadmapOrderUpdate: {
+            /** Topic Ids */
+            topic_ids: string[];
+        };
         /** RoadmapOut */
         RoadmapOut: {
             /** Building */
             building: boolean;
+            /** Can Edit */
+            can_edit: boolean;
             /**
              * Course Id
              * Format: uuid
@@ -1330,6 +1443,17 @@ export interface components {
             /** Completed */
             completed: boolean;
         };
+        /**
+         * TopicMerge
+         * @description Join this topic with another one right next to it in the same file.
+         */
+        TopicMerge: {
+            /**
+             * With Topic Id
+             * Format: uuid
+             */
+            with_topic_id: string;
+        };
         /** TopicOut */
         TopicOut: {
             /** Est Minutes */
@@ -1359,6 +1483,23 @@ export interface components {
             prereqs: string[];
             /** Summary */
             summary: string;
+        };
+        /**
+         * TopicSplit
+         * @description Cut a topic in two: slides from at_page on become a new topic.
+         */
+        TopicSplit: {
+            /** At Page */
+            at_page: number;
+            /** Name */
+            name: string;
+        };
+        /** TopicUpdate */
+        TopicUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Summary */
+            summary?: string | null;
         };
         /**
          * UsageOut
@@ -2129,6 +2270,74 @@ export interface operations {
             };
         };
     };
+    generate_roadmap_api_v1_courses__course_id__roadmap_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadmapGenerate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapGenerateOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_roadmap_api_v1_courses__course_id__roadmap_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoadmapOrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -2596,6 +2805,68 @@ export interface operations {
             };
         };
     };
+    delete_topic_api_v1_topics__topic_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_topic_api_v1_topics__topic_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     complete_topic_api_v1_topics__topic_id__complete_post: {
         parameters: {
             query?: never;
@@ -2608,6 +2879,72 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TopicDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_topics_api_v1_topics__topic_id__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicMerge"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    split_topic_api_v1_topics__topic_id__split_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicSplit"];
             };
         };
         responses: {

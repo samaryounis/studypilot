@@ -26,7 +26,18 @@ logger = logging.getLogger(__name__)
 RETRY_AFTER_SECONDS = 120
 
 _running: set[UUID] = set()  # one build per file at a time
+_queued: set[UUID] = set()  # asked for (a rebuild), not finished yet
 _failed_at: dict[UUID, float] = {}
+
+
+def queue(material_ids: list[UUID]) -> None:
+    """Called when a rebuild is asked for, so the roadmap shows it is being
+    rebuilt from the very next look, before the background job starts."""
+    _queued.update(material_ids)
+
+
+def any_building(material_ids) -> bool:
+    return any(m in _running or m in _queued for m in material_ids)
 
 
 def is_waiting(material_id: UUID) -> bool:
@@ -37,10 +48,14 @@ def is_waiting(material_id: UUID) -> bool:
     )
 
 
-async def build_roadmaps(app: FastAPI, material_ids: list[UUID]) -> None:
-    """Never raises: it is a background job."""
+async def build_roadmaps(app: FastAPI, material_ids: list[UUID], again: bool = False) -> None:
+    """Never raises: it is a background job. again: the admin asked to
+    rebuild, so a recent failure does not wait (one running build still does)."""
     for material_id in material_ids:
+        if again:
+            _failed_at.pop(material_id, None)
         if is_waiting(material_id):
+            _queued.discard(material_id)
             continue
         _running.add(material_id)
         try:
@@ -51,6 +66,7 @@ async def build_roadmaps(app: FastAPI, material_ids: list[UUID]) -> None:
             logger.exception("Could not build the roadmap for material %s", material_id)
         finally:
             _running.discard(material_id)
+            _queued.discard(material_id)
 
 
 async def _build_file(app: FastAPI, material_id: UUID) -> None:

@@ -154,7 +154,9 @@ class ServiceContainer:
 
     @cached_property
     def roadmap(self) -> RoadmapService:
-        return RoadmapService(self.topic_repo, self.attempt_repo, self.access, self.clock)
+        return RoadmapService(
+            self.topic_repo, self.attempt_repo, self.material_repo, self.access, self.clock
+        )
 
     # AI building blocks
     @cached_property

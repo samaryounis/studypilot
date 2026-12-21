@@ -88,14 +88,56 @@ class TopicRepository(BaseRepository):
         return list(rows.scalars())
 
     async def list_for_course(self, course_id: UUID) -> list[tuple[Topic, str]]:
-        """The roadmap in order: files oldest first, then topic order."""
+        """The roadmap in order (order_index counts across the course)."""
         rows = await self.session.execute(
             select(Topic, Material.file_name)
             .join(Material, Material.id == Topic.material_id)
             .where(*_live_material(course_id))
-            .order_by(Material.created_at, Topic.order_index)
+            .order_by(Topic.order_index, Material.created_at, Topic.page_from)
         )
         return [(topic, name) for topic, name in rows.all()]
+
+    async def topics_in_order(self, course_id: UUID) -> list[Topic]:
+        return [topic for topic, _ in await self.list_for_course(course_id)]
+
+    async def renumber(self, ordered: Sequence[Topic]) -> None:
+        """order_index 0, 1, 2… in this order."""
+        for position, topic in enumerate(ordered):
+            if topic.order_index != position:
+                topic.order_index = position
+        await self.session.flush()
+
+    async def file_topics(self, material_id: UUID) -> list[Topic]:
+        """One file's topics in slide order."""
+        rows = await self.session.execute(
+            select(Topic).where(Topic.material_id == material_id).order_by(Topic.page_from)
+        )
+        return list(rows.scalars())
+
+    async def flush(self) -> None:
+        await self.session.flush()
+
+    async def add(self, topic: Topic) -> Topic:
+        self.session.add(topic)
+        await self.session.flush()
+        return topic
+
+    async def remove(self, topic: Topic) -> None:
+        """Deletes a topic; others that built on it no longer list it."""
+        await self.session.delete(topic)
+        await self.session.flush()
+        await self.replace_prereq(topic.course_id, topic.id, None)
+
+    async def replace_prereq(self, course_id: UUID, old: UUID, new: UUID | None) -> None:
+        rows = await self.session.execute(
+            select(Topic).where(
+                Topic.course_id == course_id, Topic.prereq_topic_ids.contains([old])
+            )
+        )
+        for topic in rows.scalars():
+            ids = [new if i == old else i for i in topic.prereq_topic_ids]
+            topic.prereq_topic_ids = list(dict.fromkeys(i for i in ids if i and i != topic.id))
+        await self.session.flush()
 
     async def get(self, topic_id: UUID) -> Topic | None:
         return await self._one_or_none(
@@ -112,10 +154,13 @@ class TopicRepository(BaseRepository):
         model: str | None,
         prompt_version: str | None,
     ) -> list[Topic]:
-        """Swaps a file's AI-written topics for new ones, in one transaction."""
-        await self.session.execute(
-            delete(Topic).where(Topic.material_id == material_id, Topic.origin == "llm")
-        )
+        """Swaps all of a file's topics for new ones, in one transaction. They
+        take the place of the old ones in the roadmap; a new file's go last."""
+        current = await self.topics_in_order(course_id)
+        old_positions = [i for i, t in enumerate(current) if t.material_id == material_id]
+        at = old_positions[0] if old_positions else len(current)
+        await self.session.execute(delete(Topic).where(Topic.material_id == material_id))
+        await self.session.flush()
         ids = [uuid.uuid4() for _ in topics]
         rows = [
             Topic(
@@ -136,7 +181,9 @@ class TopicRepository(BaseRepository):
             for i, t in enumerate(topics)
         ]
         self.session.add_all(rows)
-        await self.session.flush()
+        kept = [t for t in current if t.material_id != material_id]
+        before = sum(1 for i, t in enumerate(current) if t.material_id != material_id and i < at)
+        await self.renumber(kept[:before] + rows + kept[before:])
         return rows
 
     async def done_ids(self, user_id: UUID, topic_ids: Sequence[UUID]) -> set[UUID]:

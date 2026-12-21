@@ -1,6 +1,7 @@
 """Roadmap (spec §7.2, simplified): a topic is a run of consecutive slides
 in one file, so a file's topics are made by one AI call and stay put when
-another file is added. Personal "done" marks live in user_topic_progress."""
+another file is added. The admin can rename, reorder (across files), merge,
+split and delete topics. Personal "done" marks live in user_topic_progress."""
 
 import uuid
 from datetime import datetime
@@ -18,7 +19,8 @@ class Topic(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("origin IN ('llm', 'admin')", name="origin"),
         CheckConstraint("page_from <= page_to", name="page_range"),
         Index("ix_topics_course_id", "course_id"),
-        Index("ix_topics_material_order", "material_id", "order_index"),
+        Index("ix_topics_course_order", "course_id", "order_index"),
+        Index("ix_topics_material_id", "material_id"),
     )
 
     course_id: Mapped[uuid.UUID] = mapped_column(
@@ -27,7 +29,7 @@ class Topic(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     material_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("materials.id", ondelete="CASCADE"), nullable=False
     )
-    order_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    order_index: Mapped[int] = mapped_column(Integer, nullable=False)  # across the course
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     summary: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
     page_from: Mapped[int] = mapped_column(Integer, nullable=False)
