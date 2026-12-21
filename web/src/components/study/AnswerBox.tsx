@@ -8,14 +8,18 @@ import { Textarea } from "@/components/ui/Field";
 
 type Answer = { answer_text?: string; selected_index?: number; time_spent_sec?: number };
 
-/** Choice buttons for MCQ and true/false, a text box for short answers. */
+/** Choice buttons for MCQ and true/false, a text box for short answers.
+ * Answering moves straight on: results come at the end, on the score page. */
 export function AnswerBox({
   item,
   busy,
+  isLast,
   onSubmit,
 }: {
   item: QuizItem;
   busy: boolean;
+  /** The last unanswered question: its button hands the quiz in. */
+  isLast: boolean;
   onSubmit: (answer: Answer) => void;
 }) {
   // When the question appeared (for the time-to-answer stat). Set in an effect,
@@ -84,7 +88,7 @@ export function AnswerBox({
       )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={!canSubmit || busy}>
-          {busy ? "Checking…" : "Check answer"}
+          {busy ? "Saving…" : isLast ? "Submit quiz" : "Next question"}
         </Button>
         <Button
           type="button"

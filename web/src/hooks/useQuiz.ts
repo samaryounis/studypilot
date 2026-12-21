@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { ApiError } from "@/lib/api/client";
 import {
   addQuizTime,
@@ -8,7 +8,7 @@ import {
   getQuiz,
   submitAnswer,
 } from "@/lib/api/quizzes";
-import type { AnswerFeedback, AnswerSubmit, Quiz } from "@/lib/api/types";
+import type { AnswerSubmit, Quiz } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
 
 const TIME_UP = "Time is up for this quiz."; // the API's message
@@ -22,14 +22,15 @@ export function useCreateQuiz() {
 }
 
 /**
- * One quiz run: the current question, submit(), the feedback for the last
- * answer, next() to move on, and finish().
+ * One quiz run: the current question, submit() and finish().
  *
- * The feedback stays on screen until the student presses Next, even though the
- * server already moved the item to "answered".
+ * No result is shown between questions: an answer is saved and the next
+ * question comes at once. After the last one the quiz is handed in, and the
+ * score page shows every result. The server still grades each answer when it
+ * arrives (and keeps it), so a quiz left halfway loses nothing.
  *
  * The quiz is always re-read when the page opens (staleTime 0): coming back
- * from a slide must show where the quiz really is, not an older copy.
+ * must show where the quiz really is, not an older copy.
  */
 export function useQuiz(quizId: string) {
   const queryClient = useQueryClient();
@@ -39,10 +40,6 @@ export function useQuiz(quizId: string) {
     staleTime: 0,
     refetchOnMount: "always",
   });
-  const [feedback, setFeedback] = useState<{
-    itemId: string;
-    data: AnswerFeedback;
-  } | null>(null);
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: keys.quiz(quizId) });
@@ -68,8 +65,7 @@ export function useQuiz(quizId: string) {
       }
     },
     onSuccess: (data, body) => {
-      setFeedback({ itemId: body.quiz_item_id, data });
-      // Mark the item answered in the cache now, so Next never shows it again.
+      // Mark the item answered in the cache now: the next pending one shows.
       queryClient.setQueryData<Quiz>(
         keys.quiz(quizId),
         (old) =>
@@ -82,6 +78,7 @@ export function useQuiz(quizId: string) {
             ),
           },
       );
+      if (data.next_item === null) finish.mutate(); // that was the last one
     },
   });
 
@@ -106,28 +103,18 @@ export function useQuiz(quizId: string) {
 
   const quiz: Quiz | undefined = query.data;
   const items = quiz?.items ?? [];
-  const current = feedback
-    ? items.find((i) => i.id === feedback.itemId)
-    : items.find((i) => i.status === "pending");
+  const current = items.find((i) => i.status === "pending");
   const answeredCount = items.filter((i) => i.status === "answered").length;
-
-  function next() {
-    setFeedback(null);
-    submit.reset();
-    void refresh();
-  }
 
   return {
     query,
     quiz,
     current,
-    feedback: feedback?.data ?? null,
     answeredCount,
     total: items.length,
-    isLast: feedback !== null && feedback.data.next_item === null,
+    isLast: items.filter((i) => i.status === "pending").length === 1,
     submit,
     finish,
-    next,
     timeUp,
     addTime,
     /** When the quiz data came from the server, to correct the device clock. */

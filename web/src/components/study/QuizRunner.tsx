@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { AnswerBox } from "./AnswerBox";
-import { FeedbackCard } from "./FeedbackCard";
 import { QuizTimer } from "./QuizTimer";
 import { SessionSummary } from "./SessionSummary";
 
@@ -64,7 +63,7 @@ export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }
       )}
 
       <div className="mt-6 space-y-4">
-        {run.finish.isPending && quiz.deadline_at && (
+        {run.finish.isPending && (
           <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
             Handing in your quiz…
           </p>
@@ -75,26 +74,18 @@ export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }
               {run.current.question}
             </p>
             <div className="mt-4">
-              {run.feedback ? (
-                <FeedbackCard
-                  feedback={run.feedback}
-                  isLast={run.isLast}
-                  onNext={run.isLast ? () => run.finish.mutate() : run.next}
-                  busy={run.finish.isPending}
-                />
-              ) : (
-                <AnswerBox
-                  key={run.current.id}
-                  item={run.current}
-                  busy={run.submit.isPending}
-                  onSubmit={(answer) => run.submit.mutate({ quiz_item_id: run.current!.id, ...answer })}
-                />
-              )}
+              <AnswerBox
+                key={run.current.id}
+                item={run.current}
+                busy={run.submit.isPending || run.finish.isPending}
+                isLast={run.isLast}
+                onSubmit={(answer) => run.submit.mutate({ quiz_item_id: run.current!.id, ...answer })}
+              />
             </div>
           </Card>
         )}
 
-        {!run.current && (
+        {!run.current && !run.finish.isPending && (
           <Card className="text-center">
             <p className="text-sm text-stone-600">You answered every question.</p>
             <Button className="mt-4" onClick={() => run.finish.mutate()} disabled={run.finish.isPending}>

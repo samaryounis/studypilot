@@ -4,7 +4,7 @@ import { pageLabel, percent, points, verdictLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { ReviewSlide, VERDICT_TONE } from "./FeedbackCard";
+import { ReviewSlide, VERDICT_TONE } from "./ReviewSlide";
 
 export function SessionSummary({ quiz }: { quiz: Quiz }) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
