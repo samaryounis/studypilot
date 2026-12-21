@@ -47,11 +47,13 @@ export function CourseTabs({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-6",
-        fill && "fill-screen min-h-0 flex-1 lg:items-stretch",
+        // Computers: the page never scrolls. The course card and the tab row
+        // stay put; only the inside of each scrolls. Phones scroll the page.
+        "fill-screen-lg flex flex-col gap-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:items-stretch lg:gap-6",
+        fill && "fill-screen min-h-0 flex-1",
       )}
     >
-      <aside className="flex shrink-0 flex-col gap-4 lg:w-[300px]">
+      <aside className="flex shrink-0 flex-col gap-4 lg:min-h-0 lg:w-[300px] lg:overflow-y-auto">
         {/* Phones: a slim card, so the chat keeps most of the screen. */}
         <div className="lg:hidden">
           <CourseCard course={course.data} compact />
@@ -67,12 +69,13 @@ export function CourseTabs({
       <section
         aria-label={LABELS[tab]}
         className={cn(
-          "flex min-w-0 flex-1 flex-col overflow-hidden rounded-card bg-white",
+          // clip, not hidden: hidden would stop the tab row sticking on phones.
+          "flex min-w-0 flex-1 flex-col overflow-clip rounded-card bg-white lg:min-h-0",
           fill && "min-h-0",
         )}
       >
         <nav
-          className="flex shrink-0 gap-[22px] border-b border-stone-100 px-6 pt-4"
+          className="sticky top-0 z-10 flex shrink-0 gap-[22px] border-b border-stone-100 bg-white px-6 pt-4"
           aria-label="Course sections"
         >
           {(Object.keys(LABELS) as CourseTab[]).map((t) => (
@@ -92,7 +95,13 @@ export function CourseTabs({
           ))}
         </nav>
 
-        <div className={cn(fill ? "flex min-h-0 flex-1 flex-col" : "p-5 sm:p-6")}>
+        <div
+          className={cn(
+            fill
+              ? "flex min-h-0 flex-1 flex-col"
+              : "p-5 sm:p-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto",
+          )}
+        >
           {tab === "materials" && <MaterialsPanel courseId={courseId} />}
           {tab === "roadmap" && <RoadmapPanel courseId={courseId} />}
           {tab === "ask" && <ChatPanel courseId={courseId} />}
