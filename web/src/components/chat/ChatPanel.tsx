@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Feedback";
 import { ChatInput } from "./ChatInput";
+import { FollowUps } from "./FollowUps";
 import { MessageBubble } from "./MessageBubble";
 
 export function ChatPanel({ courseId }: { courseId: string }) {
@@ -35,6 +36,18 @@ export function ChatPanel({ courseId }: { courseId: string }) {
 
   const ready = materials.data?.filter((m) => m.status === "ready") ?? [];
 
+  // Quick replies follow a finished answer that came from the slides.
+  const question = chat.messages.at(-2);
+  const followUp =
+    last?.role === "assistant" &&
+    last.status === "done" &&
+    (last.response.status === "answered" || last.response.status === "partial") &&
+    question?.role === "user"
+      ? { question: question.text, citations: last.response.citations }
+      : null;
+  const send = (text: string) => chat.send(text, materialId || undefined);
+  const small = "h-9 w-auto rounded-xl border-stone-100 bg-stone-50 text-[13px]";
+
   function confirmDelete() {
     if (!chat.threadId) return;
     if (window.confirm("Delete this conversation? Its messages will be removed for good.")) {
@@ -43,13 +56,13 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-4 sm:px-6">
         <Select
           value={chat.threadId ?? ""}
           onChange={(e) => (e.target.value ? chat.open(e.target.value) : chat.newChat())}
           aria-label="Conversation"
-          className="w-auto max-w-xs"
+          className={`min-w-0 flex-1 sm:max-w-[14rem] sm:flex-none ${small}`}
         >
           {chat.threadId === null && <option value="">New conversation</option>}
           {chat.threads.map((t) => (
@@ -63,8 +76,10 @@ export function ChatPanel({ courseId }: { courseId: string }) {
           size="sm"
           onClick={chat.newChat}
           disabled={chat.threadId === null || chat.isSending}
+          className="px-3"
         >
-          New chat
+          <span className="sm:hidden">+ New</span>
+          <span className="hidden sm:inline">New chat</span>
         </Button>
         {chat.threadId && (
           <Button
@@ -72,15 +87,19 @@ export function ChatPanel({ courseId }: { courseId: string }) {
             size="sm"
             onClick={confirmDelete}
             disabled={chat.isDeleting || chat.isSending}
+            aria-label="Delete chat"
+            title="Delete chat"
+            className="px-2.5 sm:px-3.5"
           >
-            Delete chat
+            <TrashIcon />
+            <span className="hidden sm:inline">Delete chat</span>
           </Button>
         )}
         <Select
           value={materialId}
           onChange={(e) => setMaterialId(e.target.value)}
           aria-label="Search in"
-          className="ms-auto w-auto max-w-xs"
+          className={`max-w-[6.5rem] sm:ms-auto ${small} sm:max-w-[14rem]`}
         >
           <option value="">All files</option>
           {ready.map((m) => (
@@ -93,7 +112,7 @@ export function ChatPanel({ courseId }: { courseId: string }) {
 
       <div
         ref={list}
-        className="min-h-48 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-xl bg-stone-100/60 p-4"
+        className="flex min-h-48 flex-1 flex-col gap-[18px] overflow-y-auto overscroll-contain px-5 py-6 sm:px-6"
       >
         {chat.isLoading ? (
           <p className="flex justify-center py-16 text-stone-500">
@@ -107,14 +126,43 @@ export function ChatPanel({ courseId }: { courseId: string }) {
             Your conversations are saved until you delete them.
           </p>
         ) : (
-          chat.messages.map((m) => <MessageBubble key={m.id} message={m} />)
+          <>
+            {chat.messages.map((m) => (
+              <MessageBubble key={m.id} message={m} />
+            ))}
+            {followUp && (
+              <FollowUps
+                question={followUp.question}
+                citations={followUp.citations}
+                onSend={send}
+                disabled={chat.isSending}
+              />
+            )}
+          </>
         )}
       </div>
 
-      <ChatInput
-        onSend={(text) => chat.send(text, materialId || undefined)}
-        disabled={chat.isSending}
-      />
+      <div className="shrink-0 border-t border-stone-100 px-4 py-4 sm:px-5">
+        <ChatInput onSend={send} disabled={chat.isSending} />
+      </div>
     </div>
+  );
+}
+
+function TrashIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" />
+    </svg>
   );
 }

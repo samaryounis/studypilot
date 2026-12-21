@@ -28,3 +28,7 @@ export type Me = S["MeOut"];
 export type AllowedUser = S["AllowedUserOut"];
 export type AccessGranted = S["AccessGrantedOut"];
 export type PasswordReset = S["PasswordResetOut"];
+export type CourseProgress = S["CourseProgressOut"];
+export type WeakSpot = S["WeakSpotOut"];
+export type Streak = S["StreakOut"];
+export type ReviewQuizCreate = S["ReviewQuizCreate"];

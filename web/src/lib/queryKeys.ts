@@ -11,4 +11,7 @@ export const keys = {
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,
+  progress: (courseId: string) => ["progress", courseId] as const,
+  allProgress: () => ["progress"] as const,
+  streak: () => ["streak"] as const,
 };

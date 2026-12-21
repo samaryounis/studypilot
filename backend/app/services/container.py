@@ -32,6 +32,7 @@ from app.services.course_service import CourseService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.profile_service import ProfileService
+from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
 from app.services.search_service import SearchService
 
@@ -105,6 +106,12 @@ class ServiceContainer:
     @cached_property
     def profile(self) -> ProfileService:
         return ProfileService(self.accounts)
+
+    @cached_property
+    def progress(self) -> ProgressService:
+        return ProgressService(
+            self.attempt_repo, self.chat_repo, self.accounts, self.access, self.clock
+        )
 
     # L3
     @cached_property

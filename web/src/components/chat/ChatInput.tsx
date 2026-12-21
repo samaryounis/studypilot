@@ -27,11 +27,11 @@ export function ChatInput({
         e.preventDefault();
         submit();
       }}
-      className="flex items-end gap-2"
+      className="flex items-end gap-2.5"
     >
       <Textarea
         dir="auto"
-        rows={2}
+        rows={1}
         maxLength={MAX}
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -42,11 +42,15 @@ export function ChatInput({
             submit();
           }
         }}
-        placeholder="Ask about your slides… (Enter to send)"
+        placeholder="Ask anything about your slides…"
         aria-label="Your question"
-        className="resize-none"
+        className="max-h-40 min-h-12 resize-none px-4 py-3 [field-sizing:content]"
       />
-      <Button type="submit" disabled={disabled || !text.trim()}>
+      <Button
+        type="submit"
+        disabled={disabled || !text.trim()}
+        className="h-12 shrink-0 px-[22px] font-extrabold"
+      >
         Ask
       </Button>
     </form>

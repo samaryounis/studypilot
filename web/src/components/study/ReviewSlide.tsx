@@ -27,7 +27,7 @@ export function ReviewSlide({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-block text-start text-sm text-brand-600 hover:underline"
+        className="inline-block text-start text-sm text-brand-700 hover:underline"
       >
         {label ?? (
           <>

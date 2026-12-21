@@ -1,6 +1,7 @@
 """Chat threads and messages. Personal data: every read is scoped to the
 student who owns the thread."""
 
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
@@ -92,3 +93,18 @@ class ChatRepository(BaseRepository):
             delete(ChatThread).where(ChatThread.id == thread_id, ChatThread.user_id == user_id)
         )
         return result.rowcount > 0
+
+    async def active_days(self, user_id: UUID, tz: str, since: datetime) -> list[date]:
+        """The student's local dates with at least one question to the tutor."""
+        day = func.date(func.timezone(tz, ChatMessage.created_at))
+        rows = await self.session.execute(
+            select(day)
+            .join(ChatThread, ChatThread.id == ChatMessage.thread_id)
+            .where(
+                ChatThread.user_id == user_id,
+                ChatMessage.role == "user",
+                ChatMessage.created_at >= since,
+            )
+            .distinct()
+        )
+        return list(rows.scalars())

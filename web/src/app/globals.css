@@ -1,14 +1,43 @@
 @import "tailwindcss";
 
+/*
+ * "Bright progress": navy ink on a soft blue-grey page, coral for actions,
+ * sun yellow for progress. The stone and brand scales are redefined here, so
+ * every page picks the look up from the same classes.
+ */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --color-brand-50: #eef4ff;
-  --color-brand-100: #dbe6fe;
-  --color-brand-500: #4f6bed;
-  --color-brand-600: #3b55d9;
-  --color-brand-700: #2f44b0;
+  --font-sans: var(--font-jakarta), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #fff4f1;
+  --color-brand-100: #ffede8;
+  --color-brand-200: #ffd3c7;
+  --color-brand-500: #ff5a3c;
+  --color-brand-600: #ff5a3c;
+  --color-brand-700: #d9441f;
+  --color-brand-800: #b53a1c;
+  --color-brand-900: #a8321a;
+
+  --color-stone-50: #f6f7fb;
+  --color-stone-100: #eef0f6;
+  --color-stone-200: #e4e7f0;
+  --color-stone-300: #cdd2e0;
+  --color-stone-400: #8f98b3;
+  --color-stone-500: #5b6685;
+  --color-stone-600: #4a5578;
+  --color-stone-700: #333f60;
+  --color-stone-800: #1f2b4a;
+  --color-stone-900: #14213d;
+  --color-stone-950: #0b1428;
+
+  --color-ink: #14213d;
+  --color-ink-soft: #2a3858;
+  --color-ink-muted: #aeb8d6;
+  --color-page: #f2f4fa;
+  --color-sun: #ffb020;
+
+  --radius-card: 22px;
 }
 
 body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+  @apply bg-page text-ink antialiased;
 }

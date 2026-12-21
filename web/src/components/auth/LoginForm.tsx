@@ -5,6 +5,7 @@ import { useState } from "react";
 import { callbackUrl, rememberSetPassword } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { Logo } from "@/components/layout/Logo";
 import { Card } from "@/components/ui/Card";
 import { Input, Label } from "@/components/ui/Field";
 
@@ -89,11 +90,8 @@ export function LoginForm() {
 
   return (
     <Card className="w-full max-w-sm">
-      <div className="mb-5 flex items-center gap-2 font-semibold">
-        <span className="grid size-7 place-items-center rounded-lg bg-brand-600 text-xs text-white">
-          SP
-        </span>
-        StudyPilot
+      <div className="mb-6">
+        <Logo />
       </div>
 
       {mode === "sent" && (
@@ -138,7 +136,7 @@ export function LoginForm() {
           </Button>
           <button
             type="button"
-            className="block w-full text-center text-sm text-brand-600 hover:underline"
+            className="block w-full text-center text-sm text-brand-700 hover:underline"
             onClick={() => switchTo("link")}
           >
             First time here or forgot your password?
@@ -166,7 +164,7 @@ export function LoginForm() {
           </Button>
           <button
             type="button"
-            className="block w-full text-center text-sm text-brand-600 hover:underline"
+            className="block w-full text-center text-sm text-brand-700 hover:underline"
             onClick={() => switchTo("password")}
           >
             Back to sign in

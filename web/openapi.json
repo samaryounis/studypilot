@@ -629,6 +629,81 @@
         "title": "CourseOut",
         "type": "object"
       },
+      "CourseProgressOut": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastery"
+          },
+          "to_review": {
+            "title": "To Review",
+            "type": "integer"
+          },
+          "weak_spots": {
+            "items": {
+              "$ref": "#/components/schemas/WeakSpotOut"
+            },
+            "title": "Weak Spots",
+            "type": "array"
+          },
+          "week_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week Change"
+          }
+        },
+        "required": [
+          "course_id",
+          "mastery",
+          "week_change",
+          "answered",
+          "weak_spots",
+          "to_review"
+        ],
+        "title": "CourseProgressOut",
+        "type": "object"
+      },
+      "DayOut": {
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date",
+          "active"
+        ],
+        "title": "DayOut",
+        "type": "object"
+      },
       "ExtraTimeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1561,6 +1636,42 @@
         "title": "QuizTimeOut",
         "type": "object"
       },
+      "ReviewQuizCreate": {
+        "additionalProperties": false,
+        "description": "A quiz of the questions the student got wrong last time.",
+        "properties": {
+          "count": {
+            "default": 10,
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          }
+        },
+        "required": [
+          "course_id"
+        ],
+        "title": "ReviewQuizCreate",
+        "type": "object"
+      },
       "SearchRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1754,6 +1865,32 @@
         "title": "SendMessageRequest",
         "type": "object"
       },
+      "StreakOut": {
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "integer"
+          },
+          "today_done": {
+            "title": "Today Done",
+            "type": "boolean"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/DayOut"
+            },
+            "title": "Week",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current",
+          "today_done",
+          "week"
+        ],
+        "title": "StreakOut",
+        "type": "object"
+      },
       "ThreadCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1851,6 +1988,41 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "WeakSpotOut": {
+        "description": "A slide whose questions the student keeps missing.",
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "material_id": {
+            "format": "uuid",
+            "title": "Material Id",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "wrong": {
+            "title": "Wrong",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "label",
+          "wrong",
+          "material_id",
+          "file_name",
+          "page"
+        ],
+        "title": "WeakSpotOut",
         "type": "object"
       }
     }
@@ -2534,6 +2706,49 @@
         ]
       }
     },
+    "/api/v1/courses/{course_id}/progress": {
+      "get": {
+        "operationId": "get_progress_api_v1_courses__course_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseProgressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Progress",
+        "tags": [
+          "courses"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -2789,6 +3004,27 @@
         ]
       }
     },
+    "/api/v1/me/streak": {
+      "get": {
+        "operationId": "get_streak_api_v1_me_streak_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreakOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Streak",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/quizzes": {
       "post": {
         "operationId": "create_quiz_api_v1_quizzes_post",
@@ -2825,6 +3061,47 @@
           }
         },
         "summary": "Create Quiz",
+        "tags": [
+          "quizzes"
+        ]
+      }
+    },
+    "/api/v1/quizzes/review": {
+      "post": {
+        "operationId": "create_review_quiz_api_v1_quizzes_review_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewQuizCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Review Quiz",
         "tags": [
           "quizzes"
         ]

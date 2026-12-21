@@ -18,6 +18,7 @@ from app.core.clock import Clock
 from app.core.errors import AIUnavailable, Conflict, NotFound, ValidationFailed
 from app.core.types import QuestionDraft, ScoredChunk
 from app.db.models import Attempt, Chunk, Material, Question, QuizItem
+from app.domain.mastery import is_missed
 from app.domain.scoring import quiz_score
 from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chunk_repo import ChunkRepository
@@ -25,6 +26,7 @@ from app.repositories.material_repo import MaterialRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.schemas.common import CitationOut
+from app.schemas.progress import ReviewQuizCreate
 from app.schemas.quiz import (
     MAX_QUIZ_QUESTIONS,
     AnswerFeedbackOut,
@@ -52,6 +54,7 @@ GENERATION_CONCURRENCY = 3  # AI calls at once (free-tier rate limits)
 EXTRA_CALLS = 2  # retries per window when calls come back short
 GRACE_SEC = 30  # a timed quiz still takes answers this long after its deadline
 TIME_UP = "Time is up for this quiz."
+NOTHING_TO_REVIEW = "Nothing to review yet: every answer so far is right."
 
 
 class QuizService:
@@ -115,6 +118,35 @@ class QuizService:
             question_ids=[q.id for q in selected],
             time_limit_sec=limit,
             # The clock starts once the questions are written, not while waiting.
+            deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
+        )
+        return await self.get_quiz(user_id, quiz.id)
+
+    async def create_review_quiz(self, user_id: UUID, req: ReviewQuizCreate) -> QuizOut:
+        """ "Quiz me on these": the questions the student missed last time, the
+        most recent first. Asked again as they are, so a right answer now
+        clears them from the review list."""
+        await self.access.get_access(user_id, req.course_id)
+        latest = await self.attempts.latest_per_question(user_id, req.course_id)
+        missed = sorted(
+            (a for a in latest if is_missed(a.verdict) and a.question_active and a.file_name),
+            key=lambda a: a.answered_at,
+            reverse=True,
+        )[: req.count]
+        if not missed:
+            raise ValidationFailed(NOTHING_TO_REVIEW)
+
+        files = list(dict.fromkeys(a.material_id for a in missed))
+        limit = req.time_limit_minutes * 60 if req.time_limit_minutes else None
+        quiz = await self.quizzes.create(
+            user_id=user_id,
+            course_id=req.course_id,
+            material_id=files[0] if len(files) == 1 else None,
+            material_ids=files,
+            page_from=None,
+            page_to=None,
+            question_ids=[a.question_id for a in missed],
+            time_limit_sec=limit,
             deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
         )
         return await self.get_quiz(user_id, quiz.id)
@@ -227,6 +259,8 @@ class QuizService:
             answer_text=req.answer_text,
             selected_index=req.selected_index,
             time_spent_sec=req.time_spent_sec,
+            # The clock decides "when", so streaks and weekly changes follow it.
+            answered_at=self.clock.now(),
         )
         next_item = next(
             (self._item_out(i, q) for i, q in items if i.status == "pending" and i.id != item.id),

@@ -1,0 +1,25 @@
+import { useMutation, useQuery, type QueryClient } from "@tanstack/react-query";
+import { createReviewQuiz, getCourseProgress, getStreak } from "@/lib/api/progress";
+import { keys } from "@/lib/queryKeys";
+
+/** Mastery, its change this week, and the slides to review, for one course. */
+export function useCourseProgress(courseId: string) {
+  return useQuery({ queryKey: keys.progress(courseId), queryFn: () => getCourseProgress(courseId) });
+}
+
+/** The study streak and the last seven days. */
+export function useStreak(enabled = true) {
+  return useQuery({ queryKey: keys.streak(), queryFn: getStreak, enabled });
+}
+
+/** "Quiz me on these": a quiz of the questions missed last time. */
+export function useReviewQuiz() {
+  return useMutation({ mutationFn: createReviewQuiz });
+}
+
+/** After an answer or a question to the tutor, the numbers move. */
+export function refreshProgress(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: keys.allProgress() });
+  void queryClient.invalidateQueries({ queryKey: keys.streak() });
+}
+

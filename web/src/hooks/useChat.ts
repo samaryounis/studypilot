@@ -9,6 +9,7 @@ import {
 } from "@/lib/api/chat";
 import type { ChatMessageOut, ChatThread } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
+import { refreshProgress } from "./useProgress";
 import { type ChatMessage, useChatStore } from "@/stores/chatStore";
 
 let counter = 0;
@@ -95,6 +96,7 @@ export function useChat(courseId: string) {
       ]);
       setOutgoing(courseId, undefined);
       queryClient.invalidateQueries({ queryKey: keys.chatThreads(courseId) });
+      refreshProgress(queryClient); // asking counts as studying today
     },
     onError: (error) => {
       const current = useChatStore.getState().outgoing[courseId];

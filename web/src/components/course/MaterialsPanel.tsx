@@ -69,7 +69,7 @@ function MaterialRow({
 
   return (
     <li>
-      <Card className="space-y-2 p-4">
+      <Card className="space-y-2 rounded-2xl bg-stone-50 p-4 shadow-none">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="min-w-0 flex-1">
             <p className="truncate font-medium">{material.file_name}</p>
@@ -90,13 +90,13 @@ function MaterialRow({
               <>
                 <Link
                   href={`/materials/${material.id}?page=1`}
-                  className="text-brand-600 hover:underline"
+                  className="text-brand-700 hover:underline"
                 >
                   Open
                 </Link>
                 <Link
                   href={`/courses/${courseId}?tab=quiz&material=${material.id}`}
-                  className="text-brand-600 hover:underline"
+                  className="text-brand-700 hover:underline"
                 >
                   Quiz me
                 </Link>

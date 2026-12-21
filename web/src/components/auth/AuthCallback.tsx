@@ -31,7 +31,7 @@ export function AuthCallback() {
         </p>
         <Link
           href="/login"
-          className="mt-3 inline-block text-sm text-brand-600 hover:underline"
+          className="mt-3 inline-block text-sm text-brand-700 hover:underline"
         >
           Back to sign in
         </Link>

@@ -204,6 +204,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Progress */
+        get: operations["get_progress_api_v1_courses__course_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -307,6 +324,23 @@ export interface paths {
         patch: operations["patch_me_api_v1_me_patch"];
         trace?: never;
     };
+    "/api/v1/me/streak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Streak */
+        get: operations["get_streak_api_v1_me_streak_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quizzes": {
         parameters: {
             query?: never;
@@ -318,6 +352,23 @@ export interface paths {
         put?: never;
         /** Create Quiz */
         post: operations["create_quiz_api_v1_quizzes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quizzes/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Review Quiz */
+        post: operations["create_review_quiz_api_v1_quizzes_review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -618,6 +669,34 @@ export interface components {
             role: string;
             /** Term */
             term: string | null;
+        };
+        /** CourseProgressOut */
+        CourseProgressOut: {
+            /** Answered */
+            answered: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Mastery */
+            mastery: number | null;
+            /** To Review */
+            to_review: number;
+            /** Weak Spots */
+            weak_spots: components["schemas"]["WeakSpotOut"][];
+            /** Week Change */
+            week_change: number | null;
+        };
+        /** DayOut */
+        DayOut: {
+            /** Active */
+            active: boolean;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
         };
         /** ExtraTimeRequest */
         ExtraTimeRequest: {
@@ -946,6 +1025,24 @@ export interface components {
              */
             server_time: string;
         };
+        /**
+         * ReviewQuizCreate
+         * @description A quiz of the questions the student got wrong last time.
+         */
+        ReviewQuizCreate: {
+            /**
+             * Count
+             * @default 10
+             */
+            count: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Time Limit Minutes */
+            time_limit_minutes?: number | null;
+        };
         /** SearchRequest */
         SearchRequest: {
             /** Course Id */
@@ -1010,6 +1107,15 @@ export interface components {
             /** Material Id */
             material_id?: string | null;
         };
+        /** StreakOut */
+        StreakOut: {
+            /** Current */
+            current: number;
+            /** Today Done */
+            today_done: boolean;
+            /** Week */
+            week: components["schemas"]["DayOut"][];
+        };
         /** ThreadCreate */
         ThreadCreate: {
             /**
@@ -1055,6 +1161,25 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * WeakSpotOut
+         * @description A slide whose questions the student keeps missing.
+         */
+        WeakSpotOut: {
+            /** File Name */
+            file_name: string;
+            /** Label */
+            label: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Page */
+            page: number;
+            /** Wrong */
+            wrong: number;
         };
     };
     responses: never;
@@ -1557,6 +1682,37 @@ export interface operations {
             };
         };
     };
+    get_progress_api_v1_courses__course_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -1753,6 +1909,26 @@ export interface operations {
             };
         };
     };
+    get_streak_api_v1_me_streak_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreakOut"];
+                };
+            };
+        };
+    };
     create_quiz_api_v1_quizzes_post: {
         parameters: {
             query?: never;
@@ -1763,6 +1939,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["QuizCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_review_quiz_api_v1_quizzes_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewQuizCreate"];
             };
         };
         responses: {

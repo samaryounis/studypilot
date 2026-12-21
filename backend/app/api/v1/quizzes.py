@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from app.api.deps import ServicesDep, UserDep
+from app.schemas.progress import ReviewQuizCreate
 from app.schemas.quiz import (
     AnswerFeedbackOut,
     AnswerSubmit,
@@ -19,6 +20,13 @@ router = APIRouter(prefix="/quizzes", tags=["quizzes"])
 @router.post("", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
 async def create_quiz(body: QuizCreate, user: UserDep, services: ServicesDep) -> QuizOut:
     return await services.quizzes.create_quiz(user.id, body)
+
+
+@router.post("/review", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
+async def create_review_quiz(
+    body: ReviewQuizCreate, user: UserDep, services: ServicesDep
+) -> QuizOut:
+    return await services.quizzes.create_review_quiz(user.id, body)
 
 
 @router.get("/{quiz_id}", response_model=QuizOut)

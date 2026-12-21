@@ -2,13 +2,32 @@
 Separate from quizzes because attempts will also come from exams and reviews."""
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.types import GradeOutcome
-from app.db.models import Attempt
+from app.db.models import Attempt, Chunk, Material, Question
 from app.repositories.base import BaseRepository
+
+
+@dataclass(frozen=True)
+class LatestAnswer:
+    """The student's most recent answer to one question, with its source slide."""
+
+    question_id: UUID
+    score: float
+    verdict: str
+    answered_at: datetime
+    question_active: bool
+    chunk_id: UUID | None
+    material_id: UUID | None
+    page: int | None
+    slide_title: str | None
+    file_name: str | None  # None when the file was deleted
 
 
 class AttemptRepository(BaseRepository):
@@ -23,6 +42,7 @@ class AttemptRepository(BaseRepository):
         selected_index: int | None = None,
         time_spent_sec: int | None = None,
         context: str = "quiz",
+        answered_at: datetime | None = None,
     ) -> Attempt:
         attempt = Attempt(
             user_id=user_id,
@@ -39,6 +59,8 @@ class AttemptRepository(BaseRepository):
             graded_by=outcome.graded_by,
             time_spent_sec=time_spent_sec,
         )
+        if answered_at is not None:
+            attempt.created_at = answered_at
         self.session.add(attempt)
         await self.session.flush()
         await self.session.refresh(attempt)
@@ -53,3 +75,59 @@ class AttemptRepository(BaseRepository):
             select(Attempt).where(Attempt.quiz_item_id.in_(item_ids), Attempt.user_id == user_id)
         )
         return {a.quiz_item_id: a for a in rows.scalars()}
+
+    async def latest_per_question(
+        self, user_id: UUID, course_id: UUID, *, before: datetime | None = None
+    ) -> list[LatestAnswer]:
+        """One row per question of the course the student has answered: the
+        newest answer (before a moment, if given)."""
+        query = (
+            select(
+                Attempt.question_id,
+                Attempt.score,
+                Attempt.verdict,
+                Attempt.created_at,
+                Question.status,
+                Question.chunk_id,
+                Chunk.material_id,
+                Chunk.page_start,
+                func.coalesce(Chunk.title, Chunk.section_title),
+                Material.file_name,
+                Material.deleted_at,
+            )
+            .join(Question, Question.id == Attempt.question_id)
+            .outerjoin(Chunk, Chunk.id == Question.chunk_id)
+            .outerjoin(Material, Material.id == Chunk.material_id)
+            .where(Attempt.user_id == user_id, Question.course_id == course_id)
+            .ext(distinct_on(Attempt.question_id))
+            .order_by(Attempt.question_id, Attempt.created_at.desc())
+        )
+        if before is not None:
+            query = query.where(Attempt.created_at < before)
+        rows = await self.session.execute(query)
+        return [
+            LatestAnswer(
+                question_id=qid,
+                score=score,
+                verdict=verdict,
+                answered_at=at,
+                question_active=status == "active",
+                chunk_id=chunk_id,
+                material_id=material_id,
+                page=page,
+                slide_title=title,
+                file_name=None if deleted_at else file_name,
+            )
+            for (
+                qid, score, verdict, at, status, chunk_id, material_id, page, title, file_name,
+                deleted_at,
+            ) in rows
+        ]  # fmt: skip
+
+    async def active_days(self, user_id: UUID, tz: str, since: datetime) -> list[date]:
+        """The student's local dates with at least one answer."""
+        day = func.date(func.timezone(tz, Attempt.created_at))
+        rows = await self.session.execute(
+            select(day).where(Attempt.user_id == user_id, Attempt.created_at >= since).distinct()
+        )
+        return list(rows.scalars())

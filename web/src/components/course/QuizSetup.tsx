@@ -72,7 +72,7 @@ export function QuizSetup({
   }
 
   return (
-    <Card className="max-w-lg">
+    <Card className="max-w-lg p-0 shadow-none">
       <CardTitle>New quiz</CardTitle>
       <p className="mt-1 text-sm text-stone-500">
         Multiple-choice questions, only from the slides you pick (up to {MAX_QUESTIONS}). Ones you

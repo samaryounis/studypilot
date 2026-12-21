@@ -2,12 +2,12 @@ import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes 
 import { cn } from "@/lib/cn";
 
 const BASE =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 text-sm text-stone-900 " +
+  "w-full rounded-[14px] border-2 border-stone-200 bg-white px-3.5 text-sm text-ink " +
   "placeholder:text-stone-400 focus:border-brand-500 focus:outline-none focus:ring-2 " +
   "focus:ring-brand-100 disabled:bg-stone-100";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cn(BASE, "h-10", className)} {...props} />;
+  return <input className={cn(BASE, "h-11", className)} {...props} />;
 }
 
 export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
@@ -15,12 +15,12 @@ export function Textarea({ className, ...props }: TextareaHTMLAttributes<HTMLTex
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(BASE, "h-10", className)} {...props} />;
+  return <select className={cn(BASE, "h-11", className)} {...props} />;
 }
 
 export function Label({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <span className={cn("mb-1 block text-xs font-medium text-stone-600", className)}>
+    <span className={cn("mb-1 block text-xs font-semibold text-stone-600", className)}>
       {children}
     </span>
   );

@@ -77,7 +77,7 @@ export function SlideContent({
 
 function SlideButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="text-sm text-brand-600 hover:underline">
+    <button type="button" onClick={onClick} className="text-sm text-brand-700 hover:underline">
       {children}
     </button>
   );
