@@ -131,7 +131,7 @@ async def test_extractive_fake_skips_list_number_fragments():
 
 async def test_small_talk_gets_a_friendly_reply_without_citations():
     llm = ScriptedLLM({"kind": "small_talk", "reply": " Hi! Ask me about your slides. "})
-    result = await _answerer(llm, similarity=0.1, keyword_hits=0).answer("hi", [])
+    result = await _answerer(llm, similarity=0.1, keyword_hits=0).answer("you're the best", [])
     assert (result.status, result.answer, result.citations) == (
         "chat",
         "Hi! Ask me about your slides.",
@@ -158,7 +158,9 @@ async def test_busy_ai_still_gives_not_found():
         async def _complete_json(self, role, schema, messages):
             raise AIUnavailable("busy")
 
-    result = await _answerer(BusyLLM(), similarity=0.1, keyword_hits=0).answer("hi", [])
+    result = await _answerer(BusyLLM(), similarity=0.1, keyword_hits=0).answer(
+        "you're the best", []
+    )
     assert result.answer == NOT_FOUND_MESSAGE
 
 
@@ -173,7 +175,7 @@ def test_answer_language_is_decided_in_code():
 async def test_uncited_answers_go_to_the_small_talk_check():
     uncited = {"status": "answered", "answer": "Hello!", "used_sources": []}
     llm = ScriptedLLM(uncited, uncited, {"kind": "small_talk", "reply": "Hi there!"})
-    result = await _answerer(llm).answer("hi", [])
+    result = await _answerer(llm).answer("you're the best", [])
     assert (result.status, result.answer) == ("chat", "Hi there!")
     assert "Write the answer in English." in llm.calls[0][1]["content"]
 
@@ -235,3 +237,11 @@ def test_language_of_a_symbol_only_message_follows_the_student():
     assert _language("؟", history) == "Arabic"
     assert _language("??", [ChatTurn("user", "What is 3NF?")]) == "English"
     assert _language("What?", history) == "English"
+
+
+async def test_a_plain_greeting_is_answered_without_searching_or_the_ai():
+    llm = ScriptedLLM()  # any AI call would fail: it has nothing to say
+    answerer = _answerer(llm)
+    result = await answerer.answer("السلام عليكم", [], history=HISTORY)
+    assert result.status == "chat" and result.answer.startswith("وعليكم السلام")
+    assert result.citations == [] and llm.calls == []

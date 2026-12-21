@@ -30,6 +30,7 @@ from app.ai.rag.retriever import HybridRetriever, passes_gate
 from app.ai.schemas import ConversationLLM, GroundedAnswerLLM, StandaloneQuestionLLM
 from app.core.errors import AppError
 from app.core.types import AnswerDraft, ChatTurn, GroundedResult, SourceBundle
+from app.domain.small_talk import small_talk_reply
 
 PROMPT = "p2_grounded_answer"
 CONVERSATION_PROMPT = "p7_conversation"
@@ -120,6 +121,11 @@ class GroundedAnswerer:
         material_id: UUID | None = None,
         history: Sequence[ChatTurn] = (),
     ) -> AsyncIterator[AnswerDraft | GroundedResult]:
+        # "hi", "thanks": answered at once, without searching or the AI.
+        quick = small_talk_reply(question)
+        if quick is not None:
+            yield GroundedResult(status="chat", answer=quick, citations=[], prompt_version=None)
+            return
         history_block = render_history(history)
         language = _language(question, history)
         query = await self._standalone_question(question, history_block) if history else question
