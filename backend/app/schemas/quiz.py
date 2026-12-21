@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.common import CitationOut
 
 QuestionType = Literal["mcq", "short", "true_false"]
+MAX_QUIZ_QUESTIONS = 99  # "fewer than 100"
 Verdict = Literal["correct", "partially_correct", "wrong"]
 
 
@@ -20,7 +21,7 @@ class QuizCreate(BaseModel):
     material_id: UUID | None = None
     page_from: Annotated[int, Field(ge=1)] | None = None
     page_to: Annotated[int, Field(ge=1)] | None = None
-    count: Annotated[int, Field(ge=1, le=10)] = 3
+    count: Annotated[int, Field(ge=1, le=MAX_QUIZ_QUESTIONS)] = 3
     types: Annotated[list[QuestionType], Field(min_length=1)] | None = None
 
     @model_validator(mode="after")

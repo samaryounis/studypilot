@@ -68,4 +68,5 @@ def test_generation_counts_top_up_and_cap():
     assert counts(Counter({"mcq": 1, "short": 2})) == {"mcq": 1, "short": 2}
     assert counts(Counter({"short": 1})) == {"short": 3}
     assert counts(Counter({"mcq": 1})) == {"mcq": 3}
-    assert sum(counts(Counter({"short": 9, "mcq": 4})).values()) == 10
+    assert counts(Counter({"mcq": 40})) == {"mcq": 40}
+    assert sum(counts(Counter({"mcq": 200})).values()) == 102  # 99 + 3 spares

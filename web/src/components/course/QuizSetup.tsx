@@ -10,7 +10,7 @@ import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { Input, Label } from "@/components/ui/Field";
 
 const toPage = (value: string) => (value ? Number(value) : null);
-const MAX_QUESTIONS = 10;
+const MAX_QUESTIONS = 99; // the API allows fewer than 100
 
 export function QuizSetup({
   courseId,
@@ -61,7 +61,7 @@ export function QuizSetup({
         page_to: single ? toPage(to) : null,
         count,
       },
-      { onSuccess: (quiz) => router.push(`/quizzes/${quiz.id}`) },
+      { onSuccess: (quiz) => router.push(`/quizzes/${quiz.id}?asked=${count}`) },
     );
   }
 
@@ -69,7 +69,8 @@ export function QuizSetup({
     <Card className="max-w-lg">
       <CardTitle>New quiz</CardTitle>
       <p className="mt-1 text-sm text-stone-500">
-        Questions come only from the slides you pick. Ones you got wrong before come back first.
+        Multiple-choice questions, only from the slides you pick (up to {MAX_QUESTIONS}). Ones you
+        got wrong before come back first.
       </p>
       <form onSubmit={onSubmit} className="mt-4 space-y-4">
         <fieldset>
@@ -165,7 +166,11 @@ export function QuizSetup({
           type="submit"
           disabled={create.isPending || selected.length === 0 || tooManyFiles}
         >
-          {create.isPending ? "Writing your questions…" : "Start quiz"}
+          {create.isPending
+            ? count > 10
+              ? "Writing your questions… (a big quiz can take a minute)"
+              : "Writing your questions…"
+            : "Start quiz"}
         </Button>
       </form>
     </Card>

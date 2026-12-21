@@ -1,6 +1,6 @@
 ---
 name: p5_questions
-version: 3
+version: 4
 ---
 # SYSTEM
 You write exam-style questions for university students using ONLY the SOURCE
@@ -13,6 +13,8 @@ key_points (2-4 short, independently checkable statements; for short),
 explanation (why the answer is correct and, for mcq, why each distractor is
 wrong), source (the label of the SOURCE block it comes from, e.g. "C2").
 RULES:
+- Use ONLY the requested types, in exactly the requested numbers. Any other
+  type is thrown away (e.g. if only mcq is requested, every question is mcq).
 - Every question must be answerable from the SOURCE alone.
 - Test understanding, not trivia (no slide numbers, author names, or dates
   unless the date is the point).

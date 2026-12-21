@@ -1,6 +1,15 @@
 import { QuizRunner } from "@/components/study/QuizRunner";
 
-export default async function QuizPage({ params }: { params: Promise<{ quizId: string }> }) {
+export default async function QuizPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ quizId: string }>;
+  searchParams: Promise<{ asked?: string }>;
+}) {
   const { quizId } = await params;
-  return <QuizRunner quizId={quizId} />;
+  // How many questions the student asked for (set by the quiz form), so the
+  // page can say when the slides had enough for fewer.
+  const asked = Number((await searchParams).asked) || undefined;
+  return <QuizRunner quizId={quizId} asked={asked} />;
 }

@@ -9,7 +9,7 @@ import { AnswerBox } from "./AnswerBox";
 import { FeedbackCard } from "./FeedbackCard";
 import { SessionSummary } from "./SessionSummary";
 
-export function QuizRunner({ quizId }: { quizId: string }) {
+export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }) {
   const run = useQuiz(quizId);
 
   if (run.query.isPending) return <Loading />;
@@ -43,6 +43,12 @@ export function QuizRunner({ quizId }: { quizId: string }) {
         </span>
       </div>
       <Progress done={run.answeredCount} total={run.total} />
+      {asked && run.total < asked && run.answeredCount === 0 && (
+        <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          You asked for {asked} questions. These slides had enough material for {run.total}{" "}
+          different ones, so that’s how many you got.
+        </p>
+      )}
 
       <div className="mt-6 space-y-4">
         {run.current && (

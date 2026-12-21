@@ -37,7 +37,7 @@ async def test_valid_questions_are_linked_to_their_source_chunk():
     assert [d.type for d in drafts] == ["mcq", "short"]
     assert drafts[0].chunk_id == SOURCES[0].chunk.id
     assert drafts[1].chunk_id == SOURCES[1].chunk.id
-    assert drafts[0].prompt_version == "p5_questions@v3"
+    assert drafts[0].prompt_version == "p5_questions@v4"
     system_prompt, user_prompt = (m["content"] for m in llm.calls[0])
     assert "Create exactly these questions: 2 mcq, 2 short, 2 true_false (6 in total" in (
         system_prompt

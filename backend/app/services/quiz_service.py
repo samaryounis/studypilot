@@ -7,6 +7,7 @@ the rest); missing ones are generated with P5 and saved to the bank for the
 whole class.
 """
 
+import asyncio
 from collections import Counter
 from uuid import UUID
 
@@ -14,7 +15,7 @@ from app.ai.generators.question_generator import QuestionGenerator
 from app.ai.rag.citations import CitationBuilder
 from app.core.clock import Clock
 from app.core.errors import AIUnavailable, Conflict, NotFound, ValidationFailed
-from app.core.types import ScoredChunk
+from app.core.types import QuestionDraft, ScoredChunk
 from app.db.models import Attempt, Chunk, Material, Question, QuizItem
 from app.domain.scoring import quiz_score
 from app.repositories.attempt_repo import AttemptRepository
@@ -24,6 +25,7 @@ from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.schemas.common import CitationOut
 from app.schemas.quiz import (
+    MAX_QUIZ_QUESTIONS,
     AnswerFeedbackOut,
     AnswerSubmit,
     ItemResultOut,
@@ -36,11 +38,15 @@ from app.schemas.quiz import (
 from app.services.access_service import AccessService
 from app.services.grading_service import GradingService
 
-# Spec default: 1 multiple-choice + 2 short answers; longer quizzes repeat it.
-DEFAULT_MIX = ["mcq", "short", "short"]
-MIN_GENERATE = 3
-MAX_GENERATE = 10
-GENERATION_TOKEN_BUDGET = 6000
+# Multiple choice only, unless a caller asks for other types (the student
+# chose this over the spec's mix of MCQ and short answers).
+DEFAULT_MIX = ["mcq"]
+MIN_GENERATE = 3  # a few spares for the bank when only one or two are missing
+MAX_GENERATE = MAX_QUIZ_QUESTIONS + MIN_GENERATE
+GENERATION_TOKEN_BUDGET = 6000  # slide text per AI call (one "window")
+MAX_PER_CALL = 10  # questions per AI call: longer outputs get worse and slower
+GENERATION_CONCURRENCY = 3  # AI calls at once (free-tier rate limits)
+EXTRA_CALLS = 2  # retries per window when calls come back short
 
 
 class QuizService:
@@ -277,17 +283,78 @@ class QuizService:
     async def _ensure_supply(
         self, material: Material, chunks: list[Chunk], missing: Counter
     ) -> None:
-        """Generate the missing questions and save them to the shared bank."""
-        sources, used = [], 0
-        for chunk in chunks:  # in slide order, within the prompt budget
-            if sources and used + chunk.token_count > GENERATION_TOKEN_BUDGET:
-                break
-            sources.append(ScoredChunk(chunk=chunk, file_name=material.file_name))
-            used += chunk.token_count
-        existing = await self.questions.existing_texts([c.id for c in chunks])
-        drafts = await self.generator.generate(sources, self._generation_counts(missing), existing)
+        """Generate the missing questions and save them to the shared bank.
+
+        The slides are cut into windows that fit one AI call. The questions
+        are dealt out over the windows, least-covered first, so the whole file
+        gets asked about (not just its first slides) and repeat quizzes move
+        on to new parts. Windows run in parallel, a few at a time; batches
+        within one window run in turn, so they can avoid each other's questions."""
+        wanted = [t for t, k in self._generation_counts(missing).items() for _ in range(k)]
+        windows = self._windows(chunks, len(wanted))
+        coverage = [await self.questions.existing_texts([c.id for c in w]) for w in windows]
+        order = sorted(range(len(windows)), key=lambda i: len(coverage[i]))  # stable
+        jobs = {i: wanted[n :: len(order)] for n, i in enumerate(order)}
+        gate = asyncio.Semaphore(GENERATION_CONCURRENCY)
+
+        async def run(i: int) -> list[QuestionDraft]:
+            sources = [ScoredChunk(chunk=c, file_name=material.file_name) for c in windows[i]]
+            existing, drafts = list(coverage[i]), []
+            still = Counter(jobs[i])
+            # The model sometimes writes fewer than asked, or ones that fail
+            # checks: ask again for what is still missing, a bounded number of
+            # times, and stop when a call adds nothing new.
+            for _ in range(-(-len(jobs[i]) // MAX_PER_CALL) + EXTRA_CALLS):
+                if not +still:
+                    break
+                counts = dict(_take(still, MAX_PER_CALL))
+                async with gate:
+                    batch = await self.generator.generate(sources, counts, existing)
+                if not batch:
+                    break  # this part of the slides has nothing more to ask about
+                drafts += batch
+                existing += [d.question for d in batch]
+                still.subtract(Counter(d.type for d in batch))
+            return drafts
+
+        results = await asyncio.gather(*(run(i) for i in jobs if jobs[i]), return_exceptions=True)
+        drafts, errors, seen = [], [], set()
+        for result in results:
+            if isinstance(result, BaseException):
+                errors.append(result)
+                continue
+            for draft in result:  # parallel windows can still write the same question
+                key = draft.question.strip().lower()
+                if key not in seen:
+                    seen.add(key)
+                    drafts.append(draft)
         if drafts:
             await self.questions.insert_many(material.course_id, drafts)
+        elif errors:
+            raise errors[0]
+
+    @staticmethod
+    def _windows(chunks: list[Chunk], questions: int = 0) -> list[list[Chunk]]:
+        """Consecutive slides, each group within one AI call's text budget.
+        A big quiz on a small file gets smaller groups too (about one per
+        MAX_PER_CALL questions): each call then focuses on its own slides, so
+        the questions repeat less, and the groups run in parallel."""
+        total = sum(c.token_count for c in chunks)
+        wanted = min(len(chunks), -(-questions // MAX_PER_CALL))
+        budget = (
+            min(GENERATION_TOKEN_BUDGET, -(-total // wanted))
+            if wanted > 1
+            else (GENERATION_TOKEN_BUDGET)
+        )
+        windows: list[list[Chunk]] = [[]]
+        used = 0
+        for chunk in chunks:
+            if windows[-1] and used + chunk.token_count > budget:
+                windows.append([])
+                used = 0
+            windows[-1].append(chunk)
+            used += chunk.token_count
+        return windows if windows[0] else []
 
     # ---- helpers ----------------------------------------------------------
 
@@ -352,3 +419,15 @@ class QuizService:
             status="answered" if result else item.status,
             result=result,
         )
+
+
+def _take(counts: Counter, limit: int) -> Counter:
+    """Up to limit items from counts (positive ones only), types in turn."""
+    taken: Counter = Counter()
+    left = +counts
+    while sum(taken.values()) < limit and +left:
+        for kind in sorted(+left):
+            if sum(taken.values()) < limit and left[kind] > 0:
+                taken[kind] += 1
+                left[kind] -= 1
+    return taken

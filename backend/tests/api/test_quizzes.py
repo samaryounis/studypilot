@@ -2,7 +2,7 @@ import uuid
 
 from sqlalchemy import func, select
 
-from app.db.models import Attempt, Question
+from app.db.models import Attempt, Chunk, Question
 from tests.api.helpers import create_course, upload
 from tests.factories.files import make_pdf, words
 
@@ -38,10 +38,10 @@ async def _count(client, model) -> int:
         return await session.scalar(select(func.count()).select_from(model))
 
 
-async def test_default_quiz_is_one_mcq_and_two_short_without_answers(client):
+async def test_default_quiz_is_all_multiple_choice_without_answers(client):
     material_id = await _material(client)
     quiz = await _quiz(client, material_id=material_id)
-    assert [i["type"] for i in quiz["items"]] == ["mcq", "short", "short"]
+    assert [i["type"] for i in quiz["items"]] == ["mcq", "mcq", "mcq"]
     mcq = quiz["items"][0]
     assert len(mcq["options"]) == 4
     assert all(i["result"] is None and i["status"] == "pending" for i in quiz["items"])
@@ -49,39 +49,43 @@ async def test_default_quiz_is_one_mcq_and_two_short_without_answers(client):
 
 
 async def test_full_quiz_flow_grades_and_stores_scores(client):
+    # Short answers are no longer the default, but the API still offers them.
+    # The types repeat as a pattern: mcq, short, mcq.
     material_id = await _material(client)
-    quiz = await _quiz(client, material_id=material_id)
-    mcq, short1, short2 = quiz["items"]
+    quiz = await _quiz(client, material_id=material_id, types=["mcq", "short"])
+    mcq, short, mcq2 = quiz["items"]
+    assert [i["type"] for i in quiz["items"]] == ["mcq", "short", "mcq"]
 
     # A choice: graded by code, shows the right option and the source slide.
     fb = (await _answer(client, quiz["id"], mcq["id"], selected_index=0)).json()
     assert fb["verdict"] in ("correct", "wrong")
     assert fb["correct_answer"] in mcq["options"]
     assert fb["citation"]["file_name"] == "Lecture4.pdf"
-    assert fb["next_item"]["id"] == short1["id"]
-
-    # A blank short answer scores 0.
-    blank = (await _answer(client, quiz["id"], short1["id"], answer_text="I don't know")).json()
-    assert (blank["verdict"], blank["score"]) == ("wrong", 0.0)
+    assert fb["next_item"]["id"] == short["id"]
 
     # A short answer graded by the (fake) LLM: copying the reference is "correct".
     async with client._transport.app.state.session_factory() as session:
         ref = await session.scalar(
-            select(Question.reference_answer).where(Question.question == short2["question"])
+            select(Question.reference_answer).where(Question.question == short["question"])
         )
-    good = (await _answer(client, quiz["id"], short2["id"], answer_text=ref)).json()
+    good = (await _answer(client, quiz["id"], short["id"], answer_text=ref)).json()
     assert (good["verdict"], good["score"]) == ("correct", 1.0)
-    assert good["next_item"] is None
+    assert good["next_item"]["id"] == mcq2["id"]
+
+    # "I don't know" scores 0.
+    blank = (await _answer(client, quiz["id"], mcq2["id"], answer_text="I don't know")).json()
+    assert (blank["verdict"], blank["score"]) == ("wrong", 0.0)
+    assert blank["next_item"] is None
 
     finish = (await client.post(f"/api/v1/quizzes/{quiz['id']}/finish")).json()
     assert finish["answered"] == finish["total"] == 3
-    expected = round((fb["score"] + 0.0 + 1.0) / 3, 4)
+    expected = round((fb["score"] + 1.0 + 0.0) / 3, 4)
     assert finish["score"] == expected
     assert await _count(client, Attempt) == 3
 
     final = (await client.get(f"/api/v1/quizzes/{quiz['id']}")).json()
     assert final["status"] == "finished" and final["score"] == expected
-    assert final["items"][2]["result"]["your_answer"] == ref
+    assert final["items"][1]["result"]["your_answer"] == ref
 
 
 async def test_an_item_cannot_be_answered_twice(client):
@@ -161,6 +165,8 @@ async def test_answers_are_revealed_only_after_answering(client):
 OTHER_SLIDES = [
     ("Hashing", "A hash table maps keys to buckets with a hash function. " + words(45, "hash")),
     ("Collisions", "Chaining stores colliding keys in a list per bucket. " + words(45, "chain")),
+    ("Load factor", "The load factor is keys divided by buckets. " + words(45, "load")),
+    ("Rehashing", "Rehashing grows the table when it gets too full. " + words(45, "grow")),
 ]
 
 
@@ -218,3 +224,35 @@ async def test_multi_file_rules(client):
     )
     assert mixed.status_code == 422
     assert "same course" in mixed.json()["error"]["message"]
+
+
+# Big quizzes
+
+
+async def test_up_to_99_questions(client):
+    course_id = await create_course(client, "CS 311")
+    slides = [(f"Topic {n}", f"Fact {n} about sorting. " + words(45, f"kw{n}")) for n in range(12)]
+    material_id = (await upload(client, course_id, "Big.pdf", make_pdf(slides))).json()[
+        "material_id"
+    ]
+    too_many = await client.post("/api/v1/quizzes", json={"material_id": material_id, "count": 100})
+    assert too_many.status_code == 422
+    quiz = await _quiz(client, material_id=material_id, count=25)
+    assert len(quiz["items"]) == 25  # three windows of slides, one AI call each
+    assert {i["type"] for i in quiz["items"]} == {"mcq"}
+    assert len({i["question"] for i in quiz["items"]}) == 25
+
+
+async def test_questions_come_from_the_whole_file(client, monkeypatch):
+    # Pretend each slide fills a whole AI call, so the file has 5 windows.
+    monkeypatch.setattr("app.services.quiz_service.GENERATION_TOKEN_BUDGET", 1)
+    material_id = await _material(client)
+    # true_false: the fake can write one from a single slide (MCQ needs 4).
+    quiz = await _quiz(client, material_id=material_id, count=5, types=["true_false"])
+    async with client._transport.app.state.session_factory() as session:
+        pages = await session.scalars(
+            select(Chunk.page_start)
+            .join(Question, Question.chunk_id == Chunk.id)
+            .where(Question.question.in_([i["question"] for i in quiz["items"]]))
+        )
+        assert sorted(pages) == [1, 2, 3, 4, 5]  # not just the first slides

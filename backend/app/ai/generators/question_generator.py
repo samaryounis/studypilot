@@ -40,7 +40,8 @@ class QuestionGenerator:
             PROMPT,
             n=str(n),
             types=", ".join(f"{k} {t}" for t, k in counts.items() if k > 0),
-            existing_questions="; ".join(existing_questions[:30]) or "none",
+            # The newest ones: what earlier batches for these slides just wrote.
+            existing_questions="; ".join(existing_questions[-30:]) or "none",
             sources=wrap_untrusted("SOURCE", blocks),
         )
         batch = await self.llm.generate_structured(

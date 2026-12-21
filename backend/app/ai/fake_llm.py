@@ -4,6 +4,7 @@ pipeline (ask, quiz generation, grading) can be tried end to end. Real
 quality needs a real model.
 """
 
+import itertools
 import re
 
 from pydantic import BaseModel
@@ -22,6 +23,10 @@ _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
 _REQUEST = re.compile(r"Create exactly these questions: ([0-9a-z_, ]+) \(")
 _COUNT = re.compile(r"(\d+) (mcq|short|true_false)")
 _WORD = re.compile(r"\w{3,}", re.UNICODE)
+
+
+# Numbers generated questions so batches never repeat each other's text.
+_SERIAL = itertools.count(1)
 
 
 def _blocks(text: str) -> list[tuple[str, str, str]]:
@@ -93,23 +98,23 @@ class ExtractiveFakeLLM(LLMClient):
         match = _REQUEST.search(system)
         wanted = [(t, int(k)) for k, t in _COUNT.findall(match.group(1))] if match else []
         plan = [t for t, k in wanted for _ in range(k)] or ["short"] * 3
-        types = {t for t, _ in wanted} or {"short"}
         blocks = [(lbl, title, _first_sentence(body)) for lbl, title, body in _blocks(user)]
         statements = [s for _, _, s in blocks]
         questions = []
         for i, kind in enumerate(plan):
             label, title, sentence = blocks[i % len(blocks)]
             topic = title if title and title != "-" else "this part of the slides"
-            if kind == "mcq" and len(set(statements)) < 4:
-                # Not enough distinct statements for 4 options: use another requested type.
-                kind = "true_false" if "true_false" in types else "short"
+            serial = next(_SERIAL)
             if kind == "mcq":
+                # Wrong options: other slides' statements, padded with filler
+                # when the sources have fewer than four.
                 others = [s for s in dict.fromkeys(statements) if s != sentence][:3]
+                others += [f"Not in these slides ({k})" for k in range(1, 3 - len(others) + 1)]
                 correct = i % 4
                 options = others[:correct] + [sentence] + others[correct:]
                 questions.append({
                     "type": "mcq", "source": label, "correct_index": correct,
-                    "question": f'Which statement is from the slides about "{topic}"? (#{i + 1})',
+                    "question": f'Which statement is from the slides about "{topic}"? (#{serial})',
                     "options": options, "reference_answer": sentence,
                     "explanation": f'The slides about "{topic}" say: {sentence}',
                 })  # fmt: skip
@@ -125,7 +130,7 @@ class ExtractiveFakeLLM(LLMClient):
                 half = max(1, len(words) // 2)
                 questions.append({
                     "type": "short", "source": label,
-                    "question": f'What do the slides say about "{topic}"? (#{i + 1})',
+                    "question": f'What do the slides say about "{topic}"? (#{serial})',
                     "reference_answer": sentence,
                     "key_points": [" ".join(words[:half]), " ".join(words[half:])],
                     "explanation": f"The slides state: {sentence}",
