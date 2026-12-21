@@ -56,7 +56,12 @@ export function CourseTabs({
       <div className="pt-6">
         {tab === "materials" && <MaterialsPanel courseId={courseId} />}
         {tab === "ask" && <ChatPanel courseId={courseId} />}
-        {tab === "quiz" && <QuizSetup courseId={courseId} initialMaterialId={materialId} />}
+        {tab === "quiz" && (
+          <QuizSetup
+            courseId={courseId}
+            initialMaterialIds={materialId ? materialId.split(",") : []}
+          />
+        )}
       </div>
     </div>
   );

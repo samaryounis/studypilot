@@ -1,8 +1,10 @@
 """QuizService (L3): "Quiz me on these slides", answer, finish.
 
-MVP scope: a quiz covers a material's page range. Questions come from the
-shared bank first (previously wrong, then unseen, then the rest); missing ones
-are generated with P5 and saved to the bank for the whole class.
+A quiz covers one file (optionally a page range) or several files of a
+course. With several files the questions are shared out evenly and mixed.
+Questions come from the shared bank first (previously wrong, then unseen, then
+the rest); missing ones are generated with P5 and saved to the bank for the
+whole class.
 """
 
 from collections import Counter
@@ -70,31 +72,60 @@ class QuizService:
     # ---- use cases -------------------------------------------------------
 
     async def create_quiz(self, user_id: UUID, req: QuizCreate) -> QuizOut:
-        material = await self._load_material(user_id, req.material_id)
-        if material.status != "ready":
-            raise Conflict("This file is still being processed. Try again in a moment.")
-        chunks = await self.chunks.list_for_range(material.id, req.page_from, req.page_to)
-        if not chunks:
-            raise ValidationFailed("There are no slides with text in that range.")
+        materials = [await self._load_material(user_id, mid) for mid in req.material_ids]
+        if len({m.course_id for m in materials}) > 1:
+            raise ValidationFailed("All files must be from the same course.")
+        busy = [m.file_name for m in materials if m.status != "ready"]
+        if busy:
+            raise Conflict(f"{', '.join(busy)} is still being processed. Try again in a moment.")
 
         plan = self._type_plan(req.count, req.types)
-        selected = await self._select_questions(user_id, chunks, plan)
-        missing = self._missing_types(plan, selected)
-        if missing:
-            await self._ensure_supply(material, chunks, missing)
-            selected = await self._select_questions(user_id, chunks, plan)
+        shares = self._share_plan(plan, len(materials))
+        picked: list[list[Question]] = []
+        for material, share in zip(materials, shares, strict=True):
+            chunks = await self.chunks.list_for_range(material.id, req.page_from, req.page_to)
+            if not chunks:
+                if len(materials) == 1:
+                    raise ValidationFailed("There are no slides with text in that range.")
+                continue  # a file with no text: the others still make a quiz
+            picked.append(await self._questions_for(user_id, material, chunks, share))
+        selected = self._interleave(picked)
         if not selected:
             raise AIUnavailable("Couldn't write questions for these slides. Please try again.")
 
         quiz = await self.quizzes.create(
             user_id=user_id,
-            course_id=material.course_id,
-            material_id=material.id,
+            course_id=materials[0].course_id,
+            material_id=materials[0].id if len(materials) == 1 else None,
+            material_ids=[m.id for m in materials],
             page_from=req.page_from,
             page_to=req.page_to,
             question_ids=[q.id for q in selected],
         )
         return await self.get_quiz(user_id, quiz.id)
+
+    async def _questions_for(
+        self, user_id: UUID, material: Material, chunks: list[Chunk], plan: list[str]
+    ) -> list[Question]:
+        """One file's share: from the bank, generating what is missing."""
+        selected = await self._select_questions(user_id, chunks, plan)
+        missing = self._missing_types(plan, selected)
+        if missing:
+            await self._ensure_supply(material, chunks, missing)
+            selected = await self._select_questions(user_id, chunks, plan)
+        return selected
+
+    @staticmethod
+    def _share_plan(plan: list[str], files: int) -> list[list[str]]:
+        """Deals the positions out to the files in turn, so each file gets an
+        equal share (the first ones one more) and a mix of question types."""
+        return [plan[i::files] for i in range(files)]
+
+    @staticmethod
+    def _interleave(groups: list[list[Question]]) -> list[Question]:
+        """File 1's first question, file 2's first, ..., then the second ones."""
+        longest = max((len(g) for g in groups), default=0)
+        return [g[i] for i in range(longest) for g in groups if i < len(g)]
 
     async def get_quiz(self, user_id: UUID, quiz_id: UUID) -> QuizOut:
         quiz = await self._load_quiz(user_id, quiz_id)
@@ -109,6 +140,7 @@ class QuizService:
             id=quiz.id,
             course_id=quiz.course_id,
             material_id=quiz.material_id,
+            material_ids=quiz.material_ids,
             page_from=quiz.page_from,
             page_to=quiz.page_to,
             status=quiz.status,

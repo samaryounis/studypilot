@@ -154,3 +154,67 @@ async def test_answers_are_revealed_only_after_answering(client):
     items = (await client.get(f"/api/v1/quizzes/{quiz['id']}")).json()["items"]
     assert [i["result"] is not None for i in items] == [False, True, False]
     assert items[1]["result"]["your_answer"] == "a pivot"
+
+
+# Quizzes on several files
+
+OTHER_SLIDES = [
+    ("Hashing", "A hash table maps keys to buckets with a hash function. " + words(45, "hash")),
+    ("Collisions", "Chaining stores colliding keys in a list per bucket. " + words(45, "chain")),
+]
+
+
+async def _two_files(client) -> tuple[str, str, str]:
+    course_id = await create_course(client, "CS 311")
+    first = await upload(client, course_id, "Lecture4.pdf", make_pdf(SLIDES))
+    second = await upload(client, course_id, "Lecture5.pdf", make_pdf(OTHER_SLIDES))
+    return course_id, first.json()["material_id"], second.json()["material_id"]
+
+
+async def test_one_quiz_on_two_files_mixes_both(client):
+    _, first, second = await _two_files(client)
+    quiz = await _quiz(client, material_ids=[first, second], count=4)
+    assert quiz["material_ids"] == [first, second]
+    assert quiz["material_id"] is None
+    assert len(quiz["items"]) == 4
+
+    files = []
+    for item in quiz["items"]:
+        body = {"answer_text": "I don't know"}
+        if item["options"]:
+            body = {"selected_index": 0}
+        feedback = (await _answer(client, quiz["id"], item["id"], **body)).json()
+        files.append(feedback["citation"]["file_name"])
+    # Shared out evenly and mixed: file 1, file 2, file 1, file 2.
+    assert files == ["Lecture4.pdf", "Lecture5.pdf", "Lecture4.pdf", "Lecture5.pdf"]
+
+
+async def test_one_file_still_works_both_ways(client):
+    _, first, _ = await _two_files(client)
+    old_form = await _quiz(client, material_id=first, count=1)
+    new_form = await _quiz(client, material_ids=[first, first], count=1)  # duplicates merged
+    for quiz in (old_form, new_form):
+        assert (quiz["material_id"], quiz["material_ids"]) == (first, [first])
+
+
+async def test_multi_file_rules(client):
+    course_id, first, second = await _two_files(client)
+    both = [first, second]
+    cases = [
+        {"material_ids": both, "page_from": 1},  # a slide range needs one file
+        {"material_ids": both, "count": 1},  # more files than questions
+        {"material_ids": both, "material_id": first},  # one form only
+        {"material_ids": []},
+    ]
+    for body in cases:
+        response = await client.post("/api/v1/quizzes", json=body)
+        assert response.status_code == 422, body
+
+    other_course = await create_course(client, "Other")
+    elsewhere = await upload(client, other_course, "Other.pdf", make_pdf(OTHER_SLIDES[:1]))
+    mixed = await client.post(
+        "/api/v1/quizzes",
+        json={"material_ids": [first, elsewhere.json()["material_id"]], "count": 2},
+    )
+    assert mixed.status_code == 422
+    assert "same course" in mixed.json()["error"]["message"]

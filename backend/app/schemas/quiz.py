@@ -10,16 +10,33 @@ Verdict = Literal["correct", "partially_correct", "wrong"]
 
 
 class QuizCreate(BaseModel):
+    """One or more files of the same course. A slide range needs exactly one
+    file (slide numbers mean nothing across files). material_id is the older
+    one-file form, kept so existing callers still work."""
+
     model_config = ConfigDict(extra="forbid")
 
-    material_id: UUID
+    material_ids: Annotated[list[UUID], Field(min_length=1, max_length=10)] | None = None
+    material_id: UUID | None = None
     page_from: Annotated[int, Field(ge=1)] | None = None
     page_to: Annotated[int, Field(ge=1)] | None = None
     count: Annotated[int, Field(ge=1, le=10)] = 3
     types: Annotated[list[QuestionType], Field(min_length=1)] | None = None
 
     @model_validator(mode="after")
-    def _range_in_order(self):
+    def _check(self):
+        if (self.material_ids is None) == (self.material_id is None):
+            raise ValueError("Give material_ids (one or more files) or material_id, not both")
+        if self.material_ids is None:
+            self.material_ids = [self.material_id]
+        self.material_ids = list(dict.fromkeys(self.material_ids))  # no duplicates
+        self.material_id = None
+        if len(self.material_ids) > 1 and (self.page_from or self.page_to):
+            raise ValueError("A slide range works with one file only")
+        if len(self.material_ids) > self.count:
+            raise ValueError(
+                f"Pick at most {self.count} files for {self.count} questions, or ask for more"
+            )
         if self.page_from and self.page_to and self.page_from > self.page_to:
             raise ValueError("page_from must not be after page_to")
         return self
@@ -47,7 +64,8 @@ class QuizItemOut(BaseModel):
 class QuizOut(BaseModel):
     id: UUID
     course_id: UUID
-    material_id: UUID | None
+    material_id: UUID | None  # the file, when the quiz covers one file
+    material_ids: list[UUID]  # every file the quiz covers
     page_from: int | None
     page_to: int | None
     status: Literal["in_progress", "finished"]

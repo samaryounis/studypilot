@@ -7,21 +7,24 @@ import { useCreateQuiz } from "@/hooks/useQuiz";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
-import { Input, Label, Select } from "@/components/ui/Field";
+import { Input, Label } from "@/components/ui/Field";
 
 const toPage = (value: string) => (value ? Number(value) : null);
+const MAX_QUESTIONS = 10;
 
 export function QuizSetup({
   courseId,
-  initialMaterialId,
+  initialMaterialIds = [],
 }: {
   courseId: string;
-  initialMaterialId?: string;
+  initialMaterialIds?: string[];
 }) {
   const router = useRouter();
   const materials = useMaterials(courseId);
   const create = useCreateQuiz();
-  const [picked, setPicked] = useState(initialMaterialId ?? "");
+  const [picked, setPicked] = useState<string[] | null>(
+    initialMaterialIds.length ? initialMaterialIds : null,
+  );
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [count, setCount] = useState(3);
@@ -36,13 +39,28 @@ export function QuizSetup({
     );
   }
 
-  const materialId = ready.some((m) => m.id === picked) ? picked : ready[0].id;
-  const pageCount = ready.find((m) => m.id === materialId)?.page_count ?? undefined;
+  // Until the student picks, the first file is ticked. Files that are no
+  // longer ready (deleted, failed) drop out of the selection.
+  const selected = (picked ?? [ready[0].id]).filter((id) => ready.some((m) => m.id === id));
+  const single = selected.length === 1 ? ready.find((m) => m.id === selected[0]) : undefined;
+  const pageCount = single?.page_count ?? undefined;
+  const tooManyFiles = selected.length > count;
+
+  function toggle(id: string) {
+    setPicked(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  }
 
   function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     create.mutate(
-      { material_id: materialId, page_from: toPage(from), page_to: toPage(to), count },
+      {
+        // Keep the course's file order, whatever order they were ticked in.
+        material_ids: ready.filter((m) => selected.includes(m.id)).map((m) => m.id),
+        // A slide range only makes sense within one file.
+        page_from: single ? toPage(from) : null,
+        page_to: single ? toPage(to) : null,
+        count,
+      },
       { onSuccess: (quiz) => router.push(`/quizzes/${quiz.id}`) },
     );
   }
@@ -53,17 +71,48 @@ export function QuizSetup({
       <p className="mt-1 text-sm text-stone-500">
         Questions come only from the slides you pick. Ones you got wrong before come back first.
       </p>
-      <form onSubmit={onSubmit} className="mt-4 space-y-3">
-        <label className="block">
-          <Label>File</Label>
-          <Select value={materialId} onChange={(e) => setPicked(e.target.value)}>
+      <form onSubmit={onSubmit} className="mt-4 space-y-4">
+        <fieldset>
+          <div className="mb-1 flex items-center justify-between">
+            <legend className="text-xs font-medium text-stone-600">Files</legend>
+            {ready.length > 1 && (
+              <button
+                type="button"
+                className="text-xs font-medium text-brand-700 hover:text-brand-900"
+                onClick={() =>
+                  setPicked(selected.length === ready.length ? [] : ready.map((m) => m.id))
+                }
+              >
+                {selected.length === ready.length ? "Clear" : "Select all"}
+              </button>
+            )}
+          </div>
+          <div className="divide-y divide-stone-100 rounded-lg border border-stone-200">
             {ready.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.file_name}
-              </option>
+              <label
+                key={m.id}
+                className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-stone-50"
+              >
+                <input
+                  type="checkbox"
+                  checked={selected.includes(m.id)}
+                  onChange={() => toggle(m.id)}
+                  className="size-4 accent-brand-600"
+                />
+                <span className="flex-1 truncate">{m.file_name}</span>
+                {m.page_count ? (
+                  <span className="text-xs text-stone-400">{m.page_count} slides</span>
+                ) : null}
+              </label>
             ))}
-          </Select>
-        </label>
+          </div>
+          {selected.length > 1 && (
+            <p className="mt-1 text-xs text-stone-500">
+              The questions are shared out between the {selected.length} files and mixed.
+            </p>
+          )}
+        </fieldset>
+
         <div className="grid grid-cols-3 gap-3">
           <label className="block">
             <Label>From slide</Label>
@@ -71,9 +120,10 @@ export function QuizSetup({
               type="number"
               min={1}
               max={pageCount}
-              value={from}
+              value={single ? from : ""}
               onChange={(e) => setFrom(e.target.value)}
               placeholder="1"
+              disabled={!single}
             />
           </label>
           <label className="block">
@@ -82,9 +132,10 @@ export function QuizSetup({
               type="number"
               min={1}
               max={pageCount}
-              value={to}
+              value={single ? to : ""}
               onChange={(e) => setTo(e.target.value)}
-              placeholder={pageCount ? String(pageCount) : "last"}
+              placeholder={single ? (pageCount ? String(pageCount) : "last") : "all"}
+              disabled={!single}
             />
           </label>
           <label className="block">
@@ -92,14 +143,28 @@ export function QuizSetup({
             <Input
               type="number"
               min={1}
-              max={10}
+              max={MAX_QUESTIONS}
               value={count}
-              onChange={(e) => setCount(Number(e.target.value) || 1)}
+              onChange={(e) => setCount(Math.min(MAX_QUESTIONS, Number(e.target.value) || 1))}
             />
           </label>
         </div>
+        {!single && selected.length > 1 && (
+          <p className="-mt-2 text-xs text-stone-500">
+            Slide ranges work with one file. With several files, all their slides are used.
+          </p>
+        )}
+        {tooManyFiles && (
+          <p className="text-sm text-amber-800">
+            Pick at most {count} files for {count} questions, or ask for more questions.
+          </p>
+        )}
+
         <ErrorNote error={create.error} />
-        <Button type="submit" disabled={create.isPending}>
+        <Button
+          type="submit"
+          disabled={create.isPending || selected.length === 0 || tooManyFiles}
+        >
           {create.isPending ? "Writing your questions…" : "Start quiz"}
         </Button>
       </form>

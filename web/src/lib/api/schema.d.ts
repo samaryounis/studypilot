@@ -769,18 +769,22 @@ export interface components {
             /** Temp Password */
             temp_password: string;
         };
-        /** QuizCreate */
+        /**
+         * QuizCreate
+         * @description One or more files of the same course. A slide range needs exactly one
+         *     file (slide numbers mean nothing across files). material_id is the older
+         *     one-file form, kept so existing callers still work.
+         */
         QuizCreate: {
             /**
              * Count
              * @default 3
              */
             count: number;
-            /**
-             * Material Id
-             * Format: uuid
-             */
-            material_id: string;
+            /** Material Id */
+            material_id?: string | null;
+            /** Material Ids */
+            material_ids?: string[] | null;
             /** Page From */
             page_from?: number | null;
             /** Page To */
@@ -845,6 +849,8 @@ export interface components {
             items: components["schemas"]["QuizItemOut"][];
             /** Material Id */
             material_id: string | null;
+            /** Material Ids */
+            material_ids: string[];
             /** Page From */
             page_from: number | null;
             /** Page To */

@@ -1170,6 +1170,7 @@
       },
       "QuizCreate": {
         "additionalProperties": false,
+        "description": "One or more files of the same course. A slide range needs exactly one\nfile (slide numbers mean nothing across files). material_id is the older\none-file form, kept so existing callers still work.",
         "properties": {
           "count": {
             "default": 3,
@@ -1179,9 +1180,33 @@
             "type": "integer"
           },
           "material_id": {
-            "format": "uuid",
-            "title": "Material Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          },
+          "material_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Ids"
           },
           "page_from": {
             "anyOf": [
@@ -1228,9 +1253,6 @@
             "title": "Types"
           }
         },
-        "required": [
-          "material_id"
-        ],
         "title": "QuizCreate",
         "type": "object"
       },
@@ -1370,6 +1392,14 @@
             ],
             "title": "Material Id"
           },
+          "material_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Material Ids",
+            "type": "array"
+          },
           "page_from": {
             "anyOf": [
               {
@@ -1416,6 +1446,7 @@
           "id",
           "course_id",
           "material_id",
+          "material_ids",
           "page_from",
           "page_to",
           "status",

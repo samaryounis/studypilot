@@ -18,6 +18,7 @@ class QuizRepository(BaseRepository):
         user_id: UUID,
         course_id: UUID,
         material_id: UUID | None,
+        material_ids: Sequence[UUID] = (),
         page_from: int | None,
         page_to: int | None,
         question_ids: Sequence[UUID],
@@ -26,6 +27,7 @@ class QuizRepository(BaseRepository):
             user_id=user_id,
             course_id=course_id,
             material_id=material_id,
+            material_ids=list(material_ids) or ([material_id] if material_id else []),
             page_from=page_from,
             page_to=page_to,
         )

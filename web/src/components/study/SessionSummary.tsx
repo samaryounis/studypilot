@@ -20,7 +20,7 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
             : `${toReview.length} to review. They come back first in your next quiz.`}
         </p>
         <Link
-          href={`/courses/${quiz.course_id}?tab=quiz&material=${quiz.material_id ?? ""}`}
+          href={`/courses/${quiz.course_id}?tab=quiz&material=${quiz.material_ids.join(",")}`}
           className={buttonStyles({ className: "mt-4" })}
         >
           New quiz
