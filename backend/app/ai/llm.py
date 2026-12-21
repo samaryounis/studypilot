@@ -2,12 +2,14 @@
 
 Every call goes through generate_structured, so validation and the retry on
 bad output live in one place. Providers implement one method, _complete_json.
-Providers: GeminiLLM (ai/gemini.py) and the offline ExtractiveFakeLLM
+stream_structured is the same call for chat replies that are shown while
+they are written. Providers: GeminiLLM (ai/gemini.py) and the offline ExtractiveFakeLLM
 (ai/fake_llm.py), chosen by LLM_PROVIDER.
 """
 
 import logging
 from abc import ABC, abstractmethod
+from collections.abc import AsyncIterator
 from typing import Literal
 
 from pydantic import BaseModel, ValidationError
@@ -40,6 +42,31 @@ class LLMClient(ABC):
             except ValidationError:
                 logger.warning("Invalid %s output (attempt %d)", prompt_version, attempt)
         raise AIUnavailable("The AI returned an invalid answer. Please try again.")
+
+    async def stream_structured[M: BaseModel](
+        self, role: Role, schema: type[M], messages: Messages, prompt_version: str
+    ) -> AsyncIterator[dict | M]:
+        """Like generate_structured, but yields the reply while it is written:
+        partial dicts (each one the whole reply so far, strings cut short),
+        then the validated model as the last item. A retry starts a new reply,
+        so a caller showing the text must accept that it can start over."""
+        for attempt in (1, 2):
+            raw: dict = {}
+            async for partial in self._stream_json(role, schema, messages):
+                raw = partial
+                yield partial
+            try:
+                yield schema.model_validate(raw)
+                return
+            except ValidationError:
+                logger.warning("Invalid %s output (attempt %d)", prompt_version, attempt)
+        raise AIUnavailable("The AI returned an invalid answer. Please try again.")
+
+    async def _stream_json(
+        self, role: Role, schema: type[BaseModel], messages: Messages
+    ) -> AsyncIterator[dict]:
+        """Partial replies as they arrive. Default: the whole reply at once."""
+        yield await self._complete_json(role, schema, messages)
 
     @abstractmethod
     async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:

@@ -7,6 +7,7 @@ is one more small class like these.
 """
 
 import logging
+from collections.abc import AsyncIterator
 
 from langchain_core.exceptions import OutputParserException
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
@@ -60,6 +61,29 @@ class GeminiLLM(LLMClient):
                 logger.warning("Gemini %s (%s) failed: %s", model, role, exc)
                 continue
             return result if isinstance(result, dict) else {}
+        raise AIUnavailable(BUSY_MESSAGE)
+
+    async def _stream_json(
+        self, role: Role, schema: type[BaseModel], messages: Messages
+    ) -> AsyncIterator[dict]:
+        """The JSON reply as it is written: LangChain parses the unfinished
+        JSON, so each item is the whole reply so far. If a model fails, even
+        halfway, the fallback model starts the reply again."""
+        for model in dict.fromkeys([self._models[role], self._fallback]):
+            runnable = self._clients[model].with_structured_output(
+                schema.model_json_schema(), method="json_schema"
+            )
+            try:
+                async for partial in runnable.astream(messages):
+                    if isinstance(partial, dict):
+                        yield partial
+            except OutputParserException:
+                yield {}  # unreadable JSON: LLMClient treats it as invalid and retries once
+                return
+            except Exception as exc:  # overloaded, rate-limited, timed out
+                logger.warning("Gemini %s (%s) stream failed: %s", model, role, exc)
+                continue
+            return
         raise AIUnavailable(BUSY_MESSAGE)
 
 

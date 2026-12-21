@@ -100,3 +100,60 @@ describe("wake-up flag", () => {
     vi.useRealTimers();
   });
 });
+
+describe("sseParser", () => {
+  it("reads events split across chunks", async () => {
+    const { sseParser } = await import("@/lib/api/client");
+    const seen: [string, unknown][] = [];
+    const feed = sseParser((name, data) => seen.push([name, data]));
+    feed('event: token\ndata: {"text": "Hel');
+    expect(seen).toEqual([]);
+    feed('lo"}\n\nevent: reset\r\ndata: {}\r\n\r\nevent: done\ndata: {"ok": true}\n\n');
+    expect(seen).toEqual([
+      ["token", { text: "Hello" }],
+      ["reset", {}],
+      ["done", { ok: true }],
+    ]);
+  });
+});
+
+describe("streamMessage", () => {
+  const sse = (body: string) =>
+    vi.fn().mockResolvedValue(
+      new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } }),
+    );
+
+  it("shows the text as it grows, starts over on reset, and returns the saved reply", async () => {
+    const { streamMessage } = await import("@/lib/api/chat");
+    vi.stubGlobal(
+      "fetch",
+      sse(
+        'event: token\ndata: {"text": "Wrong"}\n\nevent: reset\ndata: {}\n\n' +
+          'event: token\ndata: {"text": "No "}\n\nevent: token\ndata: {"text": "transitive"}\n\n' +
+          'event: done\ndata: {"thread": {"id": "t1"}}\n\n',
+      ),
+    );
+    const shown: string[] = [];
+    const result = await streamMessage("t1", "q", undefined, (t) => shown.push(t));
+    expect(shown).toEqual(["Wrong", "", "No ", "No transitive"]);
+    expect(result).toEqual({ thread: { id: "t1" } });
+  });
+
+  it("throws the server's error event as an ApiError", async () => {
+    const { streamMessage } = await import("@/lib/api/chat");
+    vi.stubGlobal(
+      "fetch",
+      sse('event: error\ndata: {"code": "ai_unavailable", "message": "Busy"}\n\n'),
+    );
+    const error = await streamMessage("t1", "q", undefined, () => {}).catch((e) => e);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({ code: "ai_unavailable", message: "Busy" });
+  });
+
+  it("reports a stream that ends without a reply", async () => {
+    const { streamMessage } = await import("@/lib/api/chat");
+    vi.stubGlobal("fetch", sse('event: token\ndata: {"text": "Half"}\n\n'));
+    const error = await streamMessage("t1", "q", undefined, () => {}).catch((e) => e);
+    expect(error).toMatchObject({ code: "network_error" });
+  });
+});

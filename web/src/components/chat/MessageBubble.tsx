@@ -36,6 +36,11 @@ function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "use
       </span>
     );
   }
+  if (message.status === "streaming") {
+    // Slide chips need the checked citations, which come with the saved reply;
+    // until then markers are hidden (a half-written "[S" too).
+    return <MarkdownAnswer text={message.text.replace(/\s*\[S\d+\]|\s*\[S?\d*$/g, "")} citations={[]} />;
+  }
   if (message.status === "error") {
     return <p className="text-rose-700">{message.error}</p>;
   }

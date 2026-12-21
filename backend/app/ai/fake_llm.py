@@ -6,6 +6,7 @@ quality needs a real model.
 
 import itertools
 import re
+from collections.abc import AsyncIterator
 
 from pydantic import BaseModel
 
@@ -72,6 +73,20 @@ class ExtractiveFakeLLM(LLMClient):
         if schema is GradeLLM:
             return self._grade(user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
+
+    async def _stream_json(
+        self, role: Role, schema: type[BaseModel], messages: Messages
+    ) -> AsyncIterator[dict]:
+        """Answers arrive a few words at a time, like a real model's stream."""
+        full = await self._complete_json(role, schema, messages)
+        answer = full.get("answer")
+        if schema is not GroundedAnswerLLM or not answer:
+            yield full
+            return
+        words = answer.split(" ")
+        for end in range(3, len(words), 3):
+            yield {"status": full["status"], "answer": " ".join(words[:end])}
+        yield full
 
     @staticmethod
     def _conversation(user: str) -> dict:

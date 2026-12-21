@@ -11,10 +11,14 @@ Conversation: with earlier messages, P8 first rewrites a follow-up ("explain
 it again", "and 3NF?") into a standalone question, which is what gets
 searched. P2 and P7 also see the recent messages, as context, never as a
 source of facts.
+
+Streaming: stream() yields AnswerDraft previews while P2 writes, then the
+checked GroundedResult. The checks (citations, not-found, small talk) run on
+the finished answer, so the final result can replace the preview.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from uuid import UUID
 
 from app.ai.guards import clamp_text, neutralize_delimiters, verify_markers, wrap_untrusted
@@ -25,7 +29,7 @@ from app.ai.rag.context_builder import ContextBuilder
 from app.ai.rag.retriever import HybridRetriever, passes_gate
 from app.ai.schemas import ConversationLLM, GroundedAnswerLLM, StandaloneQuestionLLM
 from app.core.errors import AppError
-from app.core.types import ChatTurn, GroundedResult, SourceBundle
+from app.core.types import AnswerDraft, ChatTurn, GroundedResult, SourceBundle
 
 PROMPT = "p2_grounded_answer"
 CONVERSATION_PROMPT = "p7_conversation"
@@ -103,13 +107,27 @@ class GroundedAnswerer:
         material_id: UUID | None = None,
         history: Sequence[ChatTurn] = (),
     ) -> GroundedResult:
+        """The checked answer, without the previews."""
+        async for item in self.stream(question, course_ids, material_id, history):
+            if isinstance(item, GroundedResult):
+                return item
+        raise AssertionError("stream() always ends with a GroundedResult")
+
+    async def stream(
+        self,
+        question: str,
+        course_ids: Sequence[UUID],
+        material_id: UUID | None = None,
+        history: Sequence[ChatTurn] = (),
+    ) -> AsyncIterator[AnswerDraft | GroundedResult]:
         history_block = render_history(history)
         language = _language(question, history)
         query = await self._standalone_question(question, history_block) if history else question
         retrieval = await self.retriever.retrieve(query, course_ids, material_id=material_id)
         if not passes_gate(retrieval, self.min_similarity):
             # Nothing relevant: small talk gets a reply, anything else not-found.
-            return await self._small_talk_or_not_found(question, history_block, language)
+            yield await self._small_talk_or_not_found(question, history_block, language)
+            return
 
         bundle = self.context.build(retrieval.chunks, self.max_context_tokens)
         messages, version = self.prompts.render(
@@ -121,19 +139,26 @@ class GroundedAnswerer:
         )
         # One automatic retry if the model claims an answer without a valid citation.
         for _ in range(2):
-            llm_result = await self.llm.generate_structured(
+            llm_result: GroundedAnswerLLM | None = None
+            async for item in self.llm.stream_structured(
                 "chat", GroundedAnswerLLM, messages, prompt_version=version
-            )
+            ):
+                if isinstance(item, GroundedAnswerLLM):
+                    llm_result = item
+                elif item.get("status") in ("answered", "partial") and item.get("answer"):
+                    yield AnswerDraft(str(item["answer"]))
+            assert llm_result is not None  # stream_structured ends with the model or raises
             result = self._finalize(llm_result, bundle, version)
             if result is not None:
                 if result.status == "not_found":
-                    return await self._small_talk_or_not_found(
+                    result = await self._small_talk_or_not_found(
                         question, history_block, language, version
                     )
-                return result
+                yield result
+                return
         # Two answers with no real citation: often small talk ("hi") that hit a
         # keyword in the slides. Let P7 decide; it never answers a real question.
-        return await self._small_talk_or_not_found(question, history_block, language, version)
+        yield await self._small_talk_or_not_found(question, history_block, language, version)
 
     async def _standalone_question(self, question: str, history_block: str) -> str:
         """The follow-up rewritten to stand alone, for retrieval only. If the AI

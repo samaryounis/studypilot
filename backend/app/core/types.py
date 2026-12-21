@@ -75,6 +75,14 @@ class ChatTurn:
 
 
 @dataclass(frozen=True)
+class AnswerDraft:
+    """The answer so far, while the model is still writing it. Only a preview:
+    the GroundedResult that follows is the checked answer, and may differ."""
+
+    text: str
+
+
+@dataclass(frozen=True)
 class GroundedResult:
     status: str  # answered | partial | not_found | chat
     answer: str

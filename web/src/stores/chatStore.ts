@@ -2,13 +2,15 @@
 // by the backend (React Query loads them); this store only keeps:
 // - which conversation is open in each course (it survives switching tabs or
 //   opening a cited slide and coming back), and
-// - the message being sent right now, shown until the server has saved it.
+// - the message being sent right now and its reply as it is written, shown
+//   until the server has saved them.
 import { create } from "zustand";
 import type { AskResponse } from "@/lib/api/types";
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "assistant"; status: "pending" }
+  | { id: string; role: "assistant"; status: "streaming"; text: string }
   | { id: string; role: "assistant"; status: "done"; response: AskResponse }
   | { id: string; role: "assistant"; status: "error"; error: string };
 

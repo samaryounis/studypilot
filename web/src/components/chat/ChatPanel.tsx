@@ -19,6 +19,17 @@ export function ChatPanel({ courseId }: { courseId: string }) {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [chat.messages.length, chat.threadId]);
 
+  // While a reply is written, keep its end in view, unless the student has
+  // scrolled up to read something else.
+  const last = chat.messages.at(-1);
+  const streamed = last?.role === "assistant" && last.status === "streaming" ? last.text.length : 0;
+  useEffect(() => {
+    const rect = bottom.current?.getBoundingClientRect();
+    if (streamed && rect && rect.top < window.innerHeight + 200) {
+      bottom.current?.scrollIntoView({ block: "end" });
+    }
+  }, [streamed]);
+
   const ready = materials.data?.filter((m) => m.status === "ready") ?? [];
 
   function confirmDelete() {

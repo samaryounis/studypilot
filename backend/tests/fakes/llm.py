@@ -15,3 +15,14 @@ class ScriptedLLM(LLMClient):
         if not self.outputs:
             raise AssertionError("ScriptedLLM ran out of outputs")
         return self.outputs.pop(0)
+
+
+class StreamingScriptedLLM(ScriptedLLM):
+    """ScriptedLLM whose answers arrive in two pieces, like a real stream."""
+
+    async def _stream_json(self, role: Role, schema: type[BaseModel], messages: Messages):
+        full = await self._complete_json(role, schema, messages)
+        answer = full.get("answer")
+        if isinstance(answer, str) and len(answer) > 1:
+            yield {**full, "answer": answer[: len(answer) // 2]}
+        yield full

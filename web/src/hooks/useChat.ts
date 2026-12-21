@@ -5,7 +5,7 @@ import {
   deleteThread,
   listMessages,
   listThreads,
-  sendMessage,
+  streamMessage,
 } from "@/lib/api/chat";
 import type { ChatMessageOut, ChatThread } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
@@ -70,7 +70,21 @@ export function useChat(courseId: string) {
         if (current) setOutgoing(courseId, { ...current, threadId: id });
         setActive(courseId, id);
       }
-      return sendMessage(id, vars.text, vars.materialId);
+      // The reply appears while it is written; the saved one replaces it.
+      return streamMessage(id, vars.text, vars.materialId, (text) => {
+        const current = useChatStore.getState().outgoing[courseId];
+        if (!current) return;
+        const [question, reply] = current.messages;
+        setOutgoing(courseId, {
+          ...current,
+          messages: [
+            question,
+            text
+              ? { id: reply.id, role: "assistant", status: "streaming", text }
+              : { id: reply.id, role: "assistant", status: "pending" },
+          ],
+        });
+      });
     },
     onSuccess: (result) => {
       const key = keys.chatMessages(result.thread.id);

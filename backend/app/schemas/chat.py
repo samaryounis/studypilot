@@ -45,3 +45,18 @@ class SendMessageOut(BaseModel):
     user_message: MessageOut
     assistant_message: MessageOut
     thread: ThreadOut
+
+
+# Events of the streaming endpoint (POST /chat/threads/{id}/messages/stream),
+# sent as Server-Sent Events: "token" {text}, "reset" {}, "done" (SendMessageOut)
+# and "error" {code, message}.
+
+
+class StreamToken(BaseModel):
+    """More of the reply: append it to what was shown."""
+
+    text: str
+
+
+class StreamReset(BaseModel):
+    """The model started its reply again: clear what was shown."""

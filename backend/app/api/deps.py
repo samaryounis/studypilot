@@ -37,6 +37,13 @@ def get_services(
     settings: Annotated[Settings, Depends(get_settings)],
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> ServiceContainer:
+    return services_for(request, session, settings, clock)
+
+
+def services_for(
+    request: Request, session: AsyncSession, settings: Settings, clock: Clock
+) -> ServiceContainer:
+    """The services on a given session (a stream opens its own, see chat.py)."""
     state = request.app.state
     return ServiceContainer(
         session,
