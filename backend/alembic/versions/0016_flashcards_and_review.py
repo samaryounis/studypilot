@@ -14,7 +14,6 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-
 revision: str = "0016"
 down_revision: str | None = "0015"
 branch_labels: str | Sequence[str] | None = None
@@ -112,7 +111,8 @@ def upgrade() -> None:
             nullable=False,
         ),
         sa.CheckConstraint(
-            "(item_type = 'flashcard' AND flashcard_id IS NOT NULL AND question_id IS NULL) OR (item_type = 'question' AND question_id IS NOT NULL AND flashcard_id IS NULL)",
+            "(item_type = 'flashcard' AND flashcard_id IS NOT NULL AND question_id IS NULL)"
+            " OR (item_type = 'question' AND question_id IS NOT NULL AND flashcard_id IS NULL)",
             name=op.f("ck_review_items_one_item"),
         ),
         sa.CheckConstraint(
