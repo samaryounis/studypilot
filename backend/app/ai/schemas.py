@@ -13,6 +13,14 @@ class GroundedAnswerLLM(BaseModel):
     missing_info: str | None = None
 
 
+class ConversationLLM(BaseModel):
+    """P7: is a message that matched no slides small talk (answer it) or a
+    question the slides can't answer (fixed not-found message)?"""
+
+    kind: Literal["small_talk", "course_question"]
+    reply: str = ""
+
+
 class QuestionLLM(BaseModel):
     type: Literal["mcq", "short", "true_false"]
     difficulty: Literal["easy", "medium", "hard"] = "medium"

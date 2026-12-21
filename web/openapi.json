@@ -193,7 +193,8 @@
             "enum": [
               "answered",
               "partial",
-              "not_found"
+              "not_found",
+              "chat"
             ],
             "title": "Status",
             "type": "string"

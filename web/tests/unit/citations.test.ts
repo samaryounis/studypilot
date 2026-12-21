@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Citation } from "@/lib/api/types";
-import { splitWithMarkers } from "@/lib/citations";
+import { markersToLinks, splitWithMarkers } from "@/lib/citations";
 
 const cite = (marker: string, page = 1): Citation => ({
   marker,
@@ -43,5 +43,13 @@ describe("splitWithMarkers", () => {
     expect(splitWithMarkers("array[S] and [s1]", [])).toEqual([
       { kind: "text", text: "array[S] and [s1]" },
     ]);
+  });
+});
+
+describe("markersToLinks", () => {
+  it("turns known markers into cite links and drops unknown ones", () => {
+    expect(markersToLinks("**Stable** [S1], fast [S9].", [cite("S1")])).toBe(
+      "**Stable** [S1](#cite-S1), fast .",
+    );
   });
 });

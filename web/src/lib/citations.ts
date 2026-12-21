@@ -35,3 +35,17 @@ function mergeText(parts: AnswerPart[]): AnswerPart[] {
   }
   return merged;
 }
+
+/** Link prefix that marks a Markdown link as a citation, not a web link. */
+export const CITE_HREF = "#cite-";
+
+/**
+ * Rewrites each [S1] marker as a Markdown link "[S1](#cite-S1)", so a Markdown
+ * renderer can draw it as a chip. Unknown markers are dropped, as above.
+ */
+export function markersToLinks(text: string, citations: Citation[]): string {
+  const known = new Set(citations.map((c) => c.marker));
+  return text.replace(MARKER, (_, marker: string) =>
+    known.has(marker) ? `[${marker}](${CITE_HREF}${marker})` : "",
+  );
+}

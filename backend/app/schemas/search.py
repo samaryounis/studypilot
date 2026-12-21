@@ -41,7 +41,8 @@ class AskRequest(BaseModel):
 
 
 class AskResponse(BaseModel):
-    status: Literal["answered", "partial", "not_found"]
+    # "chat": a reply to small talk ("hi", "thanks"); it has no citations.
+    status: Literal["answered", "partial", "not_found", "chat"]
     answer: str
     citations: list[CitationOut]
     missing_info: str | None

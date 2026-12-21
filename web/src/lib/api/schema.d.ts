@@ -321,7 +321,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "answered" | "partial" | "not_found";
+            status: "answered" | "partial" | "not_found" | "chat";
         };
         /** Body_upload_material_api_v1_courses__course_id__materials_post */
         Body_upload_material_api_v1_courses__course_id__materials_post: {

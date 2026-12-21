@@ -61,7 +61,7 @@ async def test_no_materials_means_not_found(client):
 
 async def test_injection_in_a_slide_stays_inside_the_data_block(client):
     await _setup(client)
-    llm = ScriptedLLM({"status": "not_found"})
+    llm = ScriptedLLM({"status": "not_found"}, {"kind": "course_question", "reply": ""})
     client._transport.app.state.llm = llm
     await _ask(client, "exam tips")
     user_prompt = llm.calls[0][1]["content"]
@@ -85,3 +85,12 @@ async def test_ai_failure_returns_standard_error(client):
     response = await client.post("/api/v1/ask", json={"question": "What is 3NF?"})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "ai_unavailable"
+
+
+async def test_greeting_gets_a_reply_not_a_refusal(client):
+    course_id = await create_course(client)
+    response = await client.post("/api/v1/ask", json={"question": "hi", "course_id": course_id})
+    body = response.json()
+    assert body["status"] == "chat"
+    assert body["citations"] == []
+    assert body["answer"]

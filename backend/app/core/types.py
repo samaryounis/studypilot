@@ -67,7 +67,7 @@ class Citation:
 
 @dataclass(frozen=True)
 class GroundedResult:
-    status: str  # answered | partial | not_found
+    status: str  # answered | partial | not_found | chat
     answer: str
     citations: list[Citation]
     missing_info: str | None = None

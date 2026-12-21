@@ -9,7 +9,7 @@ import re
 from pydantic import BaseModel
 
 from app.ai.llm import LLMClient, Messages, Role
-from app.ai.schemas import GradeLLM, GroundedAnswerLLM, QuestionBatchLLM
+from app.ai.schemas import ConversationLLM, GradeLLM, GroundedAnswerLLM, QuestionBatchLLM
 
 _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
 _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
@@ -40,6 +40,11 @@ def _between(text: str, start: str, end: str) -> str:
     return text[i + len(start) : j].strip() if i >= 0 and j >= 0 else ""
 
 
+_SMALL_TALK = re.compile(
+    r"^\W*(hi|hello|hey|thanks|thank you|ok|bye|اهلا|أهلا|هاي|السلام عليكم|شكرا|ازيك)\W*$"
+)
+
+
 class ExtractiveFakeLLM(LLMClient):
     model_name = "fake-extractive-v1"
 
@@ -47,11 +52,21 @@ class ExtractiveFakeLLM(LLMClient):
         system, user = messages[0]["content"], messages[-1]["content"]
         if schema is GroundedAnswerLLM:
             return self._grounded_answer(user)
+        if schema is ConversationLLM:
+            return self._conversation(user)
         if schema is QuestionBatchLLM:
             return self._questions(system, user)
         if schema is GradeLLM:
             return self._grade(user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
+
+    @staticmethod
+    def _conversation(user: str) -> dict:
+        """Greetings and thanks are small talk; everything else is a question."""
+        message = _between(user, "<<<MESSAGE", "MESSAGE>>>").lower()
+        if _SMALL_TALK.search(message):
+            return {"kind": "small_talk", "reply": "Hi! Ask me anything about your slides."}
+        return {"kind": "course_question", "reply": ""}
 
     @staticmethod
     def _grounded_answer(user: str) -> dict:
