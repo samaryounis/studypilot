@@ -77,8 +77,15 @@ Supabase project over HTTP and waits for the database before migrations.
 2. Supabase → **Authentication → URL Configuration**: **Site URL** =
    `https://<your-site>.vercel.app`; **Redirect URLs**: add
    `https://<your-site>.vercel.app/auth/callback`.
-3. Open the site, sign in with an allowed email, open the link from the email
-   **in the same browser**.
+3. Supabase → **Authentication → Sign In / Providers**: turn **Allow new users
+   to sign up** off once your account exists; set the minimum password length to 8.
+4. Open the site → **First time here or forgot your password?** → open the
+   emailed link **in the same browser** → choose a password. After that, sign
+   in with email + password (no emails, so Supabase's email limit doesn't matter).
+
+To add a friend: add their email to `ALLOWED_EMAILS`, then create their user in
+Supabase → **Authentication → Users → Add user → Send invitation** (sign-ups
+stay closed). They then use "First time here?" like above.
 
 ## 5. Keep it awake (optional)
 
