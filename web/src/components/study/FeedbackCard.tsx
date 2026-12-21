@@ -24,8 +24,12 @@ export function FeedbackCard({
   return (
     <div className="space-y-3" aria-live="polite">
       <div className="flex items-center gap-2">
-        <Badge tone={VERDICT_TONE[feedback.verdict]}>{verdictLabel(feedback.verdict)}</Badge>
-        <span className="text-sm text-stone-500">{percent(feedback.score)}</span>
+        <Badge tone={VERDICT_TONE[feedback.verdict]}>
+          {verdictLabel(feedback.verdict)}
+        </Badge>
+        <span className="text-sm text-stone-500">
+          {percent(feedback.score)}
+        </span>
       </div>
       {feedback.explanation && (
         <p dir="auto" className="text-sm leading-relaxed text-stone-700">
@@ -51,8 +55,15 @@ export function FeedbackCard({
         </div>
       )}
       {feedback.citation && (
-        <Link href={feedback.citation.viewer_url} className="inline-block text-sm text-brand-600 hover:underline">
-          Review {feedback.citation.file_name}, {pageLabel(feedback.citation.page_start, feedback.citation.page_end)} →
+        <Link
+          href={feedback.citation.viewer_url}
+          target="_blank"
+          rel="noopener"
+          className="inline-block text-sm text-brand-600 hover:underline"
+        >
+          Review {feedback.citation.file_name},{" "}
+          {pageLabel(feedback.citation.page_start, feedback.citation.page_end)}{" "}
+          →
         </Link>
       )}
       <div className="pt-1">
