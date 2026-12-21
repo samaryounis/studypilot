@@ -26,6 +26,7 @@ from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
+from app.repositories.topic_repo import TopicRepository
 from app.services.access_service import AccessService
 from app.services.admin_service import AdminService
 from app.services.chat_service import ChatService
@@ -35,6 +36,7 @@ from app.services.material_service import MaterialService
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
+from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
 from app.services.usage_service import UsageService
@@ -97,6 +99,10 @@ class ServiceContainer:
         return AttemptRepository(self.session)
 
     @cached_property
+    def topic_repo(self) -> TopicRepository:
+        return TopicRepository(self.session)
+
+    @cached_property
     def invite_repo(self) -> InviteRepository:
         return InviteRepository(self.session)
 
@@ -145,6 +151,10 @@ class ServiceContainer:
             self.storage,
             max_upload_bytes=self.settings.max_upload_mb * 1024 * 1024,
         )
+
+    @cached_property
+    def roadmap(self) -> RoadmapService:
+        return RoadmapService(self.topic_repo, self.attempt_repo, self.access, self.clock)
 
     # AI building blocks
     @cached_property

@@ -51,3 +51,18 @@ class GradeLLM(BaseModel):
     missing_key_points: list[str] = Field(default_factory=list)
     explanation: str
     score_hint: float | None = Field(default=None, ge=0, le=1)
+
+
+class RoadmapTopicLLM(BaseModel):
+    name: str
+    summary: str = ""
+    from_page: int
+    to_page: int
+    prerequisite_topic_indexes: list[int] = Field(default_factory=list)
+    estimated_minutes: int = 0
+
+
+class RoadmapLLM(BaseModel):
+    """P4: one file's topics."""
+
+    topics: list[RoadmapTopicLLM]

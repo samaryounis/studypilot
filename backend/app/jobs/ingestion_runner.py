@@ -6,10 +6,13 @@ from uuid import UUID
 from fastapi import FastAPI
 
 from app.jobs.question_prep import prepare_questions
+from app.jobs.roadmap_builder import build_roadmaps
 
 
 async def run_ingestion(app: FastAPI, material_id: UUID) -> None:
     await app.state.pipeline.run(material_id)
+    # Its roadmap topics first (one quick AI call), then the questions.
+    await build_roadmaps(app, [material_id])
     # Once the file is ready: a starter set of questions, so the first quiz
     # on it doesn't wait for the AI. Skipped if processing failed.
     await prepare_questions(app, [material_id])

@@ -19,9 +19,13 @@ const SUGGESTED_MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 export function QuizSetup({
   courseId,
   initialMaterialIds = [],
+  initialFrom = "",
+  initialTo = "",
 }: {
   courseId: string;
   initialMaterialIds?: string[];
+  initialFrom?: string;
+  initialTo?: string;
 }) {
   const router = useRouter();
   const materials = useMaterials(courseId);
@@ -33,8 +37,8 @@ export function QuizSetup({
   const [picked, setPicked] = useState<string[] | null>(
     initialMaterialIds.length ? initialMaterialIds : null,
   );
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(initialFrom);
+  const [to, setTo] = useState(initialTo);
   const [counts, setCounts] = useState<TypeCounts>({
     mcq: 3,
     true_false: 0,

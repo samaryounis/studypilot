@@ -9,10 +9,16 @@ import { ReviewNext } from "@/components/progress/ReviewNext";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { MaterialsPanel } from "./MaterialsPanel";
 import { QuizSetup } from "./QuizSetup";
+import { RoadmapPanel } from "./RoadmapPanel";
 
-export type CourseTab = "materials" | "ask" | "quiz";
+export type CourseTab = "materials" | "roadmap" | "ask" | "quiz";
 
-const LABELS: Record<CourseTab, string> = { materials: "Materials", ask: "Ask", quiz: "Quiz" };
+const LABELS: Record<CourseTab, string> = {
+  materials: "Materials",
+  roadmap: "Roadmap",
+  ask: "Ask",
+  quiz: "Quiz",
+};
 
 /**
  * The course page: the course card and "Review next" on the side, the tabs
@@ -22,10 +28,14 @@ export function CourseTabs({
   courseId,
   tab,
   materialId,
+  from,
+  to,
 }: {
   courseId: string;
   tab: CourseTab;
   materialId?: string;
+  from?: string; // a slide range for the quiz ("Study now" on a topic)
+  to?: string;
 }) {
   const course = useCourse(courseId);
 
@@ -84,11 +94,15 @@ export function CourseTabs({
 
         <div className={cn(fill ? "flex min-h-0 flex-1 flex-col" : "p-5 sm:p-6")}>
           {tab === "materials" && <MaterialsPanel courseId={courseId} />}
+          {tab === "roadmap" && <RoadmapPanel courseId={courseId} />}
           {tab === "ask" && <ChatPanel courseId={courseId} />}
           {tab === "quiz" && (
             <QuizSetup
               courseId={courseId}
               initialMaterialIds={materialId ? materialId.split(",") : []}
+              initialFrom={from}
+              initialTo={to}
+              key={`${materialId}-${from}-${to}`}
             />
           )}
         </div>

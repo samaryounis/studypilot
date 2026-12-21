@@ -16,6 +16,7 @@ from app.ai.schemas import (
     GradeLLM,
     GroundedAnswerLLM,
     QuestionBatchLLM,
+    RoadmapLLM,
     StandaloneQuestionLLM,
 )
 
@@ -23,6 +24,7 @@ _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
 _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
 _REQUEST = re.compile(r"Create exactly these questions: ([0-9a-z_, ]+) \(")
 _COUNT = re.compile(r"(\d+) (mcq|short|true_false|multi)")
+_OUTLINE_LINE = re.compile(r"^p\.(\d+)(?:-\d+)? \| (.*?) \| ", re.MULTILINE)
 _WORD = re.compile(r"\w{3,}", re.UNICODE)
 
 
@@ -72,6 +74,8 @@ class ExtractiveFakeLLM(LLMClient):
             return self._questions(system, user)
         if schema is GradeLLM:
             return self._grade(user)
+        if schema is RoadmapLLM:
+            return self._roadmap(user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
 
     async def _stream_json(
@@ -87,6 +91,25 @@ class ExtractiveFakeLLM(LLMClient):
         for end in range(3, len(words), 3):
             yield {"status": full["status"], "answer": " ".join(words[:end])}
         yield full
+
+    @staticmethod
+    def _roadmap(user: str) -> dict:
+        """A topic every 5 outline lines, named after the first slide title."""
+        lines = [m.groups() for m in _OUTLINE_LINE.finditer(user)]
+        topics = []
+        for start in range(0, len(lines), 5):
+            group = lines[start : start + 5]
+            topics.append(
+                {
+                    "name": group[0][1].strip(),
+                    "summary": f"Slides about {group[0][1].strip()}.",
+                    "from_page": int(group[0][0]),
+                    "to_page": int(group[-1][0]),
+                    "prerequisite_topic_indexes": [len(topics) - 1] if topics else [],
+                    "estimated_minutes": 2 * len(group),
+                }
+            )
+        return {"topics": topics}
 
     @staticmethod
     def _conversation(user: str) -> dict:

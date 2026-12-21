@@ -274,6 +274,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/roadmap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Roadmap */
+        get: operations["get_roadmap_api_v1_courses__course_id__roadmap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -530,6 +547,23 @@ export interface paths {
         put?: never;
         /** Search */
         post: operations["search_api_v1_search_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/topics/{topic_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Topic */
+        post: operations["complete_topic_api_v1_topics__topic_id__complete_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -966,6 +1000,17 @@ export interface components {
             /** Status */
             status: ("answered" | "partial" | "not_found" | "chat") | null;
         };
+        /** MyTopicOut */
+        MyTopicOut: {
+            /** Answered */
+            answered: number;
+            /** Done */
+            done: boolean;
+            /** Mastery */
+            mastery: number | null;
+            /** Progress */
+            progress: number;
+        };
         /** PageChunkOut */
         PageChunkOut: {
             /**
@@ -1141,6 +1186,22 @@ export interface components {
             /** Time Limit Minutes */
             time_limit_minutes?: number | null;
         };
+        /** RoadmapOut */
+        RoadmapOut: {
+            /** Building */
+            building: boolean;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Mastery */
+            mastery: number | null;
+            /** Progress */
+            progress: number;
+            /** Topics */
+            topics: components["schemas"]["TopicOut"][];
+        };
         /** SearchRequest */
         SearchRequest: {
             /** Course Id */
@@ -1263,6 +1324,41 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** TopicDoneIn */
+        TopicDoneIn: {
+            /** Completed */
+            completed: boolean;
+        };
+        /** TopicOut */
+        TopicOut: {
+            /** Est Minutes */
+            est_minutes: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            my: components["schemas"]["MyTopicOut"];
+            /** Name */
+            name: string;
+            /** Page From */
+            page_from: number;
+            /** Page To */
+            page_to: number;
+            /** Position */
+            position: number;
+            /** Prereqs */
+            prereqs: string[];
+            /** Summary */
+            summary: string;
         };
         /**
          * UsageOut
@@ -2000,6 +2096,37 @@ export interface operations {
             };
         };
     };
+    get_roadmap_api_v1_courses__course_id__roadmap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadmapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -2455,6 +2582,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_topic_api_v1_topics__topic_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topic_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicDoneIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

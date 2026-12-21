@@ -1281,6 +1281,41 @@
         "title": "MessageOut",
         "type": "object"
       },
+      "MyTopicOut": {
+        "properties": {
+          "answered": {
+            "title": "Answered",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastery"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          }
+        },
+        "required": [
+          "done",
+          "progress",
+          "mastery",
+          "answered"
+        ],
+        "title": "MyTopicOut",
+        "type": "object"
+      },
       "PageChunkOut": {
         "properties": {
           "chunk_id": {
@@ -1793,6 +1828,50 @@
         "title": "ReviewQuizCreate",
         "type": "object"
       },
+      "RoadmapOut": {
+        "properties": {
+          "building": {
+            "title": "Building",
+            "type": "boolean"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "mastery": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mastery"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicOut"
+            },
+            "title": "Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "course_id",
+          "topics",
+          "building",
+          "progress",
+          "mastery"
+        ],
+        "title": "RoadmapOut",
+        "type": "object"
+      },
       "SearchRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2113,6 +2192,88 @@
           "updated_at"
         ],
         "title": "ThreadOut",
+        "type": "object"
+      },
+      "TopicDoneIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "title": "Completed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "completed"
+        ],
+        "title": "TopicDoneIn",
+        "type": "object"
+      },
+      "TopicOut": {
+        "properties": {
+          "est_minutes": {
+            "title": "Est Minutes",
+            "type": "integer"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_id": {
+            "format": "uuid",
+            "title": "Material Id",
+            "type": "string"
+          },
+          "my": {
+            "$ref": "#/components/schemas/MyTopicOut"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "page_from": {
+            "title": "Page From",
+            "type": "integer"
+          },
+          "page_to": {
+            "title": "Page To",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prereqs": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Prereqs",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "summary",
+          "position",
+          "material_id",
+          "file_name",
+          "page_from",
+          "page_to",
+          "prereqs",
+          "est_minutes",
+          "my"
+        ],
+        "title": "TopicOut",
         "type": "object"
       },
       "UsageOut": {
@@ -3146,6 +3307,49 @@
         ]
       }
     },
+    "/api/v1/courses/{course_id}/roadmap": {
+      "get": {
+        "operationId": "get_roadmap_api_v1_courses__course_id__roadmap_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoadmapOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Roadmap",
+        "tags": [
+          "roadmap"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -3757,6 +3961,52 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/topics/{topic_id}/complete": {
+      "post": {
+        "operationId": "complete_topic_api_v1_topics__topic_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicDoneIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Topic",
+        "tags": [
+          "roadmap"
         ]
       }
     }
