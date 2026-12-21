@@ -1,5 +1,6 @@
 """MaterialService: uploading and reading course files (L3)."""
 
+import logging
 from pathlib import PurePath
 from uuid import UUID
 
@@ -17,6 +18,11 @@ from app.schemas.materials import (
     PageContentOut,
 )
 from app.services.access_service import AccessService
+
+logger = logging.getLogger(__name__)
+
+# While the pipeline works on a file, deleting or retrying it would race with it.
+BUSY_STATUSES = ("parsing", "embedding")
 
 
 class MaterialService:
@@ -70,6 +76,29 @@ class MaterialService:
         await self.access.get_access(user_id, course_id)
         rows = await self.materials.list_for_course(course_id, status)
         return [MaterialOut.model_validate(m) for m in rows]
+
+    async def retry(self, user_id: UUID, material_id: UUID) -> MaterialUploadedOut:
+        """Queue a failed file for processing again. The router schedules the run.
+        Needed because re-uploading the same file is refused as a duplicate."""
+        material = await self._load_accessible(user_id, material_id)
+        await self.access.require_admin(user_id, material.course_id)
+        if material.status != "failed":
+            raise Conflict("Only a file that failed can be retried")
+        await self.materials.set_status(material_id, "uploaded", 0)
+        return MaterialUploadedOut(material_id=material_id, status="uploaded")
+
+    async def delete(self, user_id: UUID, material_id: UUID) -> None:
+        """Remove a file from the course: hidden from lists and search, chunks
+        and the stored file deleted. Its hash is free again for a re-upload."""
+        material = await self._load_accessible(user_id, material_id)
+        await self.access.require_admin(user_id, material.course_id)
+        if material.status in BUSY_STATUSES:
+            raise Conflict("This file is still being processed. Try again in a minute.")
+        await self.materials.soft_delete(material_id)
+        try:
+            await self.storage.delete(material.storage_path)
+        except Exception:  # the row is gone; a leftover file only costs space
+            logger.exception("Could not delete stored file %s", material.storage_path)
 
     async def get_status(self, user_id: UUID, material_id: UUID) -> MaterialStatusOut:
         material = await self._load_accessible(user_id, material_id)

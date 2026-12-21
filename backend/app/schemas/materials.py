@@ -16,6 +16,7 @@ class MaterialOut(BaseModel):
     kind: str
     page_count: int | None
     status: str
+    error_message: str | None = None
     created_at: datetime
 
 

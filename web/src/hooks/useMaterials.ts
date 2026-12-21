@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMaterialPage, listMaterials, uploadMaterial } from "@/lib/api/materials";
+import {
+  deleteMaterial,
+  getMaterialPage,
+  listMaterials,
+  retryMaterial,
+  uploadMaterial,
+} from "@/lib/api/materials";
 import { isMaterialBusy } from "@/lib/format";
 import { keys } from "@/lib/queryKeys";
 
@@ -20,7 +26,26 @@ export function useUploadMaterial(courseId: string) {
   return useMutation({
     mutationFn: (file: File) => uploadMaterial(courseId, file),
     // Refetching starts the polling above, which follows ingestion to "ready".
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.course(courseId) }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: keys.course(courseId) }),
+  });
+}
+
+export function useRetryMaterial(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (materialId: string) => retryMaterial(materialId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: keys.course(courseId) }),
+  });
+}
+
+export function useDeleteMaterial(courseId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (materialId: string) => deleteMaterial(materialId),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: keys.course(courseId) }),
   });
 }
 

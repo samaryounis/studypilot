@@ -1,9 +1,9 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
-from app.db.models import Material
+from app.db.models import Chunk, Material
 from app.repositories.base import BaseRepository
 
 IN_PROGRESS = ("uploaded", "parsing", "embedding")
@@ -73,6 +73,14 @@ class MaterialRepository(BaseRepository):
         await self.session.execute(
             update(Material).where(Material.id == material_id).values(**values)
         )
+
+    async def soft_delete(self, material_id: UUID) -> None:
+        """Hide the material everywhere (get, lists, search) and free its chunks.
+        The row stays so quizzes that used it keep their history."""
+        await self.session.execute(
+            update(Material).where(Material.id == material_id).values(deleted_at=func.now())
+        )
+        await self.session.execute(delete(Chunk).where(Chunk.material_id == material_id))
 
     async def set_page_count(self, material_id: UUID, page_count: int) -> None:
         await self.session.execute(

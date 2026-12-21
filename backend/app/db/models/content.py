@@ -16,6 +16,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -35,7 +36,14 @@ def _in(values: tuple[str, ...]) -> str:
 class Material(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "materials"
     __table_args__ = (
-        UniqueConstraint("course_id", "sha256", name="uq_materials_course_sha256"),
+        # Unique among live files only, so a deleted file can be uploaded again.
+        Index(
+            "uq_materials_course_sha256_live",
+            "course_id",
+            "sha256",
+            unique=True,
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
         CheckConstraint(f"status IN ({_in(MATERIAL_STATUSES)})", name="status"),
         CheckConstraint(f"kind IN ({_in(MATERIAL_KINDS)})", name="kind"),
     )
