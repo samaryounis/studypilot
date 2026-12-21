@@ -30,9 +30,7 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
-    op.execute(
-        "UPDATE quizzes SET material_ids = ARRAY[material_id] WHERE material_id IS NOT NULL"
-    )
+    op.execute("UPDATE quizzes SET material_ids = ARRAY[material_id] WHERE material_id IS NOT NULL")
 
 
 def downgrade() -> None:
