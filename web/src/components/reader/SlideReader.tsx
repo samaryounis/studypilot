@@ -1,6 +1,5 @@
 "use client";
 
-import type { PDFDocumentProxy } from "pdfjs-dist";
 import {
   useCallback,
   useEffect,
@@ -10,12 +9,12 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
-import { useSlideNotes, useSlideView } from "@/hooks/useSlides";
-import { getSlideFile, saveSlideNotes } from "@/lib/api/slides";
+import { useSlideNotes } from "@/hooks/useSlides";
+import { saveSlideNotes } from "@/lib/api/slides";
 import type { SlideNote, SlideNotes } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
 import { COLORS, EMPTY_INK, type Ink, type Point, type Tool } from "./ink";
-import { openPdf, type PageSize } from "./pdf";
+import { type OpenPdf, useSlidePdf } from "./useSlidePdf";
 import { QuickTools, ReaderToolbar } from "./ReaderToolbar";
 import { SlideSheet } from "./SlideSheet";
 
@@ -36,40 +35,16 @@ type Quick = { page: number; at: Point; left: number; top: number };
 export function SlideReader({
   materialId,
   startPage,
+  topic = null,
 }: {
   materialId: string;
   startPage: number;
+  /** Opened from a roadmap topic: its slides. */
+  topic?: { from: number; to: number } | null;
 }) {
-  const view = useSlideView(materialId);
+  const { view, pdf, textOnly, preparing } = useSlidePdf(materialId);
   const notes = useSlideNotes(materialId);
-  const status = view.data?.status;
-
-  const [pdf, setPdf] = useState<{
-    doc: PDFDocumentProxy;
-    sizes: PageSize[];
-  } | null>(null);
-  const [pdfFailed, setPdfFailed] = useState(false);
-  useEffect(() => {
-    if (status !== "ready") return;
-    let close: (() => void) | null = null;
-    let cancelled = false;
-    getSlideFile(materialId)
-      .then(openPdf)
-      .then((opened) => {
-        close = opened.close;
-        if (cancelled) close();
-        else setPdf({ doc: opened.pdf, sizes: opened.sizes });
-      })
-      .catch(() => !cancelled && setPdfFailed(true));
-    return () => {
-      cancelled = true;
-      close?.();
-    };
-  }, [materialId, status]);
-
   const pageCount = pdf?.sizes.length ?? view.data?.page_count ?? 0;
-  const textOnly =
-    status === "unavailable" || status === "preparing" || pdfFailed;
 
   if (view.isPending || notes.isPending)
     return <Loading label="Opening the slides…" />;
@@ -85,7 +60,8 @@ export function SlideReader({
       startPage={Math.min(startPage, Math.max(1, pageCount))}
       pageCount={pageCount}
       pdf={pdf}
-      preparing={status === "preparing"}
+      preparing={preparing}
+      topic={topic}
       savedNotes={notes.data}
     />
   );
@@ -99,6 +75,7 @@ function Reader({
   pageCount,
   pdf,
   preparing,
+  topic,
   savedNotes,
 }: {
   materialId: string;
@@ -106,7 +83,8 @@ function Reader({
   fileName: string;
   startPage: number;
   pageCount: number;
-  pdf: { doc: PDFDocumentProxy; sizes: PageSize[] } | null;
+  pdf: OpenPdf | null;
+  topic: { from: number; to: number } | null;
   preparing: boolean;
   savedNotes: SlideNotes[];
 }) {
@@ -385,6 +363,20 @@ function Reader({
         onClear={clearSlide}
         saveState={saveState}
       />
+      {topic && (
+        <p className="shrink-0 border-b border-brand-100 bg-brand-50 px-4 py-1.5 text-center text-sm text-brand-800">
+          This topic is slides {topic.from}–{topic.to}
+          {current > topic.to && (
+            <button
+              type="button"
+              onClick={() => goTo(topic.from)}
+              className="ml-2 font-semibold underline"
+            >
+              Back to its start
+            </button>
+          )}
+        </p>
+      )}
       {preparing && (
         <p className="shrink-0 border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-900">
           Getting the real slides ready (only the first time, about half a

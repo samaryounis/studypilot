@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Citation } from "@/lib/api/types";
-import { SlideContent } from "./SlideContent";
+import { SlidePeek } from "@/components/reader/SlidePeek";
 
 /**
  * The cited slide in a window over the current page. The page underneath
@@ -55,7 +55,7 @@ export function SlideDialog({
         </button>
       </div>
       <div className="p-5">
-        <SlideContent
+        <SlidePeek
           materialId={citation.material_id}
           page={page}
           onPage={setPage}

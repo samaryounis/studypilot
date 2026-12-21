@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Citation, Topic } from "@/lib/api/types";
+import type { Topic } from "@/lib/api/types";
 import { useMarkTopicDone, useRoadmap } from "@/hooks/useRoadmap";
 import { cn } from "@/lib/cn";
 import { ErrorNote, Loading, Spinner } from "@/components/ui/Feedback";
-import { SlideDialog } from "@/components/viewer/SlideDialog";
 import { RoadmapEditor } from "./RoadmapEditor";
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
@@ -18,7 +17,6 @@ const pct = (value: number) => `${Math.round(value * 100)}%`;
  */
 export function RoadmapPanel({ courseId }: { courseId: string }) {
   const roadmap = useRoadmap(courseId);
-  const [open, setOpen] = useState<Citation | null>(null);
   const [editing, setEditing] = useState(false);
 
   if (roadmap.isPending) return <Loading />;
@@ -98,12 +96,10 @@ export function RoadmapPanel({ courseId }: { courseId: string }) {
                   .map((id) => names.get(id))
                   .filter(Boolean) as string[]
               }
-              onSlides={() => setOpen(asCitation(topic))}
             />
           ))}
         </ol>
       )}
-      {open && <SlideDialog citation={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
@@ -112,12 +108,10 @@ function TopicRow({
   courseId,
   topic,
   prereqs,
-  onSlides,
 }: {
   courseId: string;
   topic: Topic;
   prereqs: string[];
-  onSlides: () => void;
 }) {
   const mark = useMarkTopicDone(courseId);
   const { my } = topic;
@@ -186,13 +180,12 @@ function TopicRow({
           >
             Study now
           </Link>
-          <button
-            type="button"
-            onClick={onSlides}
+          <Link
+            href={`/materials/${topic.material_id}?page=${topic.page_from}&to=${topic.page_to}`}
             className="rounded-[12px] bg-white px-3.5 py-1.5 text-sm font-semibold text-ink ring-1 ring-stone-200 hover:bg-stone-100"
           >
             Slides
-          </button>
+          </Link>
           <button
             type="button"
             disabled={mark.isPending}
@@ -243,16 +236,4 @@ function slides(topic: Topic): string {
   return topic.page_from === topic.page_to
     ? `slide ${topic.page_from}`
     : `slides ${topic.page_from}–${topic.page_to}`;
-}
-
-function asCitation(topic: Topic): Citation {
-  return {
-    marker: "",
-    material_id: topic.material_id,
-    file_name: topic.file_name,
-    page_start: topic.page_from,
-    page_end: topic.page_to,
-    snippet: "",
-    viewer_url: `/materials/${topic.material_id}?page=${topic.page_from}`,
-  };
 }

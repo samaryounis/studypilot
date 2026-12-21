@@ -96,7 +96,7 @@ export function SlideSheet(props: Props) {
   );
 }
 
-function PdfPicture({
+export function PdfPicture({
   pdf,
   page,
   width,

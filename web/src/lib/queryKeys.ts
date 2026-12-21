@@ -9,6 +9,7 @@ export const keys = {
   materialPage: (materialId: string, page: number) =>
     ["materials", materialId, "pages", page] as const,
   slideView: (materialId: string) => ["materials", materialId, "view"] as const,
+  slideFile: (materialId: string) => ["materials", materialId, "file"] as const,
   slideNotes: (materialId: string) => ["materials", materialId, "notes"] as const,
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
