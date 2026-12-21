@@ -15,6 +15,7 @@ class MeOut(BaseModel):
     language: str
     daily_goal_minutes: int
     notification_prefs: dict
+    is_admin: bool = False  # site admin: the web app shows the Admin page
 
 
 class MeUpdate(BaseModel):

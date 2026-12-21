@@ -11,6 +11,7 @@ class CurrentUser:
 
     id: UUID
     email: str
+    is_admin: bool = False  # a site admin (ADMIN_EMAILS), not a course admin
 
 
 @dataclass(frozen=True)

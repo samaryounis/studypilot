@@ -11,6 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.ai.embeddings import build_embedder
 from app.ai.llm import build_llm
 from app.api.router import api_router
+from app.core.auth_admin import (
+    AuthAdmin,
+    InMemoryAuthAdmin,
+    SupabaseAuthAdmin,
+    UnavailableAuthAdmin,
+)
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
@@ -33,6 +39,14 @@ async def build_storage(settings: Settings):
     return LocalStorage(settings.storage_dir)
 
 
+def build_auth_admin(settings: Settings) -> AuthAdmin:
+    if settings.auth_mode == "dev":
+        return InMemoryAuthAdmin()
+    if settings.supabase_secret_key is None:
+        return UnavailableAuthAdmin()  # the Admin page explains; sign-in still works
+    return SupabaseAuthAdmin(settings.supabase_url, settings.supabase_secret_key.get_secret_value())
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
 
@@ -43,6 +57,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.embedder = build_embedder(settings)
         app.state.llm = build_llm(settings)
         app.state.storage = await build_storage(settings)
+        app.state.auth_admin = build_auth_admin(settings)
         app.state.jwt_verifier = (
             JWTVerifier(settings.supabase_url, settings.supabase_jwt_audience)
             if settings.auth_mode == "supabase"
@@ -63,6 +78,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         if resume is not None and not resume.done():
             resume.cancel()
+        if isinstance(app.state.auth_admin, SupabaseAuthAdmin):
+            await app.state.auth_admin.aclose()
         if isinstance(app.state.storage, SupabaseStorage):
             await app.state.storage.aclose()
         await engine.dispose()

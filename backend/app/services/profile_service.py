@@ -29,5 +29,9 @@ class ProfileService:
 
 def _to_me_out(profile: Profile, user: CurrentUser) -> MeOut:
     # email lives in the auth provider, not in profiles, so it comes from the user.
-    fields = {name: getattr(profile, name) for name in MeOut.model_fields if name != "email"}
-    return MeOut(email=user.email, **fields)
+    fields = {
+        name: getattr(profile, name)
+        for name in MeOut.model_fields
+        if name not in ("email", "is_admin")
+    }
+    return MeOut(email=user.email, is_admin=user.is_admin, **fields)

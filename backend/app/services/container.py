@@ -12,10 +12,12 @@ from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.rag.answerer import GroundedAnswerer
 from app.ai.rag.retriever import HybridRetriever
+from app.core.auth_admin import AuthAdmin, InMemoryAuthAdmin
 from app.core.clock import Clock
 from app.core.config import Settings
 from app.ingestion.storage import StorageClient
 from app.repositories.account_repo import AccountRepository
+from app.repositories.allowed_user_repo import AllowedUserRepository
 from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chat_repo import ChatRepository
 from app.repositories.chunk_repo import ChunkRepository
@@ -24,6 +26,7 @@ from app.repositories.material_repo import MaterialRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.services.access_service import AccessService
+from app.services.admin_service import AdminService
 from app.services.chat_service import ChatService
 from app.services.course_service import CourseService
 from app.services.grading_service import GradingService
@@ -42,6 +45,7 @@ class ServiceContainer:
         embedder: Embedder,
         storage: StorageClient,
         llm: LLMClient,
+        auth_admin: AuthAdmin | None = None,
     ):
         self.session = session
         self.settings = settings
@@ -49,11 +53,16 @@ class ServiceContainer:
         self.embedder = embedder
         self.storage = storage
         self.llm = llm
+        self.auth_admin = auth_admin or InMemoryAuthAdmin()
 
     # Repositories
     @cached_property
     def accounts(self) -> AccountRepository:
         return AccountRepository(self.session)
+
+    @cached_property
+    def allowed_users(self) -> AllowedUserRepository:
+        return AllowedUserRepository(self.session)
 
     @cached_property
     def course_repo(self) -> CourseRepository:
@@ -153,3 +162,7 @@ class ServiceContainer:
     @cached_property
     def chat(self) -> ChatService:
         return ChatService(self.chat_repo, self.answerer, self.access)
+
+    @cached_property
+    def admin(self) -> AdminService:
+        return AdminService(self.allowed_users, self.auth_admin, self.settings.admin_email_set)

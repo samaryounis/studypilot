@@ -8,6 +8,7 @@ from httpx import ASGITransport, AsyncClient
 from app.core.config import get_settings
 from app.core.security import JWTVerifier
 from app.main import create_app
+from app.repositories.allowed_user_repo import AllowedUserRepository
 from tests.fakes.tokens import SUPABASE_URL, StaticJWKClient, make_token
 
 
@@ -17,13 +18,16 @@ async def auth_client(settings, _migrated):
         update={
             "auth_mode": "supabase",
             "supabase_url": SUPABASE_URL,
-            "allowed_emails": "me@uni.edu, Friend@Uni.edu",
+            "admin_emails": "Me@Uni.edu",
         }
     )
     app = create_app(secured)
     app.dependency_overrides[get_settings] = lambda: secured
     async with app.router.lifespan_context(app):
         app.state.jwt_verifier = JWTVerifier(SUPABASE_URL, jwk_client=StaticJWKClient())
+        async with app.state.session_factory() as session:  # access given on the Admin page
+            await AllowedUserRepository(session).add("Friend@Uni.edu", added_by=None)
+            await session.commit()
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
             yield c
 

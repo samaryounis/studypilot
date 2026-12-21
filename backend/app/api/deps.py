@@ -38,7 +38,15 @@ def get_services(
     clock: Annotated[Clock, Depends(get_clock)],
 ) -> ServiceContainer:
     state = request.app.state
-    return ServiceContainer(session, settings, clock, state.embedder, state.storage, state.llm)
+    return ServiceContainer(
+        session,
+        settings,
+        clock,
+        state.embedder,
+        state.storage,
+        state.llm,
+        auth_admin=state.auth_admin,
+    )
 
 
 async def get_current_user(
@@ -47,16 +55,18 @@ async def get_current_user(
     services: Annotated[ServiceContainer, Depends(get_services)],
 ) -> CurrentUser:
     """Who is calling. With AUTH_MODE=supabase: the verified token's user, if
-    their email is allowed. With AUTH_MODE=dev: always DEV_USER.
+    they are a site admin (ADMIN_EMAILS) or an admin gave them access (Admin
+    page). With AUTH_MODE=dev: always DEV_USER, who is a site admin.
 
     Allowed users may create courses (the MVP is for a few trusted people)."""
     if settings.auth_mode == "dev":
-        user = CurrentUser(id=settings.dev_user_id, email=settings.dev_user_email)
+        user = CurrentUser(id=settings.dev_user_id, email=settings.dev_user_email, is_admin=True)
     else:
         claims = await asyncio.to_thread(request.app.state.jwt_verifier.verify, _bearer(request))
-        if claims.email.lower() not in settings.allowed_email_set:
+        is_admin = claims.email.lower() in settings.admin_email_set
+        if not is_admin and not await services.allowed_users.is_allowed(claims.email):
             raise Forbidden("This account isn't allowed to use StudyPilot.")
-        user = CurrentUser(id=UUID(claims.sub), email=claims.email)
+        user = CurrentUser(id=UUID(claims.sub), email=claims.email, is_admin=is_admin)
     await services.profile.ensure_profile(user, can_create_course=True)
     return user
 

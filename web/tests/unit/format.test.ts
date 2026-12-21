@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { fileSize, isMaterialBusy, materialStatusLabel, pageLabel, percent } from "@/lib/format";
+import {
+  accessMessage,
+  fileSize,
+  isMaterialBusy,
+  materialStatusLabel,
+  pageLabel,
+  percent,
+  shortDate,
+} from "@/lib/format";
 
 describe("percent", () => {
   it("rounds a 0..1 score", () => {
@@ -44,5 +52,18 @@ describe("fileSize", () => {
     expect(fileSize(500)).toBe("500 B");
     expect(fileSize(2048)).toBe("2 KB");
     expect(fileSize(2.5 * 1024 * 1024)).toBe("2.5 MB");
+  });
+});
+
+describe("admin helpers", () => {
+  it("formats dates and missing dates", () => {
+    expect(shortDate(null)).toBe("Never");
+    expect(shortDate("2026-12-21T10:00:00Z")).toBe("Dec 21, 2026");
+  });
+
+  it("writes the message an admin sends", () => {
+    const text = accessMessage("https://site.app", "a@b.co", "Sp-x");
+    expect(text).toContain("Site: https://site.app");
+    expect(text).toContain("Temporary password: Sp-x");
   });
 });

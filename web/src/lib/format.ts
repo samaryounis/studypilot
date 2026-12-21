@@ -45,3 +45,24 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+/** "Dec 21, 2026", or "Never" when there is no date. */
+export function shortDate(iso: string | null | undefined): string {
+  if (!iso) return "Never";
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+/** The message an admin sends a friend with their temporary password. */
+export function accessMessage(siteUrl: string, email: string, password: string): string {
+  return [
+    "You now have access to StudyPilot.",
+    `Site: ${siteUrl}`,
+    `Email: ${email}`,
+    `Temporary password: ${password}`,
+    "After you sign in, change it from your account menu (Change password).",
+  ].join("\n");
+}

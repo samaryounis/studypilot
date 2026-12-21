@@ -19,7 +19,7 @@ from those slides (with slide/page citations), and take graded quizzes.
 
 Locally the app runs without sign-in (`AUTH_MODE=dev`: every request is
 `DEV_USER_ID`). Deployed, it uses Supabase email sign-in, limited to
-`ALLOWED_EMAILS`, and stores files in Supabase Storage. See **[DEPLOY.md](DEPLOY.md)**.
+the admins (`ADMIN_EMAILS`) and the people they add on the Admin page, and stores files in Supabase Storage. See **[DEPLOY.md](DEPLOY.md)**.
 
 ### AI: Gemini, or offline fakes
 

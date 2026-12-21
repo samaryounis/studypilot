@@ -17,7 +17,7 @@ def test_is_production():
         app_env="production",
         auth_mode="supabase",
         supabase_url="https://x.supabase.co",
-        allowed_emails="me@uni.edu",
+        admin_emails="me@uni.edu",
     )
     assert deployed.is_production()
     assert not Settings(_env_file=None, database_url="x").is_production()
@@ -62,16 +62,16 @@ def test_production_requires_real_sign_in():
         Settings(_env_file=None, database_url="x", app_env="production", auth_mode="dev")
 
 
-def test_supabase_mode_needs_url_and_allowed_emails():
+def test_supabase_mode_needs_url_and_admin_emails():
     with pytest.raises(ValidationError, match="SUPABASE_URL"):
-        Settings(_env_file=None, database_url="x", auth_mode="supabase", allowed_emails="a@b.c")
-    with pytest.raises(ValidationError, match="ALLOWED_EMAILS"):
+        Settings(_env_file=None, database_url="x", auth_mode="supabase", admin_emails="a@b.c")
+    with pytest.raises(ValidationError, match="ADMIN_EMAILS"):
         Settings(_env_file=None, database_url="x", auth_mode="supabase", supabase_url="https://x")
 
 
-def test_allowed_emails_are_trimmed_and_lowercased():
-    settings = Settings(_env_file=None, database_url="x", allowed_emails=" Me@Uni.edu ,, b@c.d")
-    assert settings.allowed_email_set == {"me@uni.edu", "b@c.d"}
+def test_admin_emails_are_trimmed_and_lowercased():
+    settings = Settings(_env_file=None, database_url="x", admin_emails=" Me@Uni.edu ,, b@c.d")
+    assert settings.admin_email_set == {"me@uni.edu", "b@c.d"}
 
 
 def test_sslmode_is_translated_for_asyncpg():

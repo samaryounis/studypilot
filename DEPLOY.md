@@ -33,7 +33,7 @@ read or change them; only the API (the tables' owner) can.
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
 | `SUPABASE_SECRET_KEY` | the secret key |
 | `GOOGLE_API_KEY` | your Gemini key |
-| `ALLOWED_EMAILS` | your email (comma-separated for more people) |
+| `ADMIN_EMAILS` | your email: you get the Admin page, where you give friends access |
 | `ALLOWED_ORIGINS` | `["https://<your-site>.vercel.app"]` (for now `["https://example.com"]`; the real URL after step 3) |
 
 3. Deploy. When it's live, `https://<service>.onrender.com/api/v1/health`
@@ -83,9 +83,11 @@ Supabase project over HTTP and waits for the database before migrations.
    emailed link **in the same browser** → choose a password. After that, sign
    in with email + password (no emails, so Supabase's email limit doesn't matter).
 
-To add a friend: add their email to `ALLOWED_EMAILS`, then create their user in
-Supabase → **Authentication → Users → Add user → Send invitation** (sign-ups
-stay closed). They then use "First time here?" like above.
+To add a friend: open **Admin** in your account menu (top right), enter their
+email and press **Give access**. The site creates their account (no email is
+sent) and shows a temporary password once: send it to them yourself, and ask
+them to change it with **Change password**. The same page resets a forgotten
+password or takes access away (their data is kept). Sign-ups stay closed.
 
 ## 5. Keep it awake (optional)
 

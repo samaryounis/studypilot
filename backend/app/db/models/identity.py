@@ -75,3 +75,19 @@ class CourseMember(Base):
     joined_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+
+
+class AllowedUser(Base):
+    """An email that may use the app, added by a site admin on the Admin page.
+    (Admins themselves come from ADMIN_EMAILS.) Removing the row removes access
+    but keeps the person's data, so adding them back restores everything."""
+
+    __tablename__ = "allowed_users"
+
+    email: Mapped[str] = mapped_column(String(254), primary_key=True)  # lowercase
+    added_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )

@@ -58,9 +58,10 @@ class Settings(BaseSettings):
     auth_mode: Literal["dev", "supabase"] = "dev"
     supabase_url: str = ""
     supabase_jwt_audience: str = "authenticated"
-    # Who may use the app, comma-separated (e.g. "me@uni.edu,friend@uni.edu").
-    # Anyone else who signs in is refused.
-    allowed_emails: str = ""
+    # Site admins, comma-separated (e.g. "me@uni.edu"). They always have access
+    # and see the Admin page, where they give other people access (stored in
+    # the allowed_users table). Anyone else who signs in is refused.
+    admin_emails: str = ""
 
     # Dev mode's user. Only api/deps.get_current_user reads these.
     dev_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")
@@ -98,13 +99,13 @@ class Settings(BaseSettings):
         if self.auth_mode == "supabase":
             if not self.supabase_url:
                 raise ValueError("SUPABASE_URL is required when AUTH_MODE is 'supabase'.")
-            if not self.allowed_email_set:
-                raise ValueError("ALLOWED_EMAILS is required when AUTH_MODE is 'supabase'.")
+            if not self.admin_email_set:
+                raise ValueError("ADMIN_EMAILS is required when AUTH_MODE is 'supabase'.")
         return self
 
     @property
-    def allowed_email_set(self) -> set[str]:
-        return {e.strip().lower() for e in self.allowed_emails.split(",") if e.strip()}
+    def admin_email_set(self) -> set[str]:
+        return {e.strip().lower() for e in self.admin_emails.split(",") if e.strip()}
 
     def is_production(self) -> bool:
         return self.app_env == "production"

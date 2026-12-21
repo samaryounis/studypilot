@@ -1,6 +1,8 @@
 // One place for React Query cache keys, so a mutation can invalidate exactly
 // what it changed.
 export const keys = {
+  me: () => ["me"] as const,
+  adminUsers: () => ["admin", "users"] as const,
   courses: () => ["courses"] as const,
   course: (courseId: string) => ["courses", courseId] as const,
   materials: (courseId: string) => ["courses", courseId, "materials"] as const,
