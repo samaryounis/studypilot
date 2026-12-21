@@ -21,6 +21,13 @@ class ConversationLLM(BaseModel):
     reply: str = ""
 
 
+class StandaloneQuestionLLM(BaseModel):
+    """P8: a follow-up ("explain it again", "and 3NF?") rewritten so it can be
+    searched on its own."""
+
+    question: str
+
+
 class QuestionLLM(BaseModel):
     type: Literal["mcq", "short", "true_false"]
     difficulty: Literal["easy", "medium", "hard"] = "medium"

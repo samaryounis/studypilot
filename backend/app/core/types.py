@@ -66,6 +66,14 @@ class Citation:
 
 
 @dataclass(frozen=True)
+class ChatTurn:
+    """One earlier message of a conversation, as the answerer sees it."""
+
+    role: str  # user | assistant
+    text: str
+
+
+@dataclass(frozen=True)
 class GroundedResult:
     status: str  # answered | partial | not_found | chat
     answer: str

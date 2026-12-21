@@ -1,6 +1,8 @@
-// Chat history per course, kept in memory. Why zustand and not React Query:
-// these messages never come from the server (the MVP has no chat threads), and
-// they must survive switching tabs or opening a cited slide and coming back.
+// Chat UI state that is not on the server. Conversations themselves are saved
+// by the backend (React Query loads them); this store only keeps:
+// - which conversation is open in each course (it survives switching tabs or
+//   opening a cited slide and coming back), and
+// - the message being sent right now, shown until the server has saved it.
 import { create } from "zustand";
 import type { AskResponse } from "@/lib/api/types";
 
@@ -10,25 +12,24 @@ export type ChatMessage =
   | { id: string; role: "assistant"; status: "done"; response: AskResponse }
   | { id: string; role: "assistant"; status: "error"; error: string };
 
+/** undefined: the most recent conversation; null: a new one, not saved yet. */
+export type ActiveThread = string | null | undefined;
+
+/** A message on its way: the student's text and a pending (or error) reply. */
+export type Outgoing = { threadId: string | null; messages: ChatMessage[] };
+
 type ChatState = {
-  byCourse: Record<string, ChatMessage[]>;
-  append: (courseId: string, message: ChatMessage) => void;
-  replace: (courseId: string, id: string, message: ChatMessage) => void;
-  clear: (courseId: string) => void;
+  active: Record<string, ActiveThread>;
+  outgoing: Record<string, Outgoing | undefined>;
+  setActive: (courseId: string, threadId: ActiveThread) => void;
+  setOutgoing: (courseId: string, outgoing: Outgoing | undefined) => void;
 };
 
 export const useChatStore = create<ChatState>((set) => ({
-  byCourse: {},
-  append: (courseId, message) =>
-    set((s) => ({
-      byCourse: { ...s.byCourse, [courseId]: [...(s.byCourse[courseId] ?? []), message] },
-    })),
-  replace: (courseId, id, message) =>
-    set((s) => ({
-      byCourse: {
-        ...s.byCourse,
-        [courseId]: (s.byCourse[courseId] ?? []).map((m) => (m.id === id ? message : m)),
-      },
-    })),
-  clear: (courseId) => set((s) => ({ byCourse: { ...s.byCourse, [courseId]: [] } })),
+  active: {},
+  outgoing: {},
+  setActive: (courseId, threadId) =>
+    set((s) => ({ active: { ...s.active, [courseId]: threadId } })),
+  setOutgoing: (courseId, outgoing) =>
+    set((s) => ({ outgoing: { ...s.outgoing, [courseId]: outgoing } })),
 }));

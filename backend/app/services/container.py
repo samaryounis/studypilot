@@ -17,12 +17,14 @@ from app.core.config import Settings
 from app.ingestion.storage import StorageClient
 from app.repositories.account_repo import AccountRepository
 from app.repositories.attempt_repo import AttemptRepository
+from app.repositories.chat_repo import ChatRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.services.access_service import AccessService
+from app.services.chat_service import ChatService
 from app.services.course_service import CourseService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
@@ -72,6 +74,10 @@ class ServiceContainer:
     @cached_property
     def quiz_repo(self) -> QuizRepository:
         return QuizRepository(self.session)
+
+    @cached_property
+    def chat_repo(self) -> ChatRepository:
+        return ChatRepository(self.session)
 
     @cached_property
     def attempt_repo(self) -> AttemptRepository:
@@ -142,3 +148,8 @@ class ServiceContainer:
             generator=QuestionGenerator(self.llm, self.prompts),
             clock=self.clock,
         )
+
+    # L5
+    @cached_property
+    def chat(self) -> ChatService:
+        return ChatService(self.chat_repo, self.answerer, self.access)

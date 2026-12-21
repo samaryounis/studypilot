@@ -33,7 +33,9 @@ class StubRetriever:
     def __init__(self, result: RetrievalResult):
         self.result = result
         self.calls = 0
+        self.queries: list[str] = []
 
     async def retrieve(self, query, course_ids, material_id=None, top_k=8) -> RetrievalResult:
         self.calls += 1
+        self.queries.append(query)
         return self.result

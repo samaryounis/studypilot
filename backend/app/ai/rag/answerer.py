@@ -6,24 +6,31 @@ gets a fixed not-found message, never a guess. The one exception is small talk
 ("hi", "thanks", "what can you do?"): when a message finds nothing in the
 slides, P7 decides whether it is small talk and, if so, writes a short friendly
 reply (status "chat", no citations). It never answers a real question.
+
+Conversation: with earlier messages, P8 first rewrites a follow-up ("explain
+it again", "and 3NF?") into a standalone question, which is what gets
+searched. P2 and P7 also see the recent messages, as context, never as a
+source of facts.
 """
 
 import re
 from collections.abc import Sequence
 from uuid import UUID
 
-from app.ai.guards import neutralize_delimiters, verify_markers, wrap_untrusted
+from app.ai.guards import clamp_text, neutralize_delimiters, verify_markers, wrap_untrusted
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.rag.citations import CitationBuilder
 from app.ai.rag.context_builder import ContextBuilder
 from app.ai.rag.retriever import HybridRetriever, passes_gate
-from app.ai.schemas import ConversationLLM, GroundedAnswerLLM
+from app.ai.schemas import ConversationLLM, GroundedAnswerLLM, StandaloneQuestionLLM
 from app.core.errors import AppError
-from app.core.types import GroundedResult, SourceBundle
+from app.core.types import ChatTurn, GroundedResult, SourceBundle
 
 PROMPT = "p2_grounded_answer"
 CONVERSATION_PROMPT = "p7_conversation"
+STANDALONE_PROMPT = "p8_standalone_question"
+HISTORY_TURN_CHARS = 1500  # long answers are cut; the start says what they were about
 
 NOT_FOUND_MESSAGE = (
     "I couldn't find this in your uploaded materials. Try rephrasing, check the "
@@ -34,6 +41,7 @@ NOT_FOUND_MESSAGE_AR = (
     "أو اتأكدي إن الملف اترفع، أو اسألي الدكتور. مش هخمّن إجابة."
 )
 _ARABIC = re.compile(r"[\u0600-\u06FF]")
+_MARKER = re.compile(r"\[S\d+\]")
 
 
 def answer_language(text: str) -> str:
@@ -44,6 +52,29 @@ def answer_language(text: str) -> str:
     if re.search(r"[A-Za-z]", text):
         return "English"
     return "the language of the student's message"
+
+
+def render_history(history: Sequence[ChatTurn]) -> str:
+    """The earlier messages as one untrusted block ("" when there are none).
+    Old [S#] markers are removed: they pointed at an earlier set of sources."""
+    if not history:
+        return ""
+    lines = [
+        f"{'Student' if turn.role == 'user' else 'Tutor'}: "
+        f"{clamp_text(_MARKER.sub('', turn.text).strip(), HISTORY_TURN_CHARS)}"
+        for turn in history
+    ]
+    return "EARLIER CONVERSATION (context only, not a source):\n" + wrap_untrusted(
+        "HISTORY", "\n\n".join(lines)
+    )
+
+
+def _language(question: str, history: Sequence[ChatTurn]) -> str:
+    """Language of the message; for "?" or "👍", that of the student's last one."""
+    for text in [question, *(t.text for t in reversed(history) if t.role == "user")]:
+        if _ARABIC.search(text) or re.search(r"[A-Za-z]", text):
+            return answer_language(text)
+    return answer_language(question)
 
 
 class GroundedAnswerer:
@@ -66,19 +97,27 @@ class GroundedAnswerer:
         self.citations = citations or CitationBuilder()
 
     async def answer(
-        self, question: str, course_ids: Sequence[UUID], material_id: UUID | None = None
+        self,
+        question: str,
+        course_ids: Sequence[UUID],
+        material_id: UUID | None = None,
+        history: Sequence[ChatTurn] = (),
     ) -> GroundedResult:
-        retrieval = await self.retriever.retrieve(question, course_ids, material_id=material_id)
+        history_block = render_history(history)
+        language = _language(question, history)
+        query = await self._standalone_question(question, history_block) if history else question
+        retrieval = await self.retriever.retrieve(query, course_ids, material_id=material_id)
         if not passes_gate(retrieval, self.min_similarity):
             # Nothing relevant: small talk gets a reply, anything else not-found.
-            return await self._small_talk_or_not_found(question)
+            return await self._small_talk_or_not_found(question, history_block, language)
 
         bundle = self.context.build(retrieval.chunks, self.max_context_tokens)
         messages, version = self.prompts.render(
             PROMPT,
+            history=history_block,
             question=neutralize_delimiters(question),
             sources=bundle.rendered_text,
-            language=answer_language(question),
+            language=language,
         )
         # One automatic retry if the model claims an answer without a valid citation.
         for _ in range(2):
@@ -88,11 +127,29 @@ class GroundedAnswerer:
             result = self._finalize(llm_result, bundle, version)
             if result is not None:
                 if result.status == "not_found":
-                    return await self._small_talk_or_not_found(question, version)
+                    return await self._small_talk_or_not_found(
+                        question, history_block, language, version
+                    )
                 return result
         # Two answers with no real citation: often small talk ("hi") that hit a
         # keyword in the slides. Let P7 decide; it never answers a real question.
-        return await self._small_talk_or_not_found(question, version)
+        return await self._small_talk_or_not_found(question, history_block, language, version)
+
+    async def _standalone_question(self, question: str, history_block: str) -> str:
+        """The follow-up rewritten to stand alone, for retrieval only. If the AI
+        is busy or returns nothing, the message itself is searched."""
+        messages, version = self.prompts.render(
+            STANDALONE_PROMPT,
+            history=history_block,
+            message=wrap_untrusted("MESSAGE", question),
+        )
+        try:
+            result = await self.llm.generate_structured(
+                "chat", StandaloneQuestionLLM, messages, prompt_version=version
+            )
+        except AppError:
+            return question
+        return result.question.strip() or question
 
     def _finalize(
         self, llm_result: GroundedAnswerLLM, bundle: SourceBundle, version: str
@@ -114,12 +171,13 @@ class GroundedAnswerer:
         )
 
     async def _small_talk_or_not_found(
-        self, question: str, version: str | None = None
+        self, question: str, history_block: str, language: str, version: str | None = None
     ) -> GroundedResult:
         messages, p7_version = self.prompts.render(
             CONVERSATION_PROMPT,
+            history=history_block,
             message=wrap_untrusted("MESSAGE", question),
-            language=answer_language(question),
+            language=language,
         )
         try:
             verdict = await self.llm.generate_structured(

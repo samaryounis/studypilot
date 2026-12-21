@@ -9,7 +9,13 @@ import re
 from pydantic import BaseModel
 
 from app.ai.llm import LLMClient, Messages, Role
-from app.ai.schemas import ConversationLLM, GradeLLM, GroundedAnswerLLM, QuestionBatchLLM
+from app.ai.schemas import (
+    ConversationLLM,
+    GradeLLM,
+    GroundedAnswerLLM,
+    QuestionBatchLLM,
+    StandaloneQuestionLLM,
+)
 
 _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
 _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
@@ -54,6 +60,8 @@ class ExtractiveFakeLLM(LLMClient):
             return self._grounded_answer(user)
         if schema is ConversationLLM:
             return self._conversation(user)
+        if schema is StandaloneQuestionLLM:  # no rewriting offline: search the message
+            return {"question": _between(user, "<<<MESSAGE", "MESSAGE>>>").strip()}
         if schema is QuestionBatchLLM:
             return self._questions(system, user)
         if schema is GradeLLM:

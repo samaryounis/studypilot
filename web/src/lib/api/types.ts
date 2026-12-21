@@ -20,3 +20,6 @@ export type AnswerSubmit = S["AnswerSubmit"];
 export type AnswerFeedback = S["AnswerFeedbackOut"];
 export type QuizFinish = S["QuizFinishOut"];
 export type Verdict = S["ItemResultOut"]["verdict"];
+export type ChatThread = S["ThreadOut"];
+export type ChatMessageOut = S["MessageOut"];
+export type SendMessageOut = S["SendMessageOut"];

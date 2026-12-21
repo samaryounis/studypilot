@@ -2,10 +2,16 @@ import pytest
 
 from app.ai.fake_llm import ExtractiveFakeLLM
 from app.ai.prompt_registry import PromptRegistry
-from app.ai.rag.answerer import NOT_FOUND_MESSAGE, NOT_FOUND_MESSAGE_AR, GroundedAnswerer
+from app.ai.rag.answerer import (
+    NOT_FOUND_MESSAGE,
+    NOT_FOUND_MESSAGE_AR,
+    GroundedAnswerer,
+    _language,
+)
 from app.ai.rag.retriever import passes_gate
+from app.ai.schemas import StandaloneQuestionLLM
 from app.core.errors import AIUnavailable
-from app.core.types import RetrievalResult
+from app.core.types import ChatTurn, RetrievalResult
 from tests.fakes.chunks import StubRetriever, hit
 from tests.fakes.llm import ScriptedLLM
 
@@ -34,7 +40,7 @@ async def test_answer_with_verified_citation():
     assert result.answer == "No transitive dependency [S1]."
     [c] = result.citations
     assert (c.file_name, c.page_start) == ("L3.pdf", 12)
-    assert result.prompt_version == "p2_grounded_answer@v3"
+    assert result.prompt_version == "p2_grounded_answer@v5"
     # The model saw the numbered sources inside the data block.
     user_prompt = llm.calls[0][1]["content"]
     assert "[S1] file: L3.pdf, slide/page: 12" in user_prompt
@@ -131,7 +137,7 @@ async def test_small_talk_gets_a_friendly_reply_without_citations():
         "Hi! Ask me about your slides.",
         [],
     )
-    assert result.prompt_version == "p7_conversation@v1"
+    assert result.prompt_version == "p7_conversation@v2"
 
 
 async def test_a_real_question_never_gets_the_small_talk_reply():
@@ -170,3 +176,62 @@ async def test_uncited_answers_go_to_the_small_talk_check():
     result = await _answerer(llm).answer("hi", [])
     assert (result.status, result.answer) == ("chat", "Hi there!")
     assert "Write the answer in English." in llm.calls[0][1]["content"]
+
+
+# Conversation history
+
+HISTORY = [
+    ChatTurn("user", "What is 3NF?"),
+    ChatTurn("assistant", "3NF means no transitive dependency [S1]."),
+]
+
+
+async def test_follow_up_is_rewritten_before_searching():
+    llm = ScriptedLLM(
+        {"question": "Explain 3NF more simply"},
+        {"status": "answered", "answer": "No transitive dependency [S1].", "used_sources": ["S1"]},
+    )
+    answerer = _answerer(llm)
+    result = await answerer.answer("explain it more simply", [], history=HISTORY)
+    assert result.status == "answered"
+    assert answerer.retriever.queries == ["Explain 3NF more simply"]
+    # P2 saw the earlier conversation, without the old markers, and the real message.
+    p2_user = llm.calls[1][1]["content"]
+    assert "EARLIER CONVERSATION" in p2_user
+    assert "Tutor: 3NF means no transitive dependency ." in p2_user
+    assert "[S1] file: L3.pdf" in p2_user  # only the new sources carry markers
+    assert "QUESTION: explain it more simply" in p2_user
+
+
+async def test_no_history_means_no_rewrite_call():
+    llm = ScriptedLLM(
+        {"status": "answered", "answer": "No transitive dependency [S1].", "used_sources": ["S1"]}
+    )
+    answerer = _answerer(llm)
+    await answerer.answer("What is 3NF?", [])
+    assert len(llm.calls) == 1
+    assert answerer.retriever.queries == ["What is 3NF?"]
+    assert "EARLIER CONVERSATION" not in llm.calls[0][1]["content"]
+
+
+async def test_busy_ai_during_rewrite_searches_the_message_itself():
+    class BusyThenScripted(ScriptedLLM):
+        async def _complete_json(self, role, schema, messages):
+            if schema is StandaloneQuestionLLM:
+                raise AIUnavailable("busy")
+            return await super()._complete_json(role, schema, messages)
+
+    llm = BusyThenScripted(
+        {"status": "answered", "answer": "No transitive dependency [S1].", "used_sources": ["S1"]}
+    )
+    answerer = _answerer(llm)
+    result = await answerer.answer("and an example?", [], history=HISTORY)
+    assert result.status == "answered"
+    assert answerer.retriever.queries == ["and an example?"]
+
+
+def test_language_of_a_symbol_only_message_follows_the_student():
+    history = [ChatTurn("user", "اشرحلي الـ 3NF"), ChatTurn("assistant", "...")]
+    assert _language("؟", history) == "Arabic"
+    assert _language("??", [ChatTurn("user", "What is 3NF?")]) == "English"
+    assert _language("What?", history) == "English"
