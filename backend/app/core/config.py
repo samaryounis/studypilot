@@ -63,7 +63,7 @@ class Settings(BaseSettings):
     # the allowed_users table). Anyone else who signs in is refused.
     admin_emails: str = ""
     # Per person per day (their local day); site admins have no limit.
-    daily_chat_limit: int = 30  # questions to the tutor
+    daily_chat_limit: int = 100  # questions to the tutor
     daily_quiz_limit: int = 20  # quizzes started
 
     # Dev mode's user. Only api/deps.get_current_user reads these.
