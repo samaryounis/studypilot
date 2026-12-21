@@ -11,6 +11,11 @@ export const keys = {
   slideView: (materialId: string) => ["materials", materialId, "view"] as const,
   slideFile: (materialId: string) => ["materials", materialId, "file"] as const,
   slideNotes: (materialId: string) => ["materials", materialId, "notes"] as const,
+  // Cards and the review schedule are the student's own.
+  flashcards: (materialId?: string) =>
+    materialId ? (["flashcards", materialId] as const) : (["flashcards"] as const),
+  reviewCount: () => ["review", "count"] as const,
+  reviewDue: () => ["review", "due"] as const,
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,

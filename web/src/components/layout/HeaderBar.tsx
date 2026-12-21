@@ -5,10 +5,11 @@ import { useSession } from "@/hooks/useSession";
 import { authEnabled } from "@/lib/supabase/client";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { StreakBadge } from "@/components/progress/StreakBadge";
+import { ReviewButton } from "@/components/flashcards/ReviewButton";
 import { CourseNav } from "./CourseNav";
 import { Logo } from "./Logo";
 
-/** Logo, the course pills, the streak and the account menu. */
+/** Logo, the course pills, review, the streak and the account menu. */
 export function HeaderBar() {
   const { session } = useSession();
   const signedIn = !authEnabled || Boolean(session);
@@ -23,6 +24,7 @@ export function HeaderBar() {
             <CourseNav />
           </div>
           <div className="ms-auto flex shrink-0 items-center gap-2.5 sm:ms-0">
+            <ReviewButton />
             <StreakBadge />
             <UserMenu />
           </div>

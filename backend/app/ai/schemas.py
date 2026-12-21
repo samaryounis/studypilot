@@ -66,3 +66,16 @@ class RoadmapLLM(BaseModel):
     """P4: one file's topics."""
 
     topics: list[RoadmapTopicLLM]
+
+
+class FlashcardLLM(BaseModel):
+    front: str
+    back: str
+    card_type: Literal["qa", "cloze"] = "qa"
+    source: str
+
+
+class FlashcardBatchLLM(BaseModel):
+    """P9: cards from a few slides."""
+
+    cards: list[FlashcardLLM]

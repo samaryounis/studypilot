@@ -42,6 +42,7 @@ from app.schemas.quiz import (
 )
 from app.services.access_service import AccessService
 from app.services.grading_service import GradingService
+from app.services.review_service import ReviewService
 
 # Multiple choice only, unless a caller asks for other types (the student
 # chose this over the spec's mix of MCQ and short answers).
@@ -76,7 +77,9 @@ class QuizService:
         generator: QuestionGenerator,
         clock: Clock,
         citations: CitationBuilder | None = None,
+        reviews: ReviewService | None = None,
     ):
+        self.reviews = reviews
         self.quizzes = quizzes
         self.questions = questions
         self.attempts = attempts
@@ -281,6 +284,9 @@ class QuizService:
             # The clock decides "when", so streaks and weekly changes follow it.
             answered_at=self.clock.now(),
         )
+        if self.reviews is not None and is_missed(outcome.verdict):
+            # Missed questions come back in review tomorrow (spec §4.7).
+            await self.reviews.add_missed_question(user_id, question.id, question.course_id)
         next_item = next(
             (self._item_out(i, q) for i, q in items if i.status == "pending" and i.id != item.id),
             None,

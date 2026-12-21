@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import Embedder
 from app.ai.generators.answer_grader import AnswerGrader
+from app.ai.generators.flashcard_generator import FlashcardGenerator
 from app.ai.generators.question_generator import QuestionGenerator
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
@@ -27,6 +28,7 @@ from app.repositories.material_repo import MaterialRepository
 from app.repositories.notes_repo import NotesRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
+from app.repositories.review_repo import ReviewRepository
 from app.repositories.topic_repo import TopicRepository
 from app.services.access_service import AccessService
 from app.services.admin_service import AdminService
@@ -37,6 +39,7 @@ from app.services.material_service import MaterialService
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
+from app.services.review_service import ReviewService
 from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
@@ -196,6 +199,21 @@ class ServiceContainer:
             grading=self.grading,
             generator=QuestionGenerator(self.llm, self.prompts),
             clock=self.clock,
+            reviews=self.reviews,
+        )
+
+    @cached_property
+    def reviews(self) -> ReviewService:
+        return ReviewService(
+            reviews=ReviewRepository(self.session),
+            chunks=self.chunk_repo,
+            materials=self.material_repo,
+            accounts=self.accounts,
+            courses=self.course_repo,
+            access=self.access,
+            generator=FlashcardGenerator(self.llm, self.prompts),
+            clock=self.clock,
+            daily_card_batches=self.settings.daily_flashcard_limit,
         )
 
     # L5

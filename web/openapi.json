@@ -753,6 +753,174 @@
         "title": "ExtraTimeRequest",
         "type": "object"
       },
+      "FlashcardDraftIn": {
+        "additionalProperties": false,
+        "description": "Make cards from some slides of one file: one range (the slide reader)\nor the few ranges a chat answer came from.",
+        "properties": {
+          "ranges": {
+            "items": {
+              "$ref": "#/components/schemas/PageRange"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Ranges",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ranges"
+        ],
+        "title": "FlashcardDraftIn",
+        "type": "object"
+      },
+      "FlashcardDraftOut": {
+        "description": "Cards the AI wrote, not kept yet: the student picks which to keep.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/FlashcardOut"
+            },
+            "title": "Cards",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "title": "FlashcardDraftOut",
+        "type": "object"
+      },
+      "FlashcardKeepIn": {
+        "additionalProperties": false,
+        "properties": {
+          "card_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Card Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "card_ids"
+        ],
+        "title": "FlashcardKeepIn",
+        "type": "object"
+      },
+      "FlashcardKeepOut": {
+        "properties": {
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kept"
+        ],
+        "title": "FlashcardKeepOut",
+        "type": "object"
+      },
+      "FlashcardOut": {
+        "properties": {
+          "back": {
+            "title": "Back",
+            "type": "string"
+          },
+          "card_type": {
+            "enum": [
+              "qa",
+              "cloze"
+            ],
+            "title": "Card Type",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "front": {
+            "title": "Front",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_id": {
+            "format": "uuid",
+            "title": "Material Id",
+            "type": "string"
+          },
+          "next_review": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Review"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "material_id",
+          "file_name",
+          "course_name",
+          "page",
+          "card_type",
+          "front",
+          "back",
+          "status"
+        ],
+        "title": "FlashcardOut",
+        "type": "object"
+      },
+      "FlashcardUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "back": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Back",
+            "type": "string"
+          },
+          "front": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Front",
+            "type": "string"
+          }
+        },
+        "required": [
+          "front",
+          "back"
+        ],
+        "title": "FlashcardUpdate",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1438,6 +1606,27 @@
         "title": "PageContentOut",
         "type": "object"
       },
+      "PageRange": {
+        "additionalProperties": false,
+        "properties": {
+          "page_from": {
+            "minimum": 1.0,
+            "title": "Page From",
+            "type": "integer"
+          },
+          "page_to": {
+            "minimum": 1.0,
+            "title": "Page To",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page_from",
+          "page_to"
+        ],
+        "title": "PageRange",
+        "type": "object"
+      },
       "PasswordResetOut": {
         "properties": {
           "temp_password": {
@@ -1825,6 +2014,300 @@
           "server_time"
         ],
         "title": "QuizTimeOut",
+        "type": "object"
+      },
+      "ReviewAnswerIn": {
+        "additionalProperties": false,
+        "description": "rating: how well a card or short answer was remembered. verdict: a\nchoice question checked in the browser.",
+        "properties": {
+          "rating": {
+            "anyOf": [
+              {
+                "enum": [
+                  "again",
+                  "hard",
+                  "good",
+                  "easy"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "correct",
+                  "partially_correct",
+                  "wrong"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "title": "ReviewAnswerIn",
+        "type": "object"
+      },
+      "ReviewAnswerOut": {
+        "properties": {
+          "interval_days": {
+            "title": "Interval Days",
+            "type": "integer"
+          },
+          "next_review": {
+            "format": "date-time",
+            "title": "Next Review",
+            "type": "string"
+          }
+        },
+        "required": [
+          "interval_days",
+          "next_review"
+        ],
+        "title": "ReviewAnswerOut",
+        "type": "object"
+      },
+      "ReviewCardOut": {
+        "properties": {
+          "back": {
+            "title": "Back",
+            "type": "string"
+          },
+          "card_type": {
+            "enum": [
+              "qa",
+              "cloze"
+            ],
+            "title": "Card Type",
+            "type": "string"
+          },
+          "front": {
+            "title": "Front",
+            "type": "string"
+          }
+        },
+        "required": [
+          "front",
+          "back",
+          "card_type"
+        ],
+        "title": "ReviewCardOut",
+        "type": "object"
+      },
+      "ReviewCountOut": {
+        "properties": {
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "due"
+        ],
+        "title": "ReviewCountOut",
+        "type": "object"
+      },
+      "ReviewDueOut": {
+        "properties": {
+          "due": {
+            "title": "Due",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "due",
+          "items"
+        ],
+        "title": "ReviewDueOut",
+        "type": "object"
+      },
+      "ReviewItemOut": {
+        "properties": {
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewCardOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "file_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_type": {
+            "enum": [
+              "flashcard",
+              "question"
+            ],
+            "title": "Item Type",
+            "type": "string"
+          },
+          "material_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          },
+          "new": {
+            "title": "New",
+            "type": "boolean"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewQuestionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "item_type",
+          "course_id",
+          "course_name",
+          "material_id",
+          "file_name",
+          "page",
+          "new"
+        ],
+        "title": "ReviewItemOut",
+        "type": "object"
+      },
+      "ReviewQuestionOut": {
+        "description": "A missed quiz question. Choice questions are checked in the browser\n(the right answer is the student's own to see again); short ones are\nrevealed and self-rated.",
+        "properties": {
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
+          "correct_indexes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Indexes"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          },
+          "reference_answer": {
+            "title": "Reference Answer",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "mcq",
+              "short",
+              "true_false",
+              "multi"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "question",
+          "options",
+          "correct_index",
+          "correct_indexes",
+          "reference_answer",
+          "explanation"
+        ],
+        "title": "ReviewQuestionOut",
         "type": "object"
       },
       "ReviewQuizCreate": {
@@ -3779,6 +4262,189 @@
         ]
       }
     },
+    "/api/v1/flashcards": {
+      "get": {
+        "description": "The student's own cards (of one file, or all).",
+        "operationId": "list_flashcards_api_v1_flashcards_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "material_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Material Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlashcardOut"
+                  },
+                  "title": "Response List Flashcards Api V1 Flashcards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Flashcards",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/flashcards/keep": {
+      "post": {
+        "operationId": "keep_flashcards_api_v1_flashcards_keep_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlashcardKeepIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlashcardKeepOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Flashcards",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/flashcards/{card_id}": {
+      "delete": {
+        "operationId": "delete_flashcard_api_v1_flashcards__card_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Flashcard",
+        "tags": [
+          "review"
+        ]
+      },
+      "patch": {
+        "operationId": "update_flashcard_api_v1_flashcards__card_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "card_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Card Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlashcardUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlashcardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Flashcard",
+        "tags": [
+          "review"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -3869,6 +4535,60 @@
         "summary": "Get Slide File",
         "tags": [
           "slides"
+        ]
+      }
+    },
+    "/api/v1/materials/{material_id}/flashcards/draft": {
+      "post": {
+        "description": "The AI writes cards from these slides. They are drafts until kept.",
+        "operationId": "draft_flashcards_api_v1_materials__material_id__flashcards_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "material_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Material Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlashcardDraftIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlashcardDraftOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Flashcards",
+        "tags": [
+          "review"
         ]
       }
     },
@@ -4531,6 +5251,101 @@
         "summary": "Add Time",
         "tags": [
           "quizzes"
+        ]
+      }
+    },
+    "/api/v1/review/count": {
+      "get": {
+        "operationId": "review_count_api_v1_review_count_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCountOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Review Count",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/review/due": {
+      "get": {
+        "operationId": "review_due_api_v1_review_due_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewDueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Review Due",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/review/{item_id}/answer": {
+      "post": {
+        "operationId": "answer_review_api_v1_review__item_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewAnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Review",
+        "tags": [
+          "review"
         ]
       }
     },

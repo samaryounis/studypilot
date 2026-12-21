@@ -38,6 +38,8 @@ type Props = {
   onColor: (color: string) => void;
   onUndo: () => void;
   onClear: () => void;
+  cardsOpen: boolean;
+  onCards: () => void;
   saveState: "saved" | "saving" | "failed";
 };
 
@@ -152,6 +154,19 @@ export function ReaderToolbar(props: Props) {
           ))}
         </div>
         <ColorDots color={props.color} onColor={props.onColor} />
+        <button
+          type="button"
+          onClick={props.onCards}
+          aria-pressed={props.cardsOpen}
+          className={cn(
+            "shrink-0 rounded-xl px-3 py-1 text-sm font-semibold whitespace-nowrap",
+            props.cardsOpen
+              ? "bg-brand-600 text-white"
+              : "bg-brand-50 text-brand-800 hover:bg-brand-100",
+          )}
+        >
+          🃏 Flashcards
+        </button>
         <div className="ml-auto flex shrink-0 items-center gap-1">
           <span
             className={cn(

@@ -9,11 +9,26 @@ from app.api.v1 import (
     materials,
     me,
     quizzes,
+    review,
     roadmap,
     search,
     slides,
 )
 
 api_router = APIRouter(prefix="/api/v1")
-for module in (health, auth, me, courses, materials, search, quizzes, roadmap, slides, chat, admin):
+for module in (
+    health,
+    auth,
+    me,
+    courses,
+    materials,
+    search,
+    quizzes,
+    review,
+    roadmap,
+    slides,
+    review,
+    chat,
+    admin,
+):
     api_router.include_router(module.router)

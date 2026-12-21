@@ -29,6 +29,7 @@ async def limited(settings, _migrated):
             "admin_emails": "me@uni.edu",
             "daily_chat_limit": 2,
             "daily_quiz_limit": 1,
+            "daily_flashcard_limit": 1,
         }
     )
     app = create_app(secured)
@@ -88,6 +89,17 @@ async def test_quizzes_stop_at_the_daily_limit(limited):
     second = await friend.post("/api/v1/quizzes", json={"material_id": material_id, "count": 1})
     assert second.status_code == 429
     assert (await friend.get("/api/v1/me/usage")).json()["quizzes_used"] == 1
+
+
+async def test_making_flashcards_stops_at_the_daily_limit(limited):
+    friend = _As(limited, "friend@uni.edu")
+    _, material_id = await _course_with_slides(friend)
+    url = f"/api/v1/materials/{material_id}/flashcards/draft"
+    first = await friend.post(url, json={"ranges": [{"page_from": 1, "page_to": 2}]})
+    assert first.status_code == 200, first.text
+    second = await friend.post(url, json={"ranges": [{"page_from": 1, "page_to": 2}]})
+    assert second.status_code == 429
+    assert "daily limit" in second.json()["error"]["message"]
 
 
 async def test_the_site_admin_has_no_limit(limited):

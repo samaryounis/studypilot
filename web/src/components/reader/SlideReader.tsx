@@ -17,6 +17,8 @@ import { COLORS, EMPTY_INK, type Ink, type Point, type Tool } from "./ink";
 import { type OpenPdf, useSlidePdf } from "./useSlidePdf";
 import { QuickTools, ReaderToolbar } from "./ReaderToolbar";
 import { SlideSheet } from "./SlideSheet";
+import { CardsPanel } from "@/components/flashcards/CardsPanel";
+import { useFlashcards } from "@/hooks/useReview";
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 const MAX_WIDTH = 1000;
@@ -102,6 +104,12 @@ function Reader({
     note: SlideNote;
   } | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [cardsOpen, setCardsOpen] = useState(false);
+  const cards = useFlashcards(materialId);
+  const cardCounts = new Map<number, number>();
+  for (const card of cards.data ?? []) {
+    cardCounts.set(card.page, (cardCounts.get(card.page) ?? 0) + 1);
+  }
 
   // ---- notes: kept here, saved a moment after each change ----
   const [ink, setInk] = useState<Record<number, Ink>>(() =>
@@ -361,6 +369,8 @@ function Reader({
         onColor={setColor}
         onUndo={undo}
         onClear={clearSlide}
+        cardsOpen={cardsOpen}
+        onCards={() => setCardsOpen((o) => !o)}
         saveState={saveState}
       />
       {topic && (
@@ -410,11 +420,26 @@ function Reader({
                     onWrite={write}
                     onNewNoteDone={finishNote}
                     register={register}
+                    cardCount={cardCounts.get(page) ?? 0}
+                    onCards={(n) => {
+                      goTo(n, "smooth", true);
+                      setCardsOpen(true);
+                    }}
                   />
                 );
               })}
           </div>
         </div>
+        {cardsOpen && (
+          <CardsPanel
+            materialId={materialId}
+            current={current}
+            pageCount={pageCount}
+            topic={topic}
+            cards={cards.data ?? []}
+            onClose={() => setCardsOpen(false)}
+          />
+        )}
         {quick && (
           <QuickTools
             left={quick.left}

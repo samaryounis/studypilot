@@ -328,6 +328,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/flashcards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Flashcards
+         * @description The student's own cards (of one file, or all).
+         */
+        get: operations["list_flashcards_api_v1_flashcards_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flashcards/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep Flashcards */
+        post: operations["keep_flashcards_api_v1_flashcards_keep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/flashcards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Flashcard */
+        delete: operations["delete_flashcard_api_v1_flashcards__card_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Flashcard */
+        patch: operations["update_flashcard_api_v1_flashcards__card_id__patch"];
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -373,6 +428,26 @@ export interface paths {
         get: operations["get_slide_file_api_v1_materials__material_id__file_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/materials/{material_id}/flashcards/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Flashcards
+         * @description The AI writes cards from these slides. They are drafts until kept.
+         */
+        post: operations["draft_flashcards_api_v1_materials__material_id__flashcards_draft_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -639,6 +714,57 @@ export interface paths {
          * @description Extra time for a timed quiz that is still running.
          */
         post: operations["add_time_api_v1_quizzes__quiz_id__time_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Count */
+        get: operations["review_count_api_v1_review_count_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Due */
+        get: operations["review_due_api_v1_review_due_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review/{item_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Review */
+        post: operations["answer_review_api_v1_review__item_id__answer_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -978,6 +1104,75 @@ export interface components {
             /** Minutes */
             minutes: number;
         };
+        /**
+         * FlashcardDraftIn
+         * @description Make cards from some slides of one file: one range (the slide reader)
+         *     or the few ranges a chat answer came from.
+         */
+        FlashcardDraftIn: {
+            /** Ranges */
+            ranges: components["schemas"]["PageRange"][];
+        };
+        /**
+         * FlashcardDraftOut
+         * @description Cards the AI wrote, not kept yet: the student picks which to keep.
+         */
+        FlashcardDraftOut: {
+            /** Cards */
+            cards: components["schemas"]["FlashcardOut"][];
+        };
+        /** FlashcardKeepIn */
+        FlashcardKeepIn: {
+            /** Card Ids */
+            card_ids: string[];
+        };
+        /** FlashcardKeepOut */
+        FlashcardKeepOut: {
+            /** Kept */
+            kept: number;
+        };
+        /** FlashcardOut */
+        FlashcardOut: {
+            /** Back */
+            back: string;
+            /**
+             * Card Type
+             * @enum {string}
+             */
+            card_type: "qa" | "cloze";
+            /** Course Name */
+            course_name: string;
+            /** File Name */
+            file_name: string;
+            /** Front */
+            front: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Next Review */
+            next_review?: string | null;
+            /** Page */
+            page: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "active";
+        };
+        /** FlashcardUpdate */
+        FlashcardUpdate: {
+            /** Back */
+            back: string;
+            /** Front */
+            front: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1213,6 +1408,13 @@ export interface components {
             /** Title */
             title: string | null;
         };
+        /** PageRange */
+        PageRange: {
+            /** Page From */
+            page_from: number;
+            /** Page To */
+            page_to: number;
+        };
         /** PasswordResetOut */
         PasswordResetOut: {
             /** Temp Password */
@@ -1339,6 +1541,106 @@ export interface components {
              * Format: date-time
              */
             server_time: string;
+        };
+        /**
+         * ReviewAnswerIn
+         * @description rating: how well a card or short answer was remembered. verdict: a
+         *     choice question checked in the browser.
+         */
+        ReviewAnswerIn: {
+            /** Rating */
+            rating?: ("again" | "hard" | "good" | "easy") | null;
+            /** Verdict */
+            verdict?: ("correct" | "partially_correct" | "wrong") | null;
+        };
+        /** ReviewAnswerOut */
+        ReviewAnswerOut: {
+            /** Interval Days */
+            interval_days: number;
+            /**
+             * Next Review
+             * Format: date-time
+             */
+            next_review: string;
+        };
+        /** ReviewCardOut */
+        ReviewCardOut: {
+            /** Back */
+            back: string;
+            /**
+             * Card Type
+             * @enum {string}
+             */
+            card_type: "qa" | "cloze";
+            /** Front */
+            front: string;
+        };
+        /** ReviewCountOut */
+        ReviewCountOut: {
+            /** Due */
+            due: number;
+        };
+        /** ReviewDueOut */
+        ReviewDueOut: {
+            /** Due */
+            due: number;
+            /** Items */
+            items: components["schemas"]["ReviewItemOut"][];
+        };
+        /** ReviewItemOut */
+        ReviewItemOut: {
+            card?: components["schemas"]["ReviewCardOut"] | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** File Name */
+            file_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Item Type
+             * @enum {string}
+             */
+            item_type: "flashcard" | "question";
+            /** Material Id */
+            material_id: string | null;
+            /** New */
+            new: boolean;
+            /** Page */
+            page: number | null;
+            question?: components["schemas"]["ReviewQuestionOut"] | null;
+        };
+        /**
+         * ReviewQuestionOut
+         * @description A missed quiz question. Choice questions are checked in the browser
+         *     (the right answer is the student's own to see again); short ones are
+         *     revealed and self-rated.
+         */
+        ReviewQuestionOut: {
+            /** Correct Index */
+            correct_index: number | null;
+            /** Correct Indexes */
+            correct_indexes: number[] | null;
+            /** Explanation */
+            explanation: string;
+            /** Options */
+            options: string[] | null;
+            /** Question */
+            question: string;
+            /** Reference Answer */
+            reference_answer: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "mcq" | "short" | "true_false" | "multi";
         };
         /**
          * ReviewQuizCreate
@@ -2490,6 +2792,134 @@ export interface operations {
             };
         };
     };
+    list_flashcards_api_v1_flashcards_get: {
+        parameters: {
+            query?: {
+                material_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlashcardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    keep_flashcards_api_v1_flashcards_keep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlashcardKeepIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlashcardKeepOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_flashcard_api_v1_flashcards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_flashcard_api_v1_flashcards__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlashcardUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlashcardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_api_v1_health_get: {
         parameters: {
             query?: never;
@@ -2556,6 +2986,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_flashcards_api_v1_materials__material_id__flashcards_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                material_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlashcardDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlashcardDraftOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3036,6 +3501,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizTimeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_count_api_v1_review_count_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCountOut"];
+                };
+            };
+        };
+    };
+    review_due_api_v1_review_due_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewDueOut"];
+                };
+            };
+        };
+    };
+    answer_review_api_v1_review__item_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewAnswerOut"];
                 };
             };
             /** @description Validation Error */

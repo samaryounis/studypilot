@@ -13,6 +13,7 @@ from pydantic import BaseModel
 from app.ai.llm import LLMClient, Messages, Role
 from app.ai.schemas import (
     ConversationLLM,
+    FlashcardBatchLLM,
     GradeLLM,
     GroundedAnswerLLM,
     QuestionBatchLLM,
@@ -76,6 +77,8 @@ class ExtractiveFakeLLM(LLMClient):
             return self._grade(user)
         if schema is RoadmapLLM:
             return self._roadmap(user)
+        if schema is FlashcardBatchLLM:
+            return self._flashcards(system, user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
 
     async def _stream_json(
@@ -91,6 +94,27 @@ class ExtractiveFakeLLM(LLMClient):
         for end in range(3, len(words), 3):
             yield {"status": full["status"], "answer": " ".join(words[:end])}
         yield full
+
+    @staticmethod
+    def _flashcards(system: str, user: str) -> dict:
+        """One card per source block: its title as the question, its first
+        sentence (25 words at most) as the answer."""
+        wanted = re.search(r"Create up to (\d+) flashcards", system)
+        n = int(wanted.group(1)) if wanted else 5
+        cards = []
+        for label, title, body in _blocks(user)[:n]:
+            if len(body.split()) < 4:
+                continue
+            serial = next(_SERIAL)
+            cards.append(
+                {
+                    "front": f"What is said about {title}? (#{serial})",
+                    "back": " ".join(_first_sentence(body).split()[:25]),
+                    "card_type": "qa",
+                    "source": label,
+                }
+            )
+        return {"cards": cards}
 
     @staticmethod
     def _roadmap(user: str) -> dict:

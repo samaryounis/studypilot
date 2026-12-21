@@ -30,6 +30,9 @@ type Props = {
   onWrite: (page: number, at: Point) => void;
   onNewNoteDone: (page: number, text: string) => void;
   register: (page: number, element: HTMLElement | null) => void;
+  /** The student's flashcards from this slide. */
+  cardCount: number;
+  onCards: (page: number) => void;
 };
 
 /**
@@ -91,6 +94,16 @@ export function SlideSheet(props: Props) {
           onWrite={(at) => props.onWrite(page, at)}
           onNewNoteDone={(text) => props.onNewNoteDone(page, text)}
         />
+      )}
+      {props.cardCount > 0 && (
+        <button
+          type="button"
+          onClick={() => props.onCards(page)}
+          className="absolute -top-2.5 right-3 z-10 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white shadow"
+          title="Your flashcards from this slide"
+        >
+          🃏 {props.cardCount}
+        </button>
       )}
     </div>
   );
