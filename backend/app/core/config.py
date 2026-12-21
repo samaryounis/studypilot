@@ -64,7 +64,7 @@ class Settings(BaseSettings):
     admin_emails: str = ""
     # Per person per day (their local day); site admins have no limit.
     daily_chat_limit: int = 30  # questions to the tutor
-    daily_quiz_limit: int = 5  # quizzes started
+    daily_quiz_limit: int = 20  # quizzes started
 
     # Dev mode's user. Only api/deps.get_current_user reads these.
     dev_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")
