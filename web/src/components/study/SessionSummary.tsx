@@ -9,6 +9,7 @@ import { ReviewSlide, VERDICT_TONE } from "./FeedbackCard";
 export function SessionSummary({ quiz }: { quiz: Quiz }) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
   const correct = quiz.items.filter((i) => i.result?.verdict === "correct");
+  const unanswered = quiz.items.filter((i) => !i.result).length;
 
   return (
     <div className="mt-2 space-y-6">
@@ -21,6 +22,14 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
           )}
         </p>
         <p className="mt-1 text-lg font-medium text-stone-500">{percent(quiz.score)}</p>
+        {unanswered > 0 && (
+          <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {quiz.deadline_at ? "Time ran out. " : ""}
+            {unanswered === 1
+              ? "1 question wasn’t answered, so it counts as wrong."
+              : `${unanswered} questions weren’t answered, so they count as wrong.`}
+          </p>
+        )}
         <p className="mt-2 text-sm text-stone-600">
           {toReview.length === 0
             ? "Every answer was right. Nice work."
@@ -69,7 +78,7 @@ function ItemSection({
                 {item.result ? (
                   <Badge tone={VERDICT_TONE[item.result.verdict]}>{verdictLabel(item.result.verdict)}</Badge>
                 ) : (
-                  <Badge>Skipped</Badge>
+                  <Badge tone="bad">Not answered</Badge>
                 )}
               </div>
               {item.result && (

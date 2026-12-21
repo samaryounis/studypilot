@@ -11,6 +11,8 @@ import { Input, Label } from "@/components/ui/Field";
 
 const toPage = (value: string) => (value ? Number(value) : null);
 const MAX_QUESTIONS = 99; // the API allows fewer than 100
+const MAX_MINUTES = 24 * 60;
+const SUGGESTED_MINUTES = [5, 10, 15, 20, 30, 45, 60, 90, 120];
 
 export function QuizSetup({
   courseId,
@@ -28,6 +30,7 @@ export function QuizSetup({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [count, setCount] = useState(3);
+  const [minutes, setMinutes] = useState(""); // empty: no time limit
 
   if (materials.isPending) return <Loading />;
   const ready = materials.data?.filter((m) => m.status === "ready") ?? [];
@@ -45,6 +48,8 @@ export function QuizSetup({
   const single = selected.length === 1 ? ready.find((m) => m.id === selected[0]) : undefined;
   const pageCount = single?.page_count ?? undefined;
   const tooManyFiles = selected.length > count;
+  const limit = minutes.trim() === "" ? null : Number(minutes);
+  const badLimit = limit !== null && !(Number.isInteger(limit) && limit >= 1 && limit <= MAX_MINUTES);
 
   function toggle(id: string) {
     setPicked(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -60,6 +65,7 @@ export function QuizSetup({
         page_from: single ? toPage(from) : null,
         page_to: single ? toPage(to) : null,
         count,
+        time_limit_minutes: limit,
       },
       { onSuccess: (quiz) => router.push(`/quizzes/${quiz.id}?asked=${count}`) },
     );
@@ -161,10 +167,41 @@ export function QuizSetup({
           </p>
         )}
 
+        <label className="block">
+          <Label>
+            Time limit in minutes <span className="font-normal text-stone-400">(optional)</span>
+          </Label>
+          <Input
+            type="number"
+            min={1}
+            max={MAX_MINUTES}
+            step={1}
+            list="quiz-minutes"
+            value={minutes}
+            onChange={(e) => setMinutes(e.target.value)}
+            placeholder="No time limit"
+            className="max-w-48"
+          />
+          <datalist id="quiz-minutes">
+            {SUGGESTED_MINUTES.map((m) => (
+              <option key={m} value={m} />
+            ))}
+          </datalist>
+          <span className="mt-1 block text-xs text-stone-500">
+            {limit && !badLimit
+              ? `The quiz is handed in by itself after ${limit} minute${limit === 1 ? "" : "s"}. Unanswered questions count as wrong.`
+              : "Leave it empty to take as long as you like."}
+          </span>
+        </label>
+        {badLimit && (
+          <p className="-mt-2 text-sm text-amber-800">
+            The time limit is a whole number of minutes, from 1 to {MAX_MINUTES} (24 hours).
+          </p>
+        )}
         <ErrorNote error={create.error} />
         <Button
           type="submit"
-          disabled={create.isPending || selected.length === 0 || tooManyFiles}
+          disabled={create.isPending || selected.length === 0 || tooManyFiles || badLimit}
         >
           {create.isPending
             ? count > 10

@@ -375,6 +375,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/quizzes/{quiz_id}/time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Time
+         * @description Extra time for a timed quiz that is still running.
+         */
+        post: operations["add_time_api_v1_quizzes__quiz_id__time_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -599,6 +619,11 @@ export interface components {
             /** Term */
             term: string | null;
         };
+        /** ExtraTimeRequest */
+        ExtraTimeRequest: {
+            /** Minutes */
+            minutes: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -814,6 +839,8 @@ export interface components {
             page_from?: number | null;
             /** Page To */
             page_to?: number | null;
+            /** Time Limit Minutes */
+            time_limit_minutes?: number | null;
             /** Types */
             types?: ("mcq" | "short" | "true_false")[] | null;
         };
@@ -865,6 +892,8 @@ export interface components {
              * Format: uuid
              */
             course_id: string;
+            /** Deadline At */
+            deadline_at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -883,10 +912,30 @@ export interface components {
             /** Score */
             score: number | null;
             /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
              * Status
              * @enum {string}
              */
             status: "in_progress" | "finished";
+            /** Time Limit Sec */
+            time_limit_sec?: number | null;
+        };
+        /** QuizTimeOut */
+        QuizTimeOut: {
+            /**
+             * Deadline At
+             * Format: date-time
+             */
+            deadline_at: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
         };
         /** SearchRequest */
         SearchRequest: {
@@ -1812,6 +1861,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuizFinishOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_time_api_v1_quizzes__quiz_id__time_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quiz_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraTimeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuizTimeOut"];
                 };
             };
             /** @description Validation Error */

@@ -22,8 +22,12 @@ class QuizRepository(BaseRepository):
         page_from: int | None,
         page_to: int | None,
         question_ids: Sequence[UUID],
+        time_limit_sec: int | None = None,
+        deadline_at: datetime | None = None,
     ) -> Quiz:
         quiz = Quiz(
+            time_limit_sec=time_limit_sec,
+            deadline_at=deadline_at,
             user_id=user_id,
             course_id=course_id,
             material_id=material_id,
@@ -66,6 +70,11 @@ class QuizRepository(BaseRepository):
             .values(status="answered")
         )
         return result.rowcount == 1
+
+    async def set_deadline(self, quiz_id: UUID, deadline_at: datetime) -> None:
+        await self.session.execute(
+            update(Quiz).where(Quiz.id == quiz_id).values(deadline_at=deadline_at)
+        )
 
     async def finish(self, quiz_id: UUID, score: float, at: datetime) -> None:
         await self.session.execute(

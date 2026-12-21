@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -7,6 +8,7 @@ from app.schemas.common import CitationOut
 
 QuestionType = Literal["mcq", "short", "true_false"]
 MAX_QUIZ_QUESTIONS = 99  # "fewer than 100"
+MAX_MINUTES = 24 * 60  # for a time limit, and for each extra-time request
 Verdict = Literal["correct", "partially_correct", "wrong"]
 
 
@@ -23,6 +25,8 @@ class QuizCreate(BaseModel):
     page_to: Annotated[int, Field(ge=1)] | None = None
     count: Annotated[int, Field(ge=1, le=MAX_QUIZ_QUESTIONS)] = 3
     types: Annotated[list[QuestionType], Field(min_length=1)] | None = None
+    # Optional. With it, the quiz ends by itself when the time runs out.
+    time_limit_minutes: Annotated[int, Field(ge=1, le=MAX_MINUTES)] | None = None
 
     @model_validator(mode="after")
     def _check(self):
@@ -72,6 +76,22 @@ class QuizOut(BaseModel):
     status: Literal["in_progress", "finished"]
     score: float | None
     items: list[QuizItemOut]
+    # Timed quizzes: the limit chosen and when the quiz ends. server_time lets
+    # the browser count down correctly even if the device clock is off.
+    time_limit_sec: int | None = None
+    deadline_at: datetime | None = None
+    server_time: datetime
+
+
+class ExtraTimeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    minutes: Annotated[int, Field(ge=1, le=MAX_MINUTES)]
+
+
+class QuizTimeOut(BaseModel):
+    deadline_at: datetime
+    server_time: datetime
 
 
 class AnswerSubmit(BaseModel):

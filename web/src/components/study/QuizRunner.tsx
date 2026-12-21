@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { AnswerBox } from "./AnswerBox";
 import { FeedbackCard } from "./FeedbackCard";
+import { QuizTimer } from "./QuizTimer";
 import { SessionSummary } from "./SessionSummary";
 
 export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }) {
@@ -36,11 +37,23 @@ export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }
   return (
     <div className="mx-auto max-w-2xl">
       {back}
-      <div className="mt-2 flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">Quiz</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="mr-auto text-xl font-semibold tracking-tight">Quiz</h1>
         <span className="text-sm text-stone-500">
           Question {Math.min(position, run.total)} of {run.total}
         </span>
+        {quiz.deadline_at && (
+          <QuizTimer
+            deadlineAt={quiz.deadline_at}
+            serverTime={quiz.server_time}
+            loadedAt={run.loadedAt}
+            limitSec={quiz.time_limit_sec ?? 0}
+            onTimeUp={run.timeUp}
+            onAddTime={(minutes) => run.addTime.mutate(minutes)}
+            adding={run.addTime.isPending}
+            addError={run.addTime.error}
+          />
+        )}
       </div>
       <Progress done={run.answeredCount} total={run.total} />
       {asked && run.total < asked && run.answeredCount === 0 && (
@@ -51,6 +64,11 @@ export function QuizRunner({ quizId, asked }: { quizId: string; asked?: number }
       )}
 
       <div className="mt-6 space-y-4">
+        {run.finish.isPending && quiz.deadline_at && (
+          <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+            Handing in your quiz…
+          </p>
+        )}
         {run.current && (
           <Card>
             <p dir="auto" className="whitespace-pre-wrap font-medium leading-relaxed">

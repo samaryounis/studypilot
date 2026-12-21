@@ -16,6 +16,7 @@ export type AskResponse = S["AskResponse"];
 export type Quiz = S["QuizOut"];
 export type QuizItem = S["QuizItemOut"];
 export type QuizCreate = S["QuizCreate"];
+export type QuizTime = S["QuizTimeOut"];
 export type AnswerSubmit = S["AnswerSubmit"];
 export type AnswerFeedback = S["AnswerFeedbackOut"];
 export type QuizFinish = S["QuizFinishOut"];

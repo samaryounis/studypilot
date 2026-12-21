@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import {
+  addQuizTime,
   createQuiz,
   finishQuiz,
   getQuiz,
@@ -9,6 +10,8 @@ import {
 } from "@/lib/api/quizzes";
 import type { AnswerFeedback, AnswerSubmit, Quiz } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
+
+const TIME_UP = "Time is up for this quiz."; // the API's message
 
 export function useCreateQuiz() {
   const queryClient = useQueryClient();
@@ -50,10 +53,18 @@ export function useQuiz(quizId: string) {
     // the question back as unanswered; stop it first.
     onMutate: () => queryClient.cancelQueries({ queryKey: keys.quiz(quizId) }),
     onError: (error) => {
-      // "Already answered" means this screen is behind the server: catch up,
-      // which moves on to the next unanswered question.
       if (error instanceof ApiError && error.status === 409) {
+        // Time ran out (another tab, a sleeping laptop): hand the quiz in.
+        if (error.message === TIME_UP) return finish.mutate();
+        // "Already answered" means this screen is behind the server: catch up,
+        // which moves on to the next unanswered question.
         void refresh().then(() => submit.reset());
+      }
+    },
+    onSettled: () => {
+      if (finishWhenSaved.current) {
+        finishWhenSaved.current = false;
+        finish.mutate();
       }
     },
     onSuccess: (data, body) => {
@@ -77,6 +88,20 @@ export function useQuiz(quizId: string) {
   const finish = useMutation({
     mutationFn: () => finishQuiz(quizId),
     onSuccess: refresh,
+  });
+
+  // Time is up while an answer is on its way: let it count, then hand in.
+  const finishWhenSaved = useRef(false);
+  function timeUp() {
+    if (finish.isPending || query.data?.status === "finished") return;
+    if (submit.isPending) finishWhenSaved.current = true;
+    else finish.mutate();
+  }
+
+  const addTime = useMutation({
+    mutationFn: (minutes: number) => addQuizTime(quizId, minutes),
+    onSuccess: (time) =>
+      queryClient.setQueryData<Quiz>(keys.quiz(quizId), (old) => old && { ...old, ...time }),
   });
 
   const quiz: Quiz | undefined = query.data;
@@ -103,5 +128,9 @@ export function useQuiz(quizId: string) {
     submit,
     finish,
     next,
+    timeUp,
+    addTime,
+    /** When the quiz data came from the server, to correct the device clock. */
+    loadedAt: query.dataUpdatedAt,
   };
 }

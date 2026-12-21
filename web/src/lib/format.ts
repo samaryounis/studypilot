@@ -74,3 +74,19 @@ export function accessMessage(siteUrl: string, email: string, password: string):
     "After you sign in, change it from your account menu (Change password).",
   ].join("\n");
 }
+
+/** Time left on a quiz: "29:59", or "1:05:09" past an hour. Never negative. */
+export function countdown(ms: number): string {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/** When a timed quiz offers extra time: the last 5 minutes, or the last
+ * quarter of a short quiz (but at least the last minute). */
+export function isTimeLow(leftMs: number, limitSec: number): boolean {
+  const threshold = Math.min(5 * 60, Math.max(60, limitSec / 4)) * 1000;
+  return leftMs <= threshold;
+}

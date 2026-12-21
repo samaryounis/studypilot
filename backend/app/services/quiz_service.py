@@ -9,6 +9,7 @@ whole class.
 
 import asyncio
 from collections import Counter
+from datetime import timedelta
 from uuid import UUID
 
 from app.ai.generators.question_generator import QuestionGenerator
@@ -28,12 +29,14 @@ from app.schemas.quiz import (
     MAX_QUIZ_QUESTIONS,
     AnswerFeedbackOut,
     AnswerSubmit,
+    ExtraTimeRequest,
     ItemResultOut,
     ItemScoreOut,
     QuizCreate,
     QuizFinishOut,
     QuizItemOut,
     QuizOut,
+    QuizTimeOut,
 )
 from app.services.access_service import AccessService
 from app.services.grading_service import GradingService
@@ -47,6 +50,8 @@ GENERATION_TOKEN_BUDGET = 6000  # slide text per AI call (one "window")
 MAX_PER_CALL = 10  # questions per AI call: longer outputs get worse and slower
 GENERATION_CONCURRENCY = 3  # AI calls at once (free-tier rate limits)
 EXTRA_CALLS = 2  # retries per window when calls come back short
+GRACE_SEC = 30  # a timed quiz still takes answers this long after its deadline
+TIME_UP = "Time is up for this quiz."
 
 
 class QuizService:
@@ -85,6 +90,7 @@ class QuizService:
         if busy:
             raise Conflict(f"{', '.join(busy)} is still being processed. Try again in a moment.")
 
+        limit = req.time_limit_minutes * 60 if req.time_limit_minutes else None
         plan = self._type_plan(req.count, req.types)
         shares = self._share_plan(plan, len(materials))
         picked: list[list[Question]] = []
@@ -107,6 +113,9 @@ class QuizService:
             page_from=req.page_from,
             page_to=req.page_to,
             question_ids=[q.id for q in selected],
+            time_limit_sec=limit,
+            # The clock starts once the questions are written, not while waiting.
+            deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
         )
         return await self.get_quiz(user_id, quiz.id)
 
@@ -152,7 +161,31 @@ class QuizService:
             status=quiz.status,
             score=quiz.score,
             items=out,
+            time_limit_sec=quiz.time_limit_sec,
+            deadline_at=quiz.deadline_at,
+            server_time=self.clock.now(),
         )
+
+    async def add_time(self, user_id: UUID, quiz_id: UUID, req: ExtraTimeRequest) -> QuizTimeOut:
+        """Extra time for a timed quiz that is still running. Personal practice,
+        so it is the student's call; it cannot bring back a quiz whose time ran
+        out."""
+        quiz = await self._load_quiz(user_id, quiz_id)
+        if quiz.deadline_at is None:
+            raise ValidationFailed("This quiz has no time limit.")
+        if quiz.status == "finished" or self._time_is_up(quiz):
+            raise Conflict(TIME_UP)
+        now = self.clock.now()
+        deadline = max(quiz.deadline_at, now) + timedelta(minutes=req.minutes)
+        await self.quizzes.set_deadline(quiz.id, deadline)
+        return QuizTimeOut(deadline_at=deadline, server_time=now)
+
+    def _time_is_up(self, quiz) -> bool:
+        """Past the deadline, give or take a short grace for the network: an
+        answer sent in the last second still counts."""
+        if quiz.deadline_at is None:
+            return False
+        return self.clock.now() > quiz.deadline_at + timedelta(seconds=GRACE_SEC)
 
     async def submit_answer(
         self, user_id: UUID, quiz_id: UUID, req: AnswerSubmit
@@ -162,6 +195,8 @@ class QuizService:
         quiz = await self._load_quiz(user_id, quiz_id)
         if quiz.status == "finished":
             raise Conflict("This quiz is already finished.")
+        if self._time_is_up(quiz):
+            raise Conflict(TIME_UP)
         items = await self.quizzes.items(quiz.id)
         found = next(((i, q) for i, q in items if i.id == req.quiz_item_id), None)
         if found is None:

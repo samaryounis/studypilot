@@ -5,6 +5,8 @@ import {
   isMaterialBusy,
   materialStatusLabel,
   pageLabel,
+  countdown,
+  isTimeLow,
   percent,
   points,
   shortDate,
@@ -77,5 +79,28 @@ describe("points", () => {
   it("counts skipped questions in the total", () => {
     expect(points([1], 10)).toBe("1 / 10");
     expect(points([], 5)).toBe("0 / 5");
+  });
+});
+
+describe("countdown", () => {
+  it("shows minutes and seconds, and hours past an hour", () => {
+    expect(countdown(30 * 60 * 1000)).toBe("30:00");
+    expect(countdown(59_001)).toBe("1:00"); // rounds up: 0:00 only when it is over
+    expect(countdown(3_909_000)).toBe("1:05:09");
+  });
+  it("never goes below zero", () => {
+    expect(countdown(-5000)).toBe("0:00");
+  });
+});
+
+describe("isTimeLow", () => {
+  it("is the last 5 minutes of a long quiz", () => {
+    expect(isTimeLow(5 * 60_000, 30 * 60)).toBe(true);
+    expect(isTimeLow(5 * 60_000 + 1000, 30 * 60)).toBe(false);
+  });
+  it("is the last quarter of a short one, at least a minute", () => {
+    expect(isTimeLow(150_000, 10 * 60)).toBe(true);
+    expect(isTimeLow(151_000, 10 * 60)).toBe(false);
+    expect(isTimeLow(60_000, 60)).toBe(true);
   });
 });

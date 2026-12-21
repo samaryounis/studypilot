@@ -89,6 +89,10 @@ class Quiz(UUIDPrimaryKeyMixin, Base):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Timed quizzes only: the limit chosen, and when the quiz ends (extra time
+    # moves it later).
+    time_limit_sec: Mapped[int | None] = mapped_column(Integer)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class QuizItem(UUIDPrimaryKeyMixin, Base):

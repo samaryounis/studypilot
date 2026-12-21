@@ -629,6 +629,22 @@
         "title": "CourseOut",
         "type": "object"
       },
+      "ExtraTimeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "minutes": {
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "title": "ExtraTimeRequest",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1232,6 +1248,19 @@
             ],
             "title": "Page To"
           },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
           "types": {
             "anyOf": [
               {
@@ -1368,6 +1397,18 @@
             "title": "Course Id",
             "type": "string"
           },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1433,6 +1474,11 @@
             ],
             "title": "Score"
           },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
           "status": {
             "enum": [
               "in_progress",
@@ -1440,6 +1486,17 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "time_limit_sec": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Sec"
           }
         },
         "required": [
@@ -1451,9 +1508,30 @@
           "page_to",
           "status",
           "score",
-          "items"
+          "items",
+          "server_time"
         ],
         "title": "QuizOut",
+        "type": "object"
+      },
+      "QuizTimeOut": {
+        "properties": {
+          "deadline_at": {
+            "format": "date-time",
+            "title": "Deadline At",
+            "type": "string"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deadline_at",
+          "server_time"
+        ],
+        "title": "QuizTimeOut",
         "type": "object"
       },
       "SearchRequest": {
@@ -2859,6 +2937,60 @@
           }
         },
         "summary": "Finish Quiz",
+        "tags": [
+          "quizzes"
+        ]
+      }
+    },
+    "/api/v1/quizzes/{quiz_id}/time": {
+      "post": {
+        "description": "Extra time for a timed quiz that is still running.",
+        "operationId": "add_time_api_v1_quizzes__quiz_id__time_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "quiz_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Quiz Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtraTimeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuizTimeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Time",
         "tags": [
           "quizzes"
         ]

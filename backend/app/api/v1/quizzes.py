@@ -3,7 +3,15 @@ from uuid import UUID
 from fastapi import APIRouter, status
 
 from app.api.deps import ServicesDep, UserDep
-from app.schemas.quiz import AnswerFeedbackOut, AnswerSubmit, QuizCreate, QuizFinishOut, QuizOut
+from app.schemas.quiz import (
+    AnswerFeedbackOut,
+    AnswerSubmit,
+    ExtraTimeRequest,
+    QuizCreate,
+    QuizFinishOut,
+    QuizOut,
+    QuizTimeOut,
+)
 
 router = APIRouter(prefix="/quizzes", tags=["quizzes"])
 
@@ -28,3 +36,11 @@ async def submit_answer(
 @router.post("/{quiz_id}/finish", response_model=QuizFinishOut)
 async def finish_quiz(quiz_id: UUID, user: UserDep, services: ServicesDep) -> QuizFinishOut:
     return await services.quizzes.finish_quiz(user.id, quiz_id)
+
+
+@router.post("/{quiz_id}/time", response_model=QuizTimeOut)
+async def add_time(
+    quiz_id: UUID, body: ExtraTimeRequest, user: UserDep, services: ServicesDep
+) -> QuizTimeOut:
+    """Extra time for a timed quiz that is still running."""
+    return await services.quizzes.add_time(user.id, quiz_id, body)
