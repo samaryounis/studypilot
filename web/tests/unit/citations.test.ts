@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Citation } from "@/lib/api/types";
-import { markersToLinks, splitWithMarkers } from "@/lib/citations";
+import { splitWithMarkers, stripMarkers, uniqueSources } from "@/lib/citations";
 
 const cite = (marker: string, page = 1): Citation => ({
   marker,
@@ -46,10 +46,23 @@ describe("splitWithMarkers", () => {
   });
 });
 
-describe("markersToLinks", () => {
-  it("turns known markers into cite links and drops unknown ones", () => {
-    expect(markersToLinks("**Stable** [S1], fast [S9].", [cite("S1")])).toBe(
-      "**Stable** [S1](#cite-S1), fast .",
+describe("stripMarkers", () => {
+  it("removes markers and the space before them", () => {
+    expect(stripMarkers("**Stable** [S1], fast [S2][S9].\n- item [S3]")).toBe(
+      "**Stable**, fast.\n- item",
     );
+  });
+  it("hides a marker still being written", () => {
+    expect(stripMarkers("Merge sort is stable [S")).toBe("Merge sort is stable");
+    expect(stripMarkers("Merge sort is stable [")).toBe("Merge sort is stable");
+  });
+});
+
+describe("uniqueSources", () => {
+  it("lists each slide once, in cited order", () => {
+    const a = { ...cite("S1"), page_start: 14, page_end: 14 };
+    const b = { ...cite("S2"), page_start: 14, page_end: 14 };
+    const c = { ...cite("S3"), page_start: 9, page_end: 10 };
+    expect(uniqueSources([a, b, c]).map((x) => x.marker)).toEqual(["S1", "S3"]);
   });
 });

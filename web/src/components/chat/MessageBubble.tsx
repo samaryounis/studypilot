@@ -2,7 +2,7 @@ import type { ChatMessage } from "@/stores/chatStore";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Feedback";
-import { SourceList } from "./CitationChip";
+import { SourceList } from "./SourceList";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
@@ -37,9 +37,8 @@ function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "use
     );
   }
   if (message.status === "streaming") {
-    // Slide chips need the checked citations, which come with the saved reply;
-    // until then markers are hidden (a half-written "[S" too).
-    return <MarkdownAnswer text={message.text.replace(/\s*\[S\d+\]|\s*\[S?\d*$/g, "")} citations={[]} />;
+    // The sources come with the saved reply, which replaces this preview.
+    return <MarkdownAnswer text={message.text} />;
   }
   if (message.status === "error") {
     return <p className="text-rose-700">{message.error}</p>;
@@ -58,7 +57,7 @@ function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "use
           {answer}
         </p>
       ) : (
-        <MarkdownAnswer text={answer} citations={citations} />
+        <MarkdownAnswer text={answer} />
       )}
       {missing_info && <p className="mt-2 text-xs text-stone-500">Not covered: {missing_info}</p>}
       <SourceList citations={citations} />

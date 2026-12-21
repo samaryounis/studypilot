@@ -5,7 +5,7 @@ from app.ai.prompt_registry import PromptRegistry
 
 def test_p2_loads_with_version_and_sections():
     template = PromptRegistry().get("p2_grounded_answer")
-    assert template.version_tag == "p2_grounded_answer@v5"
+    assert template.version_tag == "p2_grounded_answer@v6"
     assert template.system.startswith("You are a patient, clear tutor.")
     assert "Never add facts from outside knowledge" in template.system
     assert "{question}" in template.user
@@ -19,7 +19,7 @@ def test_render_fills_placeholders():
         sources="<<<SOURCES\nx\nSOURCES>>>",
         language="English",
     )
-    assert version == "p2_grounded_answer@v5"
+    assert version == "p2_grounded_answer@v6"
     assert [m["role"] for m in messages] == ["system", "user"]
     assert "QUESTION: What is 3NF?" in messages[1]["content"]
 

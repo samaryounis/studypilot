@@ -27,8 +27,10 @@ export function CourseTabs({
   if (course.isPending) return <Loading />;
   if (course.isError) return <ErrorNote error={course.error} />;
 
+  // The Ask tab fills the screen: the title and tabs stay, the chat scrolls.
+  const fill = tab === "ask";
   return (
-    <div>
+    <div className={cn("flex flex-col", fill && "fill-screen min-h-0 flex-1")}>
       <Link href="/" className="text-sm text-stone-500 hover:text-stone-800">
         ← Courses
       </Link>
@@ -53,7 +55,7 @@ export function CourseTabs({
         ))}
       </nav>
 
-      <div className="pt-6">
+      <div className={cn("pt-6", fill && "flex min-h-0 flex-1 flex-col")}>
         {tab === "materials" && <MaterialsPanel courseId={courseId} />}
         {tab === "ask" && <ChatPanel courseId={courseId} />}
         {tab === "quiz" && (

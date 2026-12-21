@@ -13,22 +13,25 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   const chat = useChat(courseId);
   const materials = useMaterials(courseId);
   const [materialId, setMaterialId] = useState("");
-  const bottom = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null); // the part that scrolls
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const el = list.current;
+    el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [chat.messages.length, chat.threadId]);
 
   // While a reply is written, keep its end in view, unless the student has
   // scrolled up to read something else.
   const last = chat.messages.at(-1);
+  // (the saved reply, which adds the sources, counts as a change too).
   const streamed = last?.role === "assistant" && last.status === "streaming" ? last.text.length : 0;
+  const lastId = last?.id;
   useEffect(() => {
-    const rect = bottom.current?.getBoundingClientRect();
-    if (streamed && rect && rect.top < window.innerHeight + 200) {
-      bottom.current?.scrollIntoView({ block: "end" });
+    const el = list.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 250) {
+      el.scrollTop = el.scrollHeight;
     }
-  }, [streamed]);
+  }, [streamed, lastId]);
 
   const ready = materials.data?.filter((m) => m.status === "ready") ?? [];
 
@@ -40,7 +43,7 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Select
           value={chat.threadId ?? ""}
@@ -88,7 +91,10 @@ export function ChatPanel({ courseId }: { courseId: string }) {
         </Select>
       </div>
 
-      <div className="min-h-64 space-y-3 rounded-xl bg-stone-100/60 p-4">
+      <div
+        ref={list}
+        className="min-h-48 flex-1 space-y-3 overflow-y-auto overscroll-contain rounded-xl bg-stone-100/60 p-4"
+      >
         {chat.isLoading ? (
           <p className="flex justify-center py-16 text-stone-500">
             <Spinner />
@@ -103,7 +109,6 @@ export function ChatPanel({ courseId }: { courseId: string }) {
         ) : (
           chat.messages.map((m) => <MessageBubble key={m.id} message={m} />)
         )}
-        <div ref={bottom} />
       </div>
 
       <ChatInput

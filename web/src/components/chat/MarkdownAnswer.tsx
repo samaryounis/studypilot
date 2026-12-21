@@ -1,23 +1,16 @@
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Citation } from "@/lib/api/types";
-import { CITE_HREF, markersToLinks } from "@/lib/citations";
-import { CitationChip } from "./CitationChip";
+import { stripMarkers } from "@/lib/citations";
 
 /**
- * Renders an answer written in Markdown (bold, lists, tables, code) and turns
- * each [S1] marker into a clickable slide chip. Raw HTML in the answer is not
- * rendered (react-markdown escapes it), so model output cannot inject markup.
+ * Renders an answer written in Markdown (bold, lists, tables, code). The [S1]
+ * markers are left out: the sources are listed once, under the answer. Raw
+ * HTML in the answer is not rendered (react-markdown escapes it), so model
+ * output cannot inject markup.
  */
-export function MarkdownAnswer({ text, citations }: { text: string; citations: Citation[] }) {
-  const byMarker = new Map(citations.map((c) => [c.marker, c]));
-
+export function MarkdownAnswer({ text }: { text: string }) {
   const components: Components = {
     a({ href, children }) {
-      if (href?.startsWith(CITE_HREF)) {
-        const citation = byMarker.get(href.slice(CITE_HREF.length));
-        return citation ? <CitationChip citation={citation} /> : null;
-      }
       return (
         <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
           {children}
@@ -64,7 +57,7 @@ export function MarkdownAnswer({ text, citations }: { text: string; citations: C
   return (
     <div dir="auto" className="leading-relaxed">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-        {markersToLinks(text, citations)}
+        {stripMarkers(text)}
       </ReactMarkdown>
     </div>
   );

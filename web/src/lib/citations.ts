@@ -36,16 +36,26 @@ function mergeText(parts: AnswerPart[]): AnswerPart[] {
   return merged;
 }
 
-/** Link prefix that marks a Markdown link as a citation, not a web link. */
-export const CITE_HREF = "#cite-";
+/**
+ * The answer's text without its [S1] markers (and the space before each).
+ * The markers say which source backs what; the chat lists the sources once,
+ * under the answer, instead of repeating them through the text. A marker
+ * still being written at the end of a streamed reply ("[S") goes too.
+ */
+export function stripMarkers(text: string): string {
+  return text.replace(/[ \t]*\[S\d+\]/g, "").replace(/[ \t]*\[S?\d*$/, "");
+}
 
 /**
- * Rewrites each [S1] marker as a Markdown link "[S1](#cite-S1)", so a Markdown
- * renderer can draw it as a chip. Unknown markers are dropped, as above.
+ * Each slide once: two passages from the same slide (or the same range) are
+ * one source for the student. Keeps the order they were cited in.
  */
-export function markersToLinks(text: string, citations: Citation[]): string {
-  const known = new Set(citations.map((c) => c.marker));
-  return text.replace(MARKER, (_, marker: string) =>
-    known.has(marker) ? `[${marker}](${CITE_HREF}${marker})` : "",
-  );
+export function uniqueSources(citations: Citation[]): Citation[] {
+  const seen = new Set<string>();
+  return citations.filter((c) => {
+    const key = `${c.material_id}:${c.page_start}-${c.page_end}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
