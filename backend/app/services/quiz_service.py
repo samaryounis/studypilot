@@ -55,6 +55,11 @@ EXTRA_CALLS = 2  # retries per window when calls come back short
 GRACE_SEC = 30  # a timed quiz still takes answers this long after its deadline
 TIME_UP = "Time is up for this quiz."
 NOTHING_TO_REVIEW = "Nothing to review yet: every answer so far is right."
+RETRY_DELAYS = (3, 8)  # seconds to wait before asking a busy AI again
+SHORT_OF_TYPES = (
+    "The AI is busy and couldn't write all the questions you asked for. "
+    "Please try again in a minute."
+)
 
 
 class QuizService:
@@ -160,8 +165,12 @@ class QuizService:
         selected = await self._select_questions(user_id, chunks, plan)
         missing = self._missing_types(plan, selected)
         if missing:
-            await self._ensure_supply(material, chunks, missing)
+            failed = await self._ensure_supply(material, chunks, missing)
             selected = await self._select_questions(user_id, chunks, plan)
+            # Short of a type because the AI failed: say so, rather than
+            # quietly serving another type in its place.
+            if failed and self._missing_types(plan, selected):
+                raise AIUnavailable(SHORT_OF_TYPES)
         return selected
 
     @staticmethod
@@ -381,14 +390,15 @@ class QuizService:
 
     async def _ensure_supply(
         self, material: Material, chunks: list[Chunk], missing: Counter
-    ) -> None:
+    ) -> bool:
         """Generate the missing questions and save them to the shared bank.
 
         The slides are cut into windows that fit one AI call. The questions
         are dealt out over the windows, least-covered first, so the whole file
         gets asked about (not just its first slides) and repeat quizzes move
         on to new parts. Windows run in parallel, a few at a time; batches
-        within one window run in turn, so they can avoid each other's questions."""
+        within one window run in turn, so they can avoid each other's questions.
+        Returns whether any AI call failed (after retries)."""
         wanted = [t for t, k in self._generation_counts(missing).items() for _ in range(k)]
         windows = self._windows(chunks, len(wanted))
         coverage = [await self.questions.existing_texts([c.id for c in w]) for w in windows]
@@ -407,8 +417,7 @@ class QuizService:
                 if not +still:
                     break
                 counts = dict(_take(still, MAX_PER_CALL))
-                async with gate:
-                    batch = await self.generator.generate(sources, counts, existing)
+                batch = await self._generate(gate, sources, counts, existing)
                 if not batch:
                     break  # this part of the slides has nothing more to ask about
                 drafts += batch
@@ -431,6 +440,26 @@ class QuizService:
             await self.questions.insert_many(material.course_id, drafts)
         elif errors:
             raise errors[0]
+        return bool(errors)
+
+    async def _generate(
+        self,
+        gate: asyncio.Semaphore,
+        sources: list[ScoredChunk],
+        counts: dict[str, int],
+        existing: list[str],
+    ) -> list[QuestionDraft]:
+        """One AI call; when the AI is busy (it often is, for a few seconds),
+        wait and ask again. The wait does not hold a place in the gate."""
+        for delay in (*RETRY_DELAYS, None):
+            try:
+                async with gate:
+                    return await self.generator.generate(sources, counts, existing)
+            except AIUnavailable:
+                if delay is None:
+                    raise
+                await asyncio.sleep(delay)
+        raise AssertionError("unreachable")
 
     @staticmethod
     def _windows(chunks: list[Chunk], questions: int = 0) -> list[list[Chunk]]:

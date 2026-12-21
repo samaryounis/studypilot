@@ -338,3 +338,48 @@ async def test_a_bank_full_of_one_type_still_serves_the_others(client):
     await _quiz(client, material_id=material_id, counts={"mcq": 30})
     quiz = await _quiz(client, material_id=material_id, counts={"mcq": 1, "multi": 2})
     assert sorted(i["type"] for i in quiz["items"]) == ["mcq", "multi", "multi"]
+
+
+class _Busy:
+    """The real fake LLM, except that calls whose prompt mentions `needle`
+    fail the first `fails` times, like Gemini when it is overloaded."""
+
+    def __init__(self, inner, fails: int, needle: str = "true_false"):
+        self.inner, self.fails, self.needle = inner, fails, needle
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    async def generate_structured(self, tier, schema, messages, **kwargs):
+        prompt = " ".join(m["content"] for m in messages)
+        if self.needle in prompt and self.fails > 0:
+            from app.core.errors import AIUnavailable
+
+            self.fails -= 1
+            raise AIUnavailable("busy")
+        return await self.inner.generate_structured(tier, schema, messages, **kwargs)
+
+
+async def test_a_busy_ai_is_asked_again(client, monkeypatch):
+    monkeypatch.setattr("app.services.quiz_service.RETRY_DELAYS", (0, 0))
+    material_id = await _material(client)
+    state = client._transport.app.state
+    state.llm = _Busy(state.llm, fails=2)
+    quiz = await _quiz(client, material_id=material_id, counts={"true_false": 3, "mcq": 1})
+    assert sorted(i["type"] for i in quiz["items"]) == ["mcq"] + ["true_false"] * 3
+
+
+async def test_types_the_ai_could_not_write_are_not_swapped_for_others(client, monkeypatch):
+    monkeypatch.setattr("app.services.quiz_service.RETRY_DELAYS", (0, 0))
+    material_id = await _material(client)
+    await _quiz(client, material_id=material_id, counts={"mcq": 10})  # a bank of mcq
+    state = client._transport.app.state
+    # Calls about one part of the slides keep failing; the rest work, so only
+    # some of the questions get written.
+    state.llm = _Busy(state.llm, fails=99, needle="Quicksort partitions")
+    response = await client.post(
+        "/api/v1/quizzes",
+        json={"material_id": material_id, "counts": {"true_false": 3, "mcq": 20}},
+    )
+    assert response.status_code == 503
+    assert "couldn't write all the questions" in response.json()["error"]["message"]
