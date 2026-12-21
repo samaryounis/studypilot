@@ -8,6 +8,14 @@ export function percent(score: number | null | undefined): string {
   return `${Math.round(clamped * 100)}%`;
 }
 
+/** Points out of the number of questions, e.g. "7 / 10". Skipped questions
+ * count as 0. A half point (old short answers) shows as 6.5. */
+export function points(scores: number[], total: number): string {
+  const sum = scores.reduce((a, b) => a + b, 0);
+  const rounded = Math.round(sum * 10) / 10;
+  return `${rounded} / ${total}`;
+}
+
 /** "slide 4" or "slides 4–6". */
 export function pageLabel(start: number, end?: number | null): string {
   return end && end !== start ? `slides ${start}–${end}` : `slide ${start}`;

@@ -6,6 +6,7 @@ import {
   materialStatusLabel,
   pageLabel,
   percent,
+  points,
   shortDate,
 } from "@/lib/format";
 
@@ -65,5 +66,16 @@ describe("admin helpers", () => {
     const text = accessMessage("https://site.app", "a@b.co", "Sp-x");
     expect(text).toContain("Site: https://site.app");
     expect(text).toContain("Temporary password: Sp-x");
+  });
+});
+
+describe("points", () => {
+  it("adds the item scores out of the question count", () => {
+    expect(points([1, 0, 1, 1], 4)).toBe("3 / 4");
+    expect(points([1, 0.5, 1], 3)).toBe("2.5 / 3");
+  });
+  it("counts skipped questions in the total", () => {
+    expect(points([1], 10)).toBe("1 / 10");
+    expect(points([], 5)).toBe("0 / 5");
   });
 });

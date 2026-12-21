@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Quiz } from "@/lib/api/types";
-import { pageLabel, percent, verdictLabel } from "@/lib/format";
+import { pageLabel, percent, points, verdictLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -13,7 +13,13 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
     <div className="mt-2 space-y-6">
       <Card className="text-center">
         <p className="text-sm text-stone-500">Your score</p>
-        <p className="mt-1 text-5xl font-semibold tracking-tight">{percent(quiz.score)}</p>
+        <p className="mt-1 text-5xl font-semibold tracking-tight">
+          {points(
+            quiz.items.map((i) => i.result?.score ?? 0),
+            quiz.items.length,
+          )}
+        </p>
+        <p className="mt-1 text-lg font-medium text-stone-500">{percent(quiz.score)}</p>
         <p className="mt-2 text-sm text-stone-600">
           {toReview.length === 0
             ? "Every answer was right. Nice work."
