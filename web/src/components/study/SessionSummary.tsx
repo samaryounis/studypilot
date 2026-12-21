@@ -1,28 +1,34 @@
 import Link from "next/link";
 import type { Quiz } from "@/lib/api/types";
-import { pageLabel, percent, points, verdictLabel } from "@/lib/format";
+import { pageLabel, points, verdictLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { cn } from "@/lib/cn";
 import { ReviewSlide, VERDICT_TONE } from "./ReviewSlide";
+import { ScoreRing, scoreTone } from "./ScoreRing";
 
 export function SessionSummary({ quiz }: { quiz: Quiz }) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
   const correct = quiz.items.filter((i) => i.result?.verdict === "correct");
   const unanswered = quiz.items.filter((i) => !i.result?.answered).length;
+  const total = quiz.items.length;
+  const got = points(quiz.items.map((i) => i.result?.score ?? 0));
+  const fraction = quiz.score ?? (total ? got / total : 0);
 
   return (
     <div className="mt-2 space-y-6">
-      <Card className="text-center">
-        <p className="text-sm text-stone-500">Your score</p>
-        <p className="mt-1 text-5xl font-semibold tracking-tight">
-          {points(
-            quiz.items.map((i) => i.result?.score ?? 0),
-            quiz.items.length,
-          )}
+      <Card className="flex flex-col items-center text-center">
+        <p className="text-sm font-semibold text-stone-500">Your score</p>
+        <div className="mt-2">
+          <ScoreRing value={fraction} />
+        </div>
+        <p className="mt-1 text-sm font-semibold text-stone-500">
+          {got} of {total} correct
         </p>
-        <p className="mt-1 text-lg font-medium text-stone-500">{percent(quiz.score)}</p>
+        <p className="mt-3 text-2xl font-extrabold tracking-[-0.02em]">
+          {scoreTone(fraction).message}
+        </p>
         {unanswered > 0 && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             {quiz.deadline_at ? "Time ran out. " : ""}

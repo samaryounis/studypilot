@@ -72,13 +72,10 @@ describe("admin helpers", () => {
 });
 
 describe("points", () => {
-  it("adds the item scores out of the question count", () => {
-    expect(points([1, 0, 1, 1], 4)).toBe("3 / 4");
-    expect(points([1, 0.5, 1], 3)).toBe("2.5 / 3");
-  });
-  it("counts skipped questions in the total", () => {
-    expect(points([1], 10)).toBe("1 / 10");
-    expect(points([], 5)).toBe("0 / 5");
+  it("adds the item scores", () => {
+    expect(points([1, 0, 1, 1])).toBe(3);
+    expect(points([1, 0.5, 1])).toBe(2.5);
+    expect(points([])).toBe(0);
   });
 });
 

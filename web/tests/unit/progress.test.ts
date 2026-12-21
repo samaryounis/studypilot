@@ -3,6 +3,7 @@ import type { Citation } from "@/lib/api/types";
 import { courseTone, COURSE_TONES, shortName } from "@/lib/courseTone";
 import { weekLine } from "@/components/progress/MasteryRing";
 import { quizFor } from "@/components/chat/FollowUps";
+import { scoreTone } from "@/components/study/ScoreRing";
 
 const cite = (material_id: string, page_start: number, page_end = page_start): Citation => ({
   marker: `S${page_start}`,
@@ -57,5 +58,13 @@ describe("quizFor", () => {
       material_ids: ["a", "b"],
       count: 3,
     });
+  });
+});
+
+describe("scoreTone", () => {
+  it("is red, amber or green by the score", () => {
+    expect(scoreTone(0.13).message).toBe("Keep practicing!");
+    expect(scoreTone(0.67).message).toBe("Good effort!");
+    expect(scoreTone(0.8).message).toBe("Great job!");
   });
 });
