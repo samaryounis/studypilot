@@ -77,3 +77,13 @@ async def test_users_do_not_see_each_others_courses(auth_client):
 
 async def test_health_needs_no_sign_in(auth_client):
     assert (await auth_client.get("/api/v1/health")).status_code == 200
+
+
+async def test_users_cannot_rename_or_delete_each_others_courses(auth_client):
+    mine = bearer(make_token(email="me@uni.edu"))
+    theirs = bearer(make_token(email="friend@uni.edu"))
+    created = await auth_client.post("/api/v1/courses", json={"name": "Mine"}, headers=mine)
+    url = f"/api/v1/courses/{created.json()['id']}"
+    assert (await auth_client.patch(url, json={"name": "X"}, headers=theirs)).status_code == 404
+    assert (await auth_client.delete(url, headers=theirs)).status_code == 404
+    assert (await auth_client.get(url, headers=mine)).json()["name"] == "Mine"

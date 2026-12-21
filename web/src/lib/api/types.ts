@@ -7,6 +7,7 @@ type S = components["schemas"];
 export type Course = S["CourseOut"];
 export type CourseDetail = S["CourseDetailOut"];
 export type CourseCreate = S["CourseCreate"];
+export type CourseUpdate = S["CourseUpdate"];
 export type Material = S["MaterialOut"];
 export type MaterialUploaded = S["MaterialUploadedOut"];
 export type PageContent = S["PageContentOut"];

@@ -231,10 +231,12 @@ export interface paths {
         get: operations["get_course_api_v1_courses__course_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Course */
+        delete: operations["delete_course_api_v1_courses__course_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Rename Course */
+        patch: operations["rename_course_api_v1_courses__course_id__patch"];
         trace?: never;
     };
     "/api/v1/courses/{course_id}/materials": {
@@ -758,6 +760,11 @@ export interface components {
             weak_spots: components["schemas"]["WeakSpotOut"][];
             /** Week Change */
             week_change: number | null;
+        };
+        /** CourseUpdate */
+        CourseUpdate: {
+            /** Name */
+            name: string;
         };
         /** DayOut */
         DayOut: {
@@ -1807,6 +1814,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_course_api_v1_courses__course_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rename_course_api_v1_courses__course_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseOut"];
                 };
             };
             /** @description Validation Error */

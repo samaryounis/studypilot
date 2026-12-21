@@ -1,11 +1,17 @@
-"""CourseService: the course lifecycle (L3). MVP: create, list, detail.
+"""CourseService: the course lifecycle (L3). MVP: create, list, detail, rename, delete.
 Joining by invite code and member management come with multi-user."""
 
 from uuid import UUID
 
 from app.repositories.course_repo import CourseRepository
 from app.repositories.material_repo import MaterialRepository
-from app.schemas.courses import CourseCreate, CourseCreatedOut, CourseDetailOut, CourseOut
+from app.schemas.courses import (
+    CourseCreate,
+    CourseCreatedOut,
+    CourseDetailOut,
+    CourseOut,
+    CourseUpdate,
+)
 from app.services.access_service import AccessService
 
 
@@ -38,6 +44,17 @@ class CourseService:
         return CourseDetailOut(
             **_course_fields(course), role=access.role, material_count=len(materials)
         )
+
+    async def rename(self, user_id: UUID, course_id: UUID, data: CourseUpdate) -> CourseOut:
+        access = await self.access.require_admin(user_id, course_id)
+        course = await self.courses.rename(course_id, data.name.strip())
+        return CourseOut(**_course_fields(course), role=access.role)
+
+    async def delete(self, user_id: UUID, course_id: UUID) -> None:
+        """Hide the course from everyone. Its files, chats and quiz results stay
+        in the database, so a course deleted by mistake can be brought back."""
+        await self.access.require_admin(user_id, course_id)
+        await self.courses.archive(course_id)
 
 
 def _course_fields(course) -> dict:

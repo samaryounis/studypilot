@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMe } from "@/hooks/useAdmin";
+import { useDismiss } from "@/hooks/useDismiss";
 import { useSession } from "@/hooks/useSession";
 import { authEnabled, getSupabase } from "@/lib/supabase/client";
 
@@ -13,19 +14,11 @@ export function UserMenu() {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node))
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
+  useDismiss(
+    box,
+    open,
+    useCallback(() => setOpen(false), []),
+  );
 
   const email = session?.user.email ?? me.data?.email ?? "";
   const name = me.data?.display_name || email;

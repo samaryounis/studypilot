@@ -3,7 +3,7 @@
 import secrets
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import Course, CourseMember
@@ -59,10 +59,26 @@ class CourseRepository(BaseRepository):
         )
 
     async def get_membership(self, course_id: UUID, user_id: UUID) -> CourseMember | None:
+        """A deleted (archived) course has no members as far as the app goes."""
         return await self._one_or_none(
-            select(CourseMember).where(
-                CourseMember.course_id == course_id, CourseMember.user_id == user_id
+            select(CourseMember)
+            .join(Course, Course.id == CourseMember.course_id)
+            .where(
+                CourseMember.course_id == course_id,
+                CourseMember.user_id == user_id,
+                Course.archived_at.is_(None),
             )
+        )
+
+    async def rename(self, course_id: UUID, name: str) -> Course:
+        course = await self.get(course_id)
+        course.name = name
+        await self.session.flush()
+        return course
+
+    async def archive(self, course_id: UUID) -> None:
+        await self.session.execute(
+            update(Course).where(Course.id == course_id).values(archived_at=func.now())
         )
 
     async def course_ids_for(self, user_id: UUID) -> list[UUID]:

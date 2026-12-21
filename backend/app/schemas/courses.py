@@ -14,6 +14,12 @@ class CourseCreate(BaseModel):
     color: Annotated[str, Field(max_length=20)] | None = None
 
 
+class CourseUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+
+
 class CourseOut(BaseModel):
     id: UUID
     name: str
