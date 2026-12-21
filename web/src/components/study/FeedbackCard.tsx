@@ -1,8 +1,11 @@
-import Link from "next/link";
-import type { AnswerFeedback, Verdict } from "@/lib/api/types";
+"use client";
+
+import { useState } from "react";
+import type { AnswerFeedback, Citation, Verdict } from "@/lib/api/types";
 import { pageLabel, percent, verdictLabel } from "@/lib/format";
 import { Badge, type Tone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SlideDialog } from "@/components/viewer/SlideDialog";
 
 export const VERDICT_TONE: Record<Verdict, Tone> = {
   correct: "good",
@@ -54,23 +57,40 @@ export function FeedbackCard({
           </ul>
         </div>
       )}
-      {feedback.citation && (
-        <Link
-          href={feedback.citation.viewer_url}
-          target="_blank"
-          rel="noopener"
-          className="inline-block text-sm text-brand-600 hover:underline"
-        >
-          Review {feedback.citation.file_name},{" "}
-          {pageLabel(feedback.citation.page_start, feedback.citation.page_end)}{" "}
-          →
-        </Link>
-      )}
+      {feedback.citation && <ReviewSlide citation={feedback.citation} />}
       <div className="pt-1">
         <Button onClick={onNext} disabled={busy}>
           {isLast ? (busy ? "Scoring…" : "See my score") : "Next question"}
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Opens the source slide over the quiz (not a new tab or page), so the quiz
+ * is exactly where it was when the window closes. */
+export function ReviewSlide({
+  citation,
+  label,
+}: {
+  citation: Citation;
+  label?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-block text-start text-sm text-brand-600 hover:underline"
+      >
+        {label ?? (
+          <>
+            Review {citation.file_name}, {pageLabel(citation.page_start, citation.page_end)} →
+          </>
+        )}
+      </button>
+      {open && <SlideDialog citation={citation} onClose={() => setOpen(false)} />}
+    </>
   );
 }

@@ -4,7 +4,7 @@ import { pageLabel, percent, verdictLabel } from "@/lib/format";
 import { Badge } from "@/components/ui/Badge";
 import { buttonStyles } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { VERDICT_TONE } from "./FeedbackCard";
+import { ReviewSlide, VERDICT_TONE } from "./FeedbackCard";
 
 export function SessionSummary({ quiz }: { quiz: Quiz }) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
@@ -54,9 +54,10 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
                     <span dir="auto">{item.result.correct_answer}</span>
                   </p>
                   {item.result.citation && (
-                    <Link href={item.result.citation.viewer_url} className="text-brand-600 hover:underline">
-                      {pageLabel(item.result.citation.page_start, item.result.citation.page_end)}
-                    </Link>
+                    <ReviewSlide
+                      citation={item.result.citation}
+                      label={pageLabel(item.result.citation.page_start, item.result.citation.page_end)}
+                    />
                   )}
                 </div>
               )}
