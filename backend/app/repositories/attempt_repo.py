@@ -27,6 +27,7 @@ class LatestAnswer:
     material_id: UUID | None
     page: int | None
     slide_title: str | None
+    section_title: str | None  # the nearest title before it, for untitled slides
     file_name: str | None  # None when the file was deleted
 
 
@@ -91,7 +92,8 @@ class AttemptRepository(BaseRepository):
                 Question.chunk_id,
                 Chunk.material_id,
                 Chunk.page_start,
-                func.coalesce(Chunk.title, Chunk.section_title),
+                Chunk.title,
+                Chunk.section_title,
                 Material.file_name,
                 Material.deleted_at,
             )
@@ -116,11 +118,12 @@ class AttemptRepository(BaseRepository):
                 material_id=material_id,
                 page=page,
                 slide_title=title,
+                section_title=section,
                 file_name=None if deleted_at else file_name,
             )
             for (
-                qid, score, verdict, at, status, chunk_id, material_id, page, title, file_name,
-                deleted_at,
+                qid, score, verdict, at, status, chunk_id, material_id, page, title, section,
+                file_name, deleted_at,
             ) in rows
         ]  # fmt: skip
 

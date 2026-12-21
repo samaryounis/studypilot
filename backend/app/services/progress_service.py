@@ -14,6 +14,7 @@ from app.domain.mastery import (
     is_missed,
     mastery_change,
     rank_weak,
+    weak_spot_label,
 )
 from app.domain.streak import compute_streak, last_week
 from app.repositories.account_repo import AccountRepository
@@ -66,7 +67,7 @@ class ProgressService:
         slides shows once. Only slides that can still be opened count."""
 
         def label(a: LatestAnswer) -> str:
-            return a.slide_title or f"{a.file_name} · slide {a.page}"
+            return weak_spot_label(a.slide_title, a.section_title, a.file_name, a.page)
 
         openable = [a for a in missed if a.chunk_id and a.file_name]
         first: dict[tuple, LatestAnswer] = {}  # the slide a group opens on

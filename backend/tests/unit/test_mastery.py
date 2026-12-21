@@ -1,9 +1,11 @@
 from app.domain.mastery import (
     MissedQuestion,
     course_mastery,
+    is_generic_title,
     is_missed,
     mastery_change,
     rank_weak,
+    weak_spot_label,
 )
 
 
@@ -29,3 +31,18 @@ def test_weak_slides_most_misses_first_then_newest():
         MissedQuestion("c", 9), MissedQuestion("d", 3),
     ]  # fmt: skip
     assert rank_weak(misses, 3) == [("b", 2), ("c", 1), ("d", 1)]
+
+
+def test_titles_that_name_no_topic_are_generic():
+    for title in ["Today", "today's lecture", "Agenda", "Outline:", "Lecture 2", "Q&A",
+                  "Any questions?", "Thank you!", "ملخص", None, "  "]:  # fmt: skip
+        assert is_generic_title(title), title
+    for title in ["Software Lifecycle", "Today's weather API", "Master theorem"]:
+        assert not is_generic_title(title), title
+
+
+def test_weak_spot_label_falls_back_to_the_section_then_the_slide():
+    assert weak_spot_label("Waterfall model", "Lifecycles", "L1.pdf", 3) == "Waterfall model"
+    assert weak_spot_label("Today", "Requirements", "L1.pdf", 3) == "Requirements"
+    assert weak_spot_label("Today", None, "L1.pdf", 3) == "L1.pdf · slide 3"
+    assert weak_spot_label(None, "Outline", "L1.pdf", 7) == "L1.pdf · slide 7"

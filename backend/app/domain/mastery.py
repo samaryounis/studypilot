@@ -2,6 +2,7 @@
 so the unit is the question, and weak spots are grouped by source slide).
 Plain code, no I/O."""
 
+import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
@@ -46,3 +47,30 @@ def rank_weak(misses: Iterable[MissedQuestion], limit: int) -> list[tuple[object
         latest[miss.group] = max(latest.get(miss.group, miss.recency), miss.recency)
     ranked = sorted(counts, key=lambda g: (-counts[g], -latest[g]))
     return [(g, counts[g]) for g in ranked[:limit]]
+
+
+# Slide titles that name no topic: an agenda, a summary, a closing slide.
+_GENERIC = re.compile(
+    r"^(today('?s)?( (lecture|agenda|topics?|class|plan|outline))?|agenda|outline|overview"
+    r"|intro(duction)?|summary|recap|review|questions?|any questions|q ?& ?a|thank you|thanks"
+    r"|(table of )?contents|(learning )?objectives|goals|references|the end|discussion"
+    r"|(lecture|week|chapter|part|session) ?\d+"
+    r"|اليوم|المحتويات|المحتوى|ملخص|الملخص|أسئلة|اسئلة|شكرا|شكراً|مقدمة|المقدمة)$"
+)
+
+
+def is_generic_title(title: str | None) -> bool:
+    """True for an empty title or one like "Today" or "Outline"."""
+    if not title:
+        return True
+    normalized = " ".join(re.sub(r"[^\w\s&']", " ", title.lower()).split())
+    return not normalized or bool(_GENERIC.match(normalized))
+
+
+def weak_spot_label(title: str | None, section_title: str | None, file_name: str, page: int) -> str:
+    """What a slide to review is called: its title, else the title of its
+    part of the lecture, else the file and slide number."""
+    for candidate in (title, section_title):
+        if not is_generic_title(candidate):
+            return candidate.strip()  # type: ignore[union-attr]
+    return f"{file_name} · slide {page}"

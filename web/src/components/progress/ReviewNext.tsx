@@ -40,8 +40,15 @@ export function ReviewNext({ courseId }: { courseId: string }) {
             onClick={() => setOpen(asCitation(spot))}
             className="flex items-center justify-between gap-3 rounded-xl bg-brand-50 px-3 py-2.5 text-start text-[13px] font-semibold transition-colors hover:bg-brand-100"
           >
-            <span dir="auto" className="min-w-0 truncate">
-              {spot.label}
+            <span className="min-w-0">
+              <span dir="auto" className="block truncate">
+                {spot.label}
+              </span>
+              {spot.label !== where(spot) && (
+                <span className="block truncate text-xs font-medium text-stone-500">
+                  {where(spot)}
+                </span>
+              )}
             </span>
             <span className="shrink-0 text-brand-800">{spot.wrong} wrong</span>
           </button>
@@ -74,6 +81,11 @@ export function ReviewNext({ courseId }: { courseId: string }) {
       {open && <SlideDialog citation={open} onClose={() => setOpen(null)} />}
     </div>
   );
+}
+
+/** "Lecture_4.pdf · slide 9": where the slide is. */
+function where(spot: WeakSpot): string {
+  return `${spot.file_name} · slide ${spot.page}`;
 }
 
 function asCitation(spot: WeakSpot): Citation {
