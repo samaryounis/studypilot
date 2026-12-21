@@ -5,6 +5,7 @@ from app.domain.mastery import (
     is_missed,
     mastery_change,
     rank_weak,
+    slide_place,
     weak_spot_label,
 )
 
@@ -44,5 +45,14 @@ def test_titles_that_name_no_topic_are_generic():
 def test_weak_spot_label_falls_back_to_the_section_then_the_slide():
     assert weak_spot_label("Waterfall model", "Lifecycles", "L1.pdf", 3) == "Waterfall model"
     assert weak_spot_label("Today", "Requirements", "L1.pdf", 3) == "Requirements"
-    assert weak_spot_label("Today", None, "L1.pdf", 3) == "L1.pdf · slide 3"
-    assert weak_spot_label(None, "Outline", "L1.pdf", 7) == "L1.pdf · slide 7"
+    assert weak_spot_label("Today", None, "L1.pdf", 3) == "Slide 3 - L1"
+    assert weak_spot_label(None, "Outline", "L1.pdf", 7) == "Slide 7 - L1"
+
+
+def test_a_slide_place_starts_with_the_slide_then_the_lecture():
+    name = "Software Engineering - Lecture 1.pptx"
+    assert slide_place(name, 12) == "Slide 12 - Lecture 1 - Software Engineering"
+    assert slide_place("Lecture_4.pdf", 9) == "Slide 9 - Lecture 4"
+    assert slide_place("Week 3 | Networks.pdf", 2) == "Slide 2 - Week 3 - Networks"
+    assert slide_place("Normalization_AR.pptx", 1) == "Slide 1 - Normalization AR"
+    assert slide_place("notes", 5) == "Slide 5 - notes"

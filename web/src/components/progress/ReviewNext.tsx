@@ -44,9 +44,9 @@ export function ReviewNext({ courseId }: { courseId: string }) {
               <span dir="auto" className="block truncate">
                 {spot.label}
               </span>
-              {spot.label !== where(spot) && (
+              {spot.label !== spot.where && (
                 <span className="block truncate text-xs font-medium text-stone-500">
-                  {where(spot)}
+                  {spot.where}
                 </span>
               )}
             </span>
@@ -81,11 +81,6 @@ export function ReviewNext({ courseId }: { courseId: string }) {
       {open && <SlideDialog citation={open} onClose={() => setOpen(null)} />}
     </div>
   );
-}
-
-/** "Lecture_4.pdf · slide 9": where the slide is. */
-function where(spot: WeakSpot): string {
-  return `${spot.file_name} · slide ${spot.page}`;
 }
 
 function asCitation(spot: WeakSpot): Citation {

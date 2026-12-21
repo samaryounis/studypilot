@@ -1404,6 +1404,8 @@ export interface components {
             material_id: string;
             /** Page */
             page: number;
+            /** Where */
+            where: string;
             /** Wrong */
             wrong: number;
         };

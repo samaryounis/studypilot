@@ -73,4 +73,23 @@ def weak_spot_label(title: str | None, section_title: str | None, file_name: str
     for candidate in (title, section_title):
         if not is_generic_title(candidate):
             return candidate.strip()  # type: ignore[union-attr]
-    return f"{file_name} · slide {page}"
+    return slide_place(file_name, page)
+
+
+_PARTS = re.compile(r"\s+[-–—|]\s+")
+_LECTURE = re.compile(
+    r"^(lecture|lec|week|chapter|ch|part|session|unit|module|محاضرة|المحاضرة)\s*\d+",
+    re.IGNORECASE,
+)
+
+
+def slide_place(file_name: str, page: int) -> str:
+    """Where a slide is, number first so it survives being cut short:
+    "Software Engineering - Lecture 1.pptx", 12 → "Slide 12 - Lecture 1 -
+    Software Engineering" (the lecture part of the name comes first)."""
+    stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name
+    stem = " ".join(stem.replace("_", " ").split()) or file_name
+    parts = [p for p in _PARTS.split(stem) if p]
+    lecture = [p for p in parts if _LECTURE.match(p)]
+    parts = lecture[:1] + [p for p in parts if p not in lecture[:1]]
+    return " - ".join([f"Slide {page}", *parts])

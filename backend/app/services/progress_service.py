@@ -14,6 +14,7 @@ from app.domain.mastery import (
     is_missed,
     mastery_change,
     rank_weak,
+    slide_place,
     weak_spot_label,
 )
 from app.domain.streak import compute_streak, last_week
@@ -83,6 +84,7 @@ class ProgressService:
         return [
             WeakSpotOut(
                 label=group[1],
+                where=slide_place(first[group].file_name, first[group].page),
                 wrong=wrong,
                 material_id=first[group].material_id,
                 file_name=first[group].file_name,

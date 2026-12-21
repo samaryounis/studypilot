@@ -10,7 +10,8 @@ from app.schemas.quiz import MAX_MINUTES, MAX_QUIZ_QUESTIONS
 class WeakSpotOut(BaseModel):
     """A slide whose questions the student keeps missing."""
 
-    label: str  # the slide's title, or "file · slide N"
+    label: str  # the slide's title, or where it is (as `where`)
+    where: str  # "Slide 12 - Lecture 1 - Software Engineering"
     wrong: int  # questions from it whose latest answer was not right
     material_id: UUID
     file_name: str

@@ -2379,6 +2379,10 @@
             "title": "Page",
             "type": "integer"
           },
+          "where": {
+            "title": "Where",
+            "type": "string"
+          },
           "wrong": {
             "title": "Wrong",
             "type": "integer"
@@ -2386,6 +2390,7 @@
         },
         "required": [
           "label",
+          "where",
           "wrong",
           "material_id",
           "file_name",
