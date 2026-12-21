@@ -11,7 +11,6 @@ import { ChatInput } from "./ChatInput";
 import { FollowUps } from "./FollowUps";
 import { MessageBubble } from "./MessageBubble";
 
-const LOW = 5; // say how many questions are left once this few remain
 
 export function ChatPanel({ courseId }: { courseId: string }) {
   const chat = useChat(courseId);
@@ -151,11 +150,10 @@ export function ChatPanel({ courseId }: { courseId: string }) {
 
       <div className="shrink-0 border-t border-stone-100 px-4 py-4 sm:px-5">
         <ChatInput onSend={send} disabled={chat.isSending || questionsLeft === 0} />
-        {questionsLeft !== null && questionsLeft <= LOW && (
+        {/* No count while questions are left: only why sending is off. */}
+        {questionsLeft === 0 && (
           <p className="mt-2 text-xs text-stone-500" aria-live="polite">
-            {questionsLeft === 0
-              ? "You’ve asked today’s questions. You can ask more after midnight."
-              : `${questionsLeft} ${questionsLeft === 1 ? "question" : "questions"} left today.`}
+            You’ve asked today’s questions. You can ask more after midnight.
           </p>
         )}
       </div>

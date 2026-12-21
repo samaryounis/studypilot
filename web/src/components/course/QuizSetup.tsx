@@ -235,13 +235,10 @@ export function QuizSetup({
           </p>
         )}
         <ErrorNote error={create.error} />
-        {quizzesLeft !== null && (
-          <p
-            className={`text-sm ${quizzesLeft === 0 ? "text-amber-800" : "text-stone-500"}`}
-          >
-            {quizzesLeft === 0
-              ? "You’ve started today’s quizzes. You can start more after midnight."
-              : `${quizzesLeft} ${quizzesLeft === 1 ? "quiz" : "quizzes"} left today.`}
+        {/* No count while quizzes are left: only why the button is off. */}
+        {quizzesLeft === 0 && (
+          <p className="text-sm text-amber-800">
+            You’ve started today’s quizzes. You can start more after midnight.
           </p>
         )}
         <Button
