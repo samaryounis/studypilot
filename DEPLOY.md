@@ -39,29 +39,24 @@ read or change them; only the API (the tables' owner) can.
 3. Deploy. When it's live, `https://<service>.onrender.com/api/v1/health`
    shows `{"status":"ok","db":"ok",...}`.
 
-## 2b. Hugging Face Spaces (API, instead of Render; no card needed)
+## 2b. Railway (API, instead of Render; no card during the trial)
 
-A Docker Space runs the same image. Catch: Spaces allow outbound connections
-only on ports 80, 443 and 8080 by default, and Postgres needs 5432, so Hugging
-Face staff must open 5432 for the Space (ask on discuss.huggingface.co).
-Until then the Space fails at `alembic upgrade head` with a connection timeout.
+Hugging Face Docker Spaces now need a paid plan, so the no-card option is Railway
+(30-day trial with $5 of credit; the service sleeps when idle to save it).
 
-1. huggingface.co → **New Space**: name `studypilot-api`, SDK **Docker**
-   (Blank), hardware **CPU basic (free)**, visibility **Public** (the website
-   must reach it; the Space's files are visible, but they hold no secrets).
-2. Space → **Settings → Variables and secrets**: add the six values from the
-   Render table as **Secrets**, plus these as **Variables**: `APP_ENV=production`,
+1. railway.com → log in with GitHub → **New project → Empty project**, add a
+   service `studypilot-api`.
+2. Service **Settings**: Dockerfile path `Dockerfile`, health check path
+   `/api/v1/health` (timeout 300), **Serverless / App sleeping** on, region EU West.
+3. **Variables**: the six from the Render table plus `APP_ENV=production`,
    `AUTH_MODE=supabase`, `STORAGE_PROVIDER=supabase`, `LLM_PROVIDER=gemini`,
-   `EMBEDDING_PROVIDER=gemini`, `RELEVANCE_MIN_SIMILARITY=0.60`.
-3. huggingface.co → **Settings → Access Tokens**: create a **Write** token.
-4. GitHub repo → **Settings → Secrets and variables → Actions**:
-   secret `HF_TOKEN` = the token; variable `HF_SPACE` = `<hf-user>/studypilot-api`.
-5. GitHub → **Actions → Deploy API to Hugging Face → Run workflow**. It copies
-   `backend/` into the Space (and again on every push that changes `backend/`).
-6. The API's URL is `https://<hf-user>-studypilot-api.hf.space`; check
-   `/api/v1/health`. Use this URL wherever the guide says `<service>.onrender.com`.
+   `EMBEDDING_PROVIDER=gemini`, `RELEVANCE_MIN_SIMILARITY=0.60`, `PORT=8080`.
+4. **Networking → Generate domain** (port 8080).
+5. Deploy from `backend/` with the Railway CLI: `railway up --service studypilot-api`.
+   Use the `*.up.railway.app` URL wherever this guide says `<service>.onrender.com`.
 
-A free Space sleeps after 48 hours without visits.
+The container first runs `python -m app.wake`, which wakes a hibernated free
+Supabase project over HTTP and waits for the database before migrations.
 
 ## 3. Vercel (website)
 
