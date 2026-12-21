@@ -3,7 +3,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, func, select, update
 
-from app.db.models import Chunk, Material
+from app.db.models import Chunk, Course, Material
 from app.repositories.base import BaseRepository
 
 IN_PROGRESS = ("uploaded", "parsing", "embedding")
@@ -49,6 +49,20 @@ class MaterialRepository(BaseRepository):
                 Material.deleted_at.is_(None),
             )
         )
+
+    async def ready_ids(self) -> list[UUID]:
+        """Every processed file of a course still in use, oldest first."""
+        rows = await self.session.execute(
+            select(Material.id)
+            .join(Course, Course.id == Material.course_id)
+            .where(
+                Material.status == "ready",
+                Material.deleted_at.is_(None),
+                Course.archived_at.is_(None),
+            )
+            .order_by(Material.created_at)
+        )
+        return list(rows.scalars())
 
     async def list_for_course(self, course_id: UUID, status: str | None = None) -> list[Material]:
         query = select(Material).where(

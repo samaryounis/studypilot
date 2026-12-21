@@ -151,7 +151,8 @@ class ExtractiveFakeLLM(LLMClient):
             elif kind == "true_false":
                 questions.append({
                     "type": "true_false", "source": label, "correct_index": 0,
-                    "question": f"True or false: {sentence}", "options": ["True", "False"],
+                    "question": f"True or false (#{serial}): {sentence}",
+                    "options": ["True", "False"],
                     "reference_answer": "True",
                     "explanation": f"True. The slides state: {sentence}",
                 })  # fmt: skip

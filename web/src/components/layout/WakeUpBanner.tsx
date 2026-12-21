@@ -10,7 +10,7 @@ export function WakeUpBanner() {
   return (
     <div role="status" className="flex shrink-0 items-center justify-center gap-2 bg-amber-50 px-4 py-2 text-sm text-amber-900">
       <Spinner className="size-3" />
-      Still working… If StudyPilot was idle, the server takes up to a minute to wake up.
+      Still working… This can take a little longer when the AI is busy.
     </div>
   );
 }

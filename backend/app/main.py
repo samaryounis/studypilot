@@ -21,10 +21,12 @@ from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
 from app.core.security import JWTVerifier
-from app.db.session import create_engine_from_settings, create_session_factory
+from app.db.session import create_engine_from_settings, create_session_factory, session_scope
 from app.ingestion.pipeline import IngestionPipeline
 from app.ingestion.storage import LocalStorage
 from app.ingestion.supabase_storage import SupabaseStorage
+from app.jobs.question_prep import prepare_questions
+from app.repositories.material_repo import MaterialRepository
 
 
 async def build_storage(settings: Settings):
@@ -63,6 +65,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if settings.auth_mode == "supabase"
             else None
         )
+        app.state.settings = settings
         app.state.pipeline = IngestionPipeline(
             app.state.session_factory, app.state.storage, app.state.embedder, Clock()
         )
@@ -73,6 +76,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             async def catch_up() -> None:
                 await app.state.pipeline.resume_stuck()
                 await app.state.pipeline.reembed_stale()
+                # Files from before questions were written ahead (only writes
+                # where a file is short, so usually no AI call at all).
+                async with session_scope(app.state.session_factory) as session:
+                    ready = await MaterialRepository(session).ready_ids()
+                await prepare_questions(app, ready)
 
             resume = asyncio.create_task(catch_up())
         yield

@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     supabase_secret_key: SecretStr | None = None
     max_upload_mb: int = 50
     resume_ingestion_on_startup: bool = True
+    # Write questions ahead of time (after an upload and after each quiz), so
+    # starting a quiz rarely waits for the AI.
+    prepare_questions: bool = True
 
     # AI providers: "gemini" (real) or "fake" (offline: no key, no cost, for tests).
     embedding_provider: str = "fake"

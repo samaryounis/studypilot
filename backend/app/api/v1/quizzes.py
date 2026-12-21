@@ -1,8 +1,9 @@
 from uuid import UUID
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, BackgroundTasks, Request, status
 
 from app.api.deps import ServicesDep, UserDep
+from app.jobs.question_prep import prepare_questions
 from app.schemas.progress import ReviewQuizCreate
 from app.schemas.quiz import (
     AnswerFeedbackOut,
@@ -18,9 +19,18 @@ router = APIRouter(prefix="/quizzes", tags=["quizzes"])
 
 
 @router.post("", response_model=QuizOut, status_code=status.HTTP_201_CREATED)
-async def create_quiz(body: QuizCreate, user: UserDep, services: ServicesDep) -> QuizOut:
+async def create_quiz(
+    body: QuizCreate,
+    user: UserDep,
+    services: ServicesDep,
+    request: Request,
+    background: BackgroundTasks,
+) -> QuizOut:
     await services.usage.ensure_can_quiz(user)
-    return await services.quizzes.create_quiz(user.id, body)
+    quiz = await services.quizzes.create_quiz(user.id, body)
+    # After the answer is sent: refill what this quiz used, for the next one.
+    background.add_task(prepare_questions, request.app, quiz.material_ids, user.id)
+    return quiz
 
 
 @router.post("/review", response_model=QuizOut, status_code=status.HTTP_201_CREATED)

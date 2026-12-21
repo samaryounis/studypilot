@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from app.core.types import QuestionDraft
 from app.services import quiz_service
-from app.services.quiz_service import QuizService, _take
+from app.services.quiz_service import QuizService, _take, slide_windows
 
 
 def _chunk(page: int, tokens: int = 100):
@@ -67,9 +67,9 @@ async def test_short_calls_are_topped_up():
 
 async def test_windows_split_the_file_by_text_budget(monkeypatch):
     monkeypatch.setattr(quiz_service, "GENERATION_TOKEN_BUDGET", 250)
-    windows = QuizService._windows([_chunk(p) for p in range(1, 6)])
+    windows = slide_windows([_chunk(p) for p in range(1, 6)])
     assert [[c.page_start for c in w] for w in windows] == [[1, 2], [3, 4], [5]]
-    assert QuizService._windows([]) == []
+    assert slide_windows([]) == []
 
 
 def test_take_spreads_types_and_respects_the_limit():
@@ -80,8 +80,8 @@ def test_take_spreads_types_and_respects_the_limit():
 
 def test_a_big_quiz_cuts_a_small_file_into_more_windows():
     chunks = [_chunk(p, tokens=100) for p in range(1, 21)]  # 2,000 tokens: one window
-    assert len(QuizService._windows(chunks)) == 1
-    windows = QuizService._windows(chunks, questions=40)  # ~10 questions per window
+    assert len(slide_windows(chunks)) == 1
+    windows = slide_windows(chunks, questions=40)  # ~10 questions per window
     assert len(windows) == 4
     assert [c.page_start for w in windows for c in w] == list(range(1, 21))  # all, in order
-    assert len(QuizService._windows(chunks[:2], questions=40)) == 2  # never more than slides
+    assert len(slide_windows(chunks[:2], questions=40)) == 2  # never more than slides

@@ -3,10 +3,10 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import case, select
+from sqlalchemy import case, func, select
 
 from app.core.types import QuestionDraft
-from app.db.models import Attempt, Question
+from app.db.models import Attempt, Question, Quiz, QuizItem
 from app.repositories.base import BaseRepository
 
 
@@ -66,6 +66,27 @@ class QuestionRepository(BaseRepository):
             .limit(limit)
         )
         return list(rows.scalars())
+
+    async def count_by_type(
+        self, chunk_ids: Sequence[UUID], user_id: UUID | None = None
+    ) -> dict[str, int]:
+        """Active questions on these slides, per type; with user_id, only the
+        ones this student has not been given yet (in a quiz, or answered)."""
+        query = select(Question.type, func.count()).where(
+            Question.chunk_id.in_(chunk_ids), Question.status == "active"
+        )
+        if user_id is not None:
+            answered = select(Attempt.id).where(
+                Attempt.question_id == Question.id, Attempt.user_id == user_id
+            )
+            served = (
+                select(QuizItem.id)
+                .join(Quiz, Quiz.id == QuizItem.quiz_id)
+                .where(QuizItem.question_id == Question.id, Quiz.user_id == user_id)
+            )
+            query = query.where(~answered.exists(), ~served.exists())
+        rows = await self.session.execute(query.group_by(Question.type))
+        return {kind: n for kind, n in rows.all()}
 
     async def existing_texts(self, chunk_ids: Sequence[UUID]) -> list[str]:
         """Passed to the generator so it does not write duplicates."""

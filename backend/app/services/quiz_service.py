@@ -400,7 +400,7 @@ class QuizService:
         within one window run in turn, so they can avoid each other's questions.
         Returns whether any AI call failed (after retries)."""
         wanted = [t for t, k in self._generation_counts(missing).items() for _ in range(k)]
-        windows = self._windows(chunks, len(wanted))
+        windows = slide_windows(chunks, len(wanted))
         coverage = [await self.questions.existing_texts([c.id for c in w]) for w in windows]
         order = sorted(range(len(windows)), key=lambda i: len(coverage[i]))  # stable
         jobs = {i: wanted[n :: len(order)] for n, i in enumerate(order)}
@@ -460,29 +460,6 @@ class QuizService:
                     raise
                 await asyncio.sleep(delay)
         raise AssertionError("unreachable")
-
-    @staticmethod
-    def _windows(chunks: list[Chunk], questions: int = 0) -> list[list[Chunk]]:
-        """Consecutive slides, each group within one AI call's text budget.
-        A big quiz on a small file gets smaller groups too (about one per
-        MAX_PER_CALL questions): each call then focuses on its own slides, so
-        the questions repeat less, and the groups run in parallel."""
-        total = sum(c.token_count for c in chunks)
-        wanted = min(len(chunks), -(-questions // MAX_PER_CALL))
-        budget = (
-            min(GENERATION_TOKEN_BUDGET, -(-total // wanted))
-            if wanted > 1
-            else (GENERATION_TOKEN_BUDGET)
-        )
-        windows: list[list[Chunk]] = [[]]
-        used = 0
-        for chunk in chunks:
-            if windows[-1] and used + chunk.token_count > budget:
-                windows.append([])
-                used = 0
-            windows[-1].append(chunk)
-            used += chunk.token_count
-        return windows if windows[0] else []
 
     # ---- helpers ----------------------------------------------------------
 
@@ -572,3 +549,26 @@ def _take(counts: Counter, limit: int) -> Counter:
                 taken[kind] += 1
                 left[kind] -= 1
     return taken
+
+
+def slide_windows(chunks: list[Chunk], questions: int = 0) -> list[list[Chunk]]:
+    """Consecutive slides, each group within one AI call's text budget.
+    A big quiz on a small file gets smaller groups too (about one per
+    MAX_PER_CALL questions): each call then focuses on its own slides, so
+    the questions repeat less, and the groups run in parallel."""
+    total = sum(c.token_count for c in chunks)
+    wanted = min(len(chunks), -(-questions // MAX_PER_CALL))
+    budget = (
+        min(GENERATION_TOKEN_BUDGET, -(-total // wanted))
+        if wanted > 1
+        else (GENERATION_TOKEN_BUDGET)
+    )
+    windows: list[list[Chunk]] = [[]]
+    used = 0
+    for chunk in chunks:
+        if windows[-1] and used + chunk.token_count > budget:
+            windows.append([])
+            used = 0
+        windows[-1].append(chunk)
+        used += chunk.token_count
+    return windows if windows[0] else []
