@@ -1,5 +1,6 @@
 """Group chat summaries (spec §6.12): the Group page. A student's imported
-chat and summaries are their own; nothing here belongs to a course."""
+chats (say WhatsApp and Telegram) and summaries are their own; nothing here
+belongs to a course."""
 
 import io
 import zipfile
@@ -35,7 +36,10 @@ def _from_zip(data: bytes) -> str:
         n for n in archive.namelist() if n.lower().endswith((".txt", ".json")) and "/." not in n
     ]
     if not names:
-        raise ValidationFailed("There's no chat (.txt) in this .zip file.")
+        raise ValidationFailed(
+            "There's no chat in this .zip file. From Telegram, export it as "
+            '"Machine-readable JSON" and upload result.json.'
+        )
     names.sort(key=lambda n: (not n.lower().endswith("_chat.txt"), len(n)))
     with archive.open(names[0]) as handle:
         text = handle.read(MAX_TEXT + 1)
@@ -62,8 +66,11 @@ async def import_chat(
 ) -> ChatImportOut:
     """An exported chat as a file (.txt or .zip from WhatsApp, .json from
     Telegram), or pasted text. Phone numbers and emails are removed before
-    it is stored; it is deleted after 30 days."""
+    it is stored; it is deleted after 30 days. A newer export of a group the
+    student already has replaces it."""
+    filename = None
     if file is not None:
+        filename = file.filename
         data = await file.read(MAX_FILE + 1)
         if len(data) > MAX_FILE:
             raise ValidationFailed("This file is too large. Export the chat without media.")
@@ -73,7 +80,7 @@ async def import_chat(
         content = text
     else:
         raise ValidationFailed("Choose the exported chat file, or paste the messages.")
-    return await services.summaries.import_chat(user, content)
+    return await services.summaries.import_chat(user, content, filename=filename)
 
 
 @router.delete("/chat-imports/{import_id}", status_code=NO_CONTENT)

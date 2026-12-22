@@ -5,83 +5,87 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote, Loading, Spinner } from "@/components/ui/Feedback";
 import { useGroup, useGroupActions } from "@/hooks/useGroup";
 import { RANGES, type RangeDays } from "@/lib/api/group";
+import type { ChatImport } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
+import { ChatList } from "./ChatList";
 import { ImportBox } from "./ImportBox";
 import { SummaryView } from "./SummaryView";
 
-const dayMonth = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-});
-
-/** The Group page: import the class group chat (usually the whole year's,
- * about every course), then summarize its last days. */
+/** The Group page: the student's class group chats (WhatsApp, Telegram or
+ * both, usually about every course), and one summary of their last days. */
 export function GroupPanel() {
   const group = useGroup();
   const actions = useGroupActions();
   const [days, setDays] = useState<RangeDays>(1);
-  const [replacing, setReplacing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<ChatImport | null>(null);
 
   if (group.isPending) return <Loading />;
   if (group.isError) return <ErrorNote error={group.error} />;
-  const { chat_import: chat, summary, summaries_left_today: left } = group.data;
+  const {
+    chats,
+    max_chats: max,
+    summary,
+    summaries_left_today: left,
+  } = group.data;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink">
-          Group chat
+          Group chats
         </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Your class group talks about every course. Import it to get the
-          deadlines, things to do and announcements, each with its course, and
-          add them to your planner in one tap. Only you can see your chat and
-          summaries.
+          Your class groups talk about every course. Import them from WhatsApp
+          and Telegram, and one summary reads them all: deadlines, things to do
+          and announcements, each with its course, ready to add to your planner.
+          Only you can see your chats and summaries.
         </p>
       </div>
 
-      {!chat || replacing ? (
-        <ImportBox onDone={() => setReplacing(false)} />
+      {chats.length === 0 ? (
+        <ImportBox onDone={setAdded} />
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-stone-200 px-4 py-3 text-sm">
-            <span className="text-stone-700">
-              💬{" "}
-              <b>
-                {chat.message_count.toLocaleString()}{" "}
-                {chat.message_count === 1 ? "message" : "messages"}
-              </b>{" "}
-              · {dayMonth.format(new Date(chat.first_at))} –{" "}
-              {dayMonth.format(new Date(chat.last_at))}
-            </span>
-            <span className="text-xs text-stone-500">
-              Deleted automatically on{" "}
-              {dayMonth.format(new Date(chat.expires_at))}
-            </span>
-            <span className="ms-auto flex gap-2">
+          <ChatList chats={chats} />
+          {added && !adding && (
+            <p role="status" className="text-sm text-emerald-800" dir="auto">
+              {added.replaced
+                ? `Updated “${added.name}” with the newer export.`
+                : `Added “${added.name}”.`}
+            </p>
+          )}
+          {adding ? (
+            <ImportBox
+              more
+              onDone={(chat) => {
+                setAdded(chat);
+                setAdding(false);
+              }}
+              onCancel={() => setAdding(false)}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={() => setReplacing(true)}
+                onClick={() => {
+                  setAdded(null);
+                  setAdding(true);
+                }}
               >
-                Import newer chat
+                + Add or update a chat
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={actions.deleteChat.isPending}
-                onClick={() =>
-                  window.confirm(
-                    "Delete the imported chat now? The summary stays.",
-                  ) && actions.deleteChat.mutate(chat.id)
-                }
-              >
-                Delete chat
-              </Button>
-            </span>
-          </div>
+              {chats.length >= max && (
+                <span className="text-xs text-stone-500">
+                  {max} chats is the most. A newer export of one of them still
+                  works; to add another group, delete one first.
+                </span>
+              )}
+            </div>
+          )}
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
             <div
               role="radiogroup"
               aria-label="Days to summarize"
@@ -111,7 +115,10 @@ export function GroupPanel() {
             >
               {actions.summarize.isPending ? (
                 <span className="flex items-center gap-2">
-                  <Spinner /> Reading the chat…
+                  <Spinner />{" "}
+                  {chats.length > 1
+                    ? "Reading the chats…"
+                    : "Reading the chat…"}
                 </span>
               ) : summary ? (
                 "Summarize again"
@@ -130,20 +137,16 @@ export function GroupPanel() {
           {actions.summarize.isError && (
             <ErrorNote error={actions.summarize.error} />
           )}
-          {actions.deleteChat.isError && (
-            <ErrorNote error={actions.deleteChat.error} />
-          )}
         </div>
       )}
 
       {summary ? (
         <SummaryView summary={summary} />
       ) : (
-        chat &&
-        !replacing && (
+        chats.length > 0 && (
           <p className="text-sm text-stone-500">
-            Choose how many days, then press Summarize. It takes about 15
-            seconds.
+            Choose how many days, then press Summarize. It reads all your chats
+            and takes about 15 seconds.
           </p>
         )
       )}

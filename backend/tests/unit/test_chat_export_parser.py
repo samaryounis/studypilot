@@ -5,9 +5,11 @@ import json
 from datetime import UTC, datetime
 
 from app.domain.chat_export_parser import (
+    chat_name,
     detect_format,
     filter_window,
     last_n_days,
+    name_from_filename,
     parse_chat,
     redact_contacts,
 )
@@ -91,6 +93,20 @@ def test_telegram_text_and_json():
     chat = parse_chat(json.dumps(data), TZ)
     assert chat.format == "telegram_json"
     assert [(m.author, m.text) for m in chat.messages] == [("Dr. Ahmed", "Lab is in room 204")]
+    assert chat.name == "CS 311"
+    assert parse_chat(TELEGRAM_TEXT, TZ).name is None  # copied text has no name
+
+
+def test_chat_names_from_file_names():
+    assert name_from_filename("WhatsApp Chat with SE Batch 2026.txt") == "SE Batch 2026"
+    assert name_from_filename("WhatsApp Chat - دفعة هندسة البرمجيات.zip") == "دفعة هندسة البرمجيات"
+    assert name_from_filename("C:\\Downloads\\دردشة واتساب مع CS 311 (1).txt") == "CS 311"
+    # Names that say nothing about the group.
+    for generic in ("_chat.txt", "result.json", "messages.txt", "ChatExport_2026-12-22.zip", None):
+        assert name_from_filename(generic) is None
+    # A chat with an unsaved contact is named by their number: never kept.
+    assert name_from_filename("WhatsApp Chat with +20 100 123 4567.txt") is None
+    assert chat_name("Batch 26 – call 01001234567") == "Batch 26 – call [number removed]"
 
 
 def test_unknown_text_gives_no_messages():

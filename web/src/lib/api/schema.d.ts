@@ -137,7 +137,8 @@ export interface paths {
          * Import Chat
          * @description An exported chat as a file (.txt or .zip from WhatsApp, .json from
          *     Telegram), or pasted text. Phone numbers and emails are removed before
-         *     it is stored; it is deleted after 30 days.
+         *     it is stored; it is deleted after 30 days. A newer export of a group the
+         *     student already has replaces it.
          */
         post: operations["import_chat_api_v1_chat_imports_post"];
         delete?: never;
@@ -1348,6 +1349,11 @@ export interface components {
         /** ChatImportOut */
         ChatImportOut: {
             /**
+             * App
+             * @enum {string}
+             */
+            app: "whatsapp" | "telegram";
+            /**
              * Created At
              * Format: date-time
              */
@@ -1376,6 +1382,13 @@ export interface components {
             last_at: string;
             /** Message Count */
             message_count: number;
+            /** Name */
+            name: string;
+            /**
+             * Replaced
+             * @default false
+             */
+            replaced: boolean;
         };
         /** CitationOut */
         CitationOut: {
@@ -1678,10 +1691,13 @@ export interface components {
         };
         /**
          * GroupOut
-         * @description The Group page: the student's imported chat, and their latest summary.
+         * @description The Group page: the student's imported chats, and their latest summary.
          */
         GroupOut: {
-            chat_import: components["schemas"]["ChatImportOut"] | null;
+            /** Chats */
+            chats: components["schemas"]["ChatImportOut"][];
+            /** Max Chats */
+            max_chats: number;
             /** Summaries Left Today */
             summaries_left_today: number | null;
             summary: components["schemas"]["SummaryOut"] | null;
@@ -2498,6 +2514,8 @@ export interface components {
         };
         /** SummaryOut */
         SummaryOut: {
+            /** Chat Count */
+            chat_count: number;
             /**
              * Created At
              * Format: date-time

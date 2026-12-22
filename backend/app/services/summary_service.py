@@ -1,11 +1,12 @@
 """SummaryService: the Group page. A student imports their exported class
-group chat (WhatsApp or Telegram), usually the whole year's group about all
-their courses; phone numbers and emails are removed at once,
-and the messages are kept for 30 days at most. A summary covers the chat's
-last 1, 2 or 3 days, week, two weeks or month (quiet groups need the longer
-ones), so an export from yesterday still works; it lists deadlines,
-action items and announcements, each with the student's course it is
-about when one fits, to add to their planner or dismiss. Chats and
+group chats (WhatsApp, Telegram or both), usually the batch's groups about
+all their courses; phone numbers and emails are removed at once, and the
+messages are kept for 30 days at most. A newer export of a group they
+already have replaces it. One summary reads all their chats: the last 1, 2
+or 3 days, week, two weeks or month up to the newest message (quiet groups
+need the longer ones), so an export from yesterday still works; it lists
+deadlines, action items and announcements, each with the student's course
+it is about when one fits, to add to their planner or dismiss. Chats and
 summaries are the student's own: nobody else sees them.
 
 Deviation from the plan, kept simple for now: no "map-reduce" for very long
@@ -20,7 +21,7 @@ from app.core.clock import Clock
 from app.core.errors import Conflict, NotFound, QuotaExceeded, ValidationFailed
 from app.core.types import CurrentUser
 from app.db.models import ChatImport, ChatSummary, ChatSummaryItem, ChatSummaryItemState
-from app.domain.chat_export_parser import Message, last_n_days, parse_chat
+from app.domain.chat_export_parser import Message, last_n_days, name_from_filename, parse_chat
 from app.repositories.account_repo import AccountRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.summary_repo import SummaryRepository
@@ -38,13 +39,14 @@ from app.services.task_service import TaskService
 DEFAULT_TZ = "Africa/Cairo"
 KEEP_DAYS = 30
 MAX_MESSAGES = 50_000
+MAX_CHATS = 5
 EVENT_TYPES = {"quiz", "assignment", "project", "exam", "deadline", "other"}
 
 UNREADABLE = (
     "We couldn't find any messages in this file. In WhatsApp open the group, "
     'tap ⋮ (or the group name on iPhone) → More → Export chat → "Without media", '
     "and upload the .txt or .zip file. From Telegram Desktop, export the chat "
-    "history as JSON."
+    'history as "Machine-readable JSON" and upload result.json.'
 )
 
 
@@ -111,38 +113,52 @@ class SummaryService:
 
     async def group(self, user: CurrentUser) -> GroupOut:
         now = self.clock.now()
-        chat = await self.summaries.latest_import(user.id, now)
+        chats = await self.summaries.imports_of(user.id, now)
         summary = await self.summaries.latest_summary(user.id)
         return GroupOut(
-            chat_import=self._import_out(chat) if chat else None,
+            chats=[self._import_out(c) for c in chats],
+            max_chats=MAX_CHATS,
             summary=await self._summary_out(summary, user.id) if summary else None,
             summaries_left_today=await self._left_today(user),
         )
 
     # ---- importing ----
 
-    async def import_chat(self, user: CurrentUser, text: str) -> ChatImportOut:
+    async def import_chat(
+        self, user: CurrentUser, text: str, *, filename: str | None = None
+    ) -> ChatImportOut:
         tz = await self._tz(user.id)
         chat = parse_chat(text, tz)
         messages = chat.messages[-MAX_MESSAGES:]
         if not messages:
             raise ValidationFailed(UNREADABLE)
         now = self.clock.now()
-        await self.summaries.delete_imports_by(user.id)
-        row = await self.summaries.add_import(
-            ChatImport(
-                imported_by=user.id,
-                detected_format=chat.format,
-                messages=[
-                    {"at": m.at.isoformat(), "author": m.author, "text": m.text} for m in messages
-                ],
-                message_count=len(messages),
-                first_at=messages[0].at,
-                last_at=messages[-1].at,
-                expires_at=now + timedelta(days=KEEP_DAYS),
-            )
+        new = ChatImport(
+            imported_by=user.id,
+            detected_format=chat.format,
+            name=chat.name or name_from_filename(filename) or "",
+            messages=[
+                {"at": m.at.isoformat(), "author": m.author, "text": m.text} for m in messages
+            ],
+            message_count=len(messages),
+            first_at=messages[0].at,
+            last_at=messages[-1].at,
+            expires_at=now + timedelta(days=KEEP_DAYS),
         )
-        return self._import_out(row)
+        kept = await self.summaries.imports_of(user.id, now)
+        older = [c for c in kept if _same_group(c, new)]
+        if len(kept) - len(older) >= MAX_CHATS:
+            raise ValidationFailed(
+                f"You can keep up to {MAX_CHATS} group chats. Delete one to add another."
+            )
+        if older and not new.name:
+            new.name = older[0].name  # "_chat.txt" says nothing: keep the name we had
+        for old in older:
+            await self.summaries.delete_import(old)
+        row = await self.summaries.add_import(new)
+        out = self._import_out(row)
+        out.replaced = bool(older)
+        return out
 
     async def delete_import(self, user: CurrentUser, import_id: UUID) -> None:
         row = await self.summaries.get_import(import_id)
@@ -163,26 +179,33 @@ class SummaryService:
                 "You can make more after midnight."
             )
         now = self.clock.now()
-        chat = await self.summaries.latest_import(user.id, now)
-        if chat is None:
+        chats = await self.summaries.imports_of(user.id, now)
+        if not chats:
             raise Conflict("Import your group chat first.")
         tz = await self._tz(user.id)
         zone = ZoneInfo(tz)
-        messages = [
-            Message(datetime.fromisoformat(m["at"]), m["author"], m["text"]) for m in chat.messages
-        ]
-        # The chat's own last days, so an export from yesterday still works.
-        start, _ = last_n_days(chat.last_at, days, tz)
-        window = [m for m in messages if m.at >= start]
+        # The last days up to the newest message of any chat, so an export
+        # from yesterday still works; every chat is read over the same days.
+        until = max(c.last_at for c in chats)
+        start, _ = last_n_days(until, days, tz)
+        windows: list[tuple[str, list[Message]]] = []
+        for c in chats:
+            window = [
+                Message(at, m["author"], m["text"])
+                for m in c.messages
+                if (at := datetime.fromisoformat(m["at"])) >= start
+            ]
+            if window:
+                windows.append((_name(c), window))
         mine = await self._courses(user.id)
 
         result = await self.summarizer.summarize(
-            window,
+            windows,
             courses=list(mine.values()),
             tz=tz,
             now=now,
             range_from=start,
-            range_to=chat.last_at,
+            range_to=until,
         )
         draft = result.summary
         items: list[ChatSummaryItem] = []
@@ -236,12 +259,12 @@ class SummaryService:
 
         summary = await self.summaries.add_summary(
             ChatSummary(
-                import_id=chat.id,
                 created_by=user.id,
                 days=days,
                 range_from=start,
-                range_to=chat.last_at,
-                message_count=len(window),
+                range_to=until,
+                message_count=sum(len(w) for _, w in windows),
+                chat_count=len(windows),
                 short_summary=_short(draft.short_summary, 2000) or "",
                 model=result.model,
                 prompt_version=result.prompt_version,
@@ -343,6 +366,8 @@ class SummaryService:
     def _import_out(row: ChatImport) -> ChatImportOut:
         return ChatImportOut(
             id=row.id,
+            name=_name(row),
+            app=_app(row.detected_format),  # type: ignore[arg-type]
             format=row.detected_format,
             message_count=row.message_count,
             first_at=row.first_at,
@@ -360,10 +385,38 @@ class SummaryService:
             range_from=summary.range_from,
             range_to=summary.range_to,
             message_count=summary.message_count,
+            chat_count=summary.chat_count,
             short_summary=summary.short_summary,
             created_at=summary.created_at,
             items=[_item_out(item, state, names) for item, state in rows],
         )
+
+
+def _app(fmt: str) -> str:
+    return "telegram" if fmt.startswith("telegram") else "whatsapp"
+
+
+def _name(chat: ChatImport) -> str:
+    return chat.name or (
+        "Telegram group" if _app(chat.detected_format) == "telegram" else "WhatsApp group"
+    )
+
+
+def _same_group(old: ChatImport, new: ChatImport) -> bool:
+    """A newer export of a chat the student already has: the same app, and
+    the same name, or the old chat's last messages again (a WhatsApp export
+    always holds the whole chat; its file name may say nothing)."""
+    if _app(old.detected_format) != _app(new.detected_format):
+        return False
+    if old.name and new.name and old.name.casefold() == new.name.casefold():
+        return True
+
+    def key(m: dict) -> tuple[str, str, str]:
+        return m["at"], m["author"], m["text"]
+
+    last = {key(m) for m in old.messages[-200:]}
+    again = sum(1 for m in new.messages if key(m) in last)
+    return bool(last) and again >= max(3, len(last) // 2)
 
 
 def _course(name: str | None, mine: dict[UUID, str]) -> UUID | None:

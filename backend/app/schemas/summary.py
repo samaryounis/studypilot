@@ -7,12 +7,16 @@ from pydantic import BaseModel, ConfigDict
 
 class ChatImportOut(BaseModel):
     id: UUID
+    name: str  # the group's name, or "WhatsApp group" / "Telegram group"
+    app: Literal["whatsapp", "telegram"]
     format: str
     message_count: int
     first_at: datetime
     last_at: datetime
     expires_at: datetime
     created_at: datetime
+    # Only in the answer to an import: it replaced an older export of this group.
+    replaced: bool = False
 
 
 class SummaryCreate(BaseModel):
@@ -49,15 +53,17 @@ class SummaryOut(BaseModel):
     range_from: datetime
     range_to: datetime
     message_count: int
+    chat_count: int  # how many of the student's chats it read
     short_summary: str
     created_at: datetime
     items: list[SummaryItemOut]
 
 
 class GroupOut(BaseModel):
-    """The Group page: the student's imported chat, and their latest summary."""
+    """The Group page: the student's imported chats, and their latest summary."""
 
-    chat_import: ChatImportOut | None
+    chats: list[ChatImportOut]
+    max_chats: int
     summary: SummaryOut | None
     summaries_left_today: int | None  # None: no limit (site admin)
 

@@ -444,6 +444,14 @@
       },
       "ChatImportOut": {
         "properties": {
+          "app": {
+            "enum": [
+              "whatsapp",
+              "telegram"
+            ],
+            "title": "App",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -476,10 +484,21 @@
           "message_count": {
             "title": "Message Count",
             "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "replaced": {
+            "default": false,
+            "title": "Replaced",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
+          "name",
+          "app",
           "format",
           "message_count",
           "first_at",
@@ -1354,17 +1373,18 @@
         "type": "object"
       },
       "GroupOut": {
-        "description": "The Group page: the student's imported chat, and their latest summary.",
+        "description": "The Group page: the student's imported chats, and their latest summary.",
         "properties": {
-          "chat_import": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ChatImportOut"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "chats": {
+            "items": {
+              "$ref": "#/components/schemas/ChatImportOut"
+            },
+            "title": "Chats",
+            "type": "array"
+          },
+          "max_chats": {
+            "title": "Max Chats",
+            "type": "integer"
           },
           "summaries_left_today": {
             "anyOf": [
@@ -1389,7 +1409,8 @@
           }
         },
         "required": [
-          "chat_import",
+          "chats",
+          "max_chats",
           "summary",
           "summaries_left_today"
         ],
@@ -3767,6 +3788,10 @@
       },
       "SummaryOut": {
         "properties": {
+          "chat_count": {
+            "title": "Chat Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3813,6 +3838,7 @@
           "range_from",
           "range_to",
           "message_count",
+          "chat_count",
           "short_summary",
           "created_at",
           "items"
@@ -4727,7 +4753,7 @@
     },
     "/api/v1/chat-imports": {
       "post": {
-        "description": "An exported chat as a file (.txt or .zip from WhatsApp, .json from\nTelegram), or pasted text. Phone numbers and emails are removed before\nit is stored; it is deleted after 30 days.",
+        "description": "An exported chat as a file (.txt or .zip from WhatsApp, .json from\nTelegram), or pasted text. Phone numbers and emails are removed before\nit is stored; it is deleted after 30 days. A newer export of a group the\nstudent already has replaces it.",
         "operationId": "import_chat_api_v1_chat_imports_post",
         "requestBody": {
           "content": {

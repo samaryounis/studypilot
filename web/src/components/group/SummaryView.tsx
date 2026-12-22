@@ -51,7 +51,9 @@ export function SummaryView({ summary }: { summary: ChatSummary }) {
     <div className="space-y-5">
       <div className="rounded-2xl bg-stone-50 p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-          {heading} of the chat · {from === to ? from : `${from} – ${to}`} ·{" "}
+          {heading} of{" "}
+          {summary.chat_count > 1 ? `${summary.chat_count} chats` : "the chat"}{" "}
+          · {from === to ? from : `${from} – ${to}`} ·{" "}
           {summary.message_count === 1
             ? "1 message"
             : `${summary.message_count} messages`}

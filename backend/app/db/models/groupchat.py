@@ -1,6 +1,9 @@
-"""Group chat summaries (spec §4.12, F6): an exported class group chat, the
-summaries made from it, the items found in them (deadlines, action items,
+"""Group chat summaries (spec §4.12, F6): exported class group chats, the
+summaries made from them, the items found in them (deadlines, action items,
 announcements), and each student's own decision on each item.
+
+A student keeps a few chats side by side (say the batch's WhatsApp group
+and its Telegram group); one summary reads all of them.
 
 A batch group talks about every course, so imports and summaries belong to
 the student who made them, not to a course; each item names the course it
@@ -45,6 +48,8 @@ class ChatImport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
     )
     detected_format: Mapped[str] = mapped_column(String(20), nullable=False)
+    # The group's name from the export or its file name; "" when unknown.
+    name: Mapped[str] = mapped_column(String(120), nullable=False, server_default="")
     # [{"at": iso, "author": str, "text": str}], already without phones/emails.
     messages: Mapped[list] = mapped_column(JSONB, nullable=False)
     message_count: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -63,6 +68,7 @@ class ChatSummary(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     course_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
     )
+    # Only the first versions set it: they read a single chat.
     import_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("chat_imports.id", ondelete="SET NULL")
     )
@@ -73,6 +79,8 @@ class ChatSummary(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     range_from: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     range_to: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     message_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    # How many of the student's chats had messages in the range.
+    chat_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     short_summary: Mapped[str] = mapped_column(Text, nullable=False)
     model: Mapped[str | None] = mapped_column(String(60))
     prompt_version: Mapped[str | None] = mapped_column(String(60))

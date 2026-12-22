@@ -1,8 +1,11 @@
 """Group chat summaries: import, summarize the last days, add items to the
-planner or dismiss them, privacy (no phone numbers, 30-day deletion), the
-daily limit, and that other people's courses stay invisible."""
+planner (under the course they are about) or dismiss them, several chats
+(WhatsApp and Telegram) in one summary, privacy (no phone numbers, 30-day
+deletion), the daily limit, and that a student's chats and summaries are
+invisible to everyone else."""
 
 import io
+import json
 import zipfile
 from datetime import UTC, datetime, timedelta
 
@@ -24,6 +27,25 @@ CHAT = """28/11/2026, 10:00 - Omar: old news nobody needs
 """
 
 
+TELEGRAM = json.dumps(
+    {
+        "name": "SE Batch 2026",
+        "type": "private_supergroup",
+        "messages": [
+            {"id": 1, "type": "service", "date": "2026-11-30T20:00:00", "action": "pin_message"},
+            {
+                "id": 2,
+                "type": "message",
+                "date": "2026-12-01T10:00:00",
+                "from": "TA Mariam",
+                "text": ["Networks ", {"type": "bold", "text": "quiz"}, " next week"],
+            },
+            {"id": 3, "type": "message", "date": "2026-12-01T10:05:00", "from": "Nour", "text": ""},
+        ],
+    }
+)
+
+
 def at(value: str) -> datetime:
     return datetime.fromisoformat(value)
 
@@ -35,22 +57,27 @@ async def _import(client, text: str = CHAT):
     return await client.post(IMPORTS, data={"text": text})
 
 
+async def _upload(client, filename: str, content: str):
+    return await client.post(IMPORTS, files={"file": (filename, content.encode())})
+
+
 async def test_import_summarize_and_add_to_planner(client):
     course_id = await create_course(client, "CS 311")
     empty = (await client.get(GROUP)).json()
-    assert empty == {"chat_import": None, "summary": None, "summaries_left_today": None}
+    assert empty == {"chats": [], "max_chats": 5, "summary": None, "summaries_left_today": None}
 
     imported = await _import(client)
     assert imported.status_code == 201
     chat = imported.json()
     assert chat["format"] == "whatsapp_android" and chat["message_count"] == 5
+    assert (chat["name"], chat["app"], chat["replaced"]) == ("WhatsApp group", "whatsapp", False)
     assert chat["expires_at"].startswith("2026-12-31")
 
     # Two days: 30 Nov and 1 Dec. The 28 Nov message is left out.
     made = await client.post(SUMMARIES, json={"days": 2})
     assert made.status_code == 200, made.text
     summary = made.json()
-    assert summary["message_count"] == 4 and summary["days"] == 2
+    assert summary["message_count"] == 4 and summary["days"] == 2 and summary["chat_count"] == 1
     assert at(summary["range_from"]) == datetime(2026, 11, 29, 22, tzinfo=UTC)  # 30 Nov, Cairo
     kinds = {i["kind"]: i for i in summary["items"]}
     assert set(kinds) == {"deadline", "action", "announcement"}
@@ -102,10 +129,12 @@ async def test_zip_upload_bad_files_and_deleting(client):
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         archive.writestr("IMG-001.jpg", b"\xff\xd8 not a chat")
-        archive.writestr("WhatsApp Chat with CS 311.txt", CHAT.encode())
+        archive.writestr("_chat.txt", CHAT.encode())
     url = IMPORTS
-    zipped = await client.post(url, files={"file": ("chat.zip", buffer.getvalue())})
+    named = "WhatsApp Chat - CS 311.zip"
+    zipped = await client.post(url, files={"file": (named, buffer.getvalue())})
     assert zipped.status_code == 201 and zipped.json()["message_count"] == 5
+    assert zipped.json()["name"] == "CS 311"
 
     notes = await client.post(url, files={"file": ("notes.txt", b"my shopping list")})
     assert notes.status_code == 422 and "Export chat" in notes.json()["error"]["message"]
@@ -113,10 +142,10 @@ async def test_zip_upload_bad_files_and_deleting(client):
 
     # The bad file did not replace the good chat; deleting removes it.
     group = (await client.get(GROUP)).json()
-    chat_id = group["chat_import"]["id"]
+    chat_id = group["chats"][0]["id"]
     assert (await client.delete(f"/api/v1/chat-imports/{chat_id}")).status_code == 204
     group = (await client.get(GROUP)).json()
-    assert group["chat_import"] is None
+    assert group["chats"] == []
     nothing = await client.post(SUMMARIES, json={"days": 1})
     assert nothing.status_code == 409
 
@@ -131,7 +160,7 @@ async def test_chats_are_deleted_after_30_days(client, clock):  # noqa: F811
     clock.advance(timedelta(days=2))
     assert await purge_old_chats(client._transport.app, clock) == 1
     group = (await client.get(GROUP)).json()
-    assert group["chat_import"] is None
+    assert group["chats"] == []
     assert group["summary"] is not None  # the summary stays: no personal details
 
 
@@ -144,7 +173,7 @@ async def test_limit_and_other_peoples_courses(limited):  # noqa: F811
     made = await me.post(SUMMARIES, json={"days": 3})
     item = made.json()["items"][0]["id"]
     theirs = (await friend.get(GROUP)).json()
-    assert theirs["chat_import"] is None and theirs["summary"] is None
+    assert theirs["chats"] == [] and theirs["summary"] is None
     assert (await friend.post(SUMMARIES, json={"days": 3})).status_code == 409
     assert (await friend.post(f"/api/v1/summary-items/{item}/accept")).status_code == 404
     chat_id = imported.json()["id"]
@@ -168,3 +197,42 @@ async def test_a_quiet_group_can_be_summarized_over_a_week_or_a_month(client):
     assert at(week["range_from"]) == datetime(2026, 11, 24, 22, tzinfo=UTC)  # 25 Nov, Cairo
     assert (await client.post(url, json={"days": 30})).json()["message_count"] == 5
     assert (await client.post(url, json={"days": 5})).status_code == 422
+
+
+async def test_whatsapp_and_telegram_together(client):
+    await create_course(client, "CS 311")
+    whatsapp = (await _upload(client, "WhatsApp Chat with SE Batch.txt", CHAT)).json()
+    telegram = (await _upload(client, "result.json", TELEGRAM)).json()
+    assert (whatsapp["name"], whatsapp["app"]) == ("SE Batch", "whatsapp")
+    assert (telegram["name"], telegram["app"]) == ("SE Batch 2026", "telegram")
+    assert whatsapp["replaced"] is False and telegram["replaced"] is False
+    group = (await client.get(GROUP)).json()
+    assert [c["name"] for c in group["chats"]] == ["SE Batch 2026", "SE Batch"]  # newest first
+
+    # One summary reads both chats over the same day (1 Dec).
+    summary = (await client.post(SUMMARIES, json={"days": 1})).json()
+    assert summary["chat_count"] == 2 and summary["message_count"] == 3
+    titles = sorted(i["text"] for i in summary["items"] if i["kind"] == "deadline")
+    assert titles == ["CS 311 Quiz 3 on chapter 5", "Networks quiz next week"]
+
+    # A newer WhatsApp export of the same group replaces it, and keeps its
+    # name though "_chat.txt" says nothing.
+    newer = CHAT + "01/12/2026, 11:00 - Sara: the quiz is open book\n"
+    again = (await _upload(client, "_chat.txt", newer)).json()
+    assert again["replaced"] is True and again["name"] == "SE Batch"
+    assert again["message_count"] == 6
+    # So does a Telegram export of the same group over other days.
+    later = TELEGRAM.replace("2026-12-01T10:00:00", "2026-12-01T11:30:00")
+    assert (await _upload(client, "result.json", later)).json()["replaced"] is True
+    group = (await client.get(GROUP)).json()
+    assert sorted(c["name"] for c in group["chats"]) == ["SE Batch", "SE Batch 2026"]
+
+    # Up to 5 chats: a sixth group needs one deleted first, but a newer
+    # export of a group already there still comes in.
+    for n in range(3):
+        made = await _import(client, f"01/12/2026, 08:0{n} - Rep {n}: section {n} moved\n")
+        assert made.status_code == 201 and made.json()["replaced"] is False
+    sixth = await _import(client, "01/12/2026, 08:09 - Rep 9: hello\n")
+    assert sixth.status_code == 422 and "up to 5" in sixth.json()["error"]["message"]
+    assert (await _upload(client, "result.json", TELEGRAM)).status_code == 201
+    assert len((await client.get(GROUP)).json()["chats"]) == 5

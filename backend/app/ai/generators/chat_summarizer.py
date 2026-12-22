@@ -1,6 +1,7 @@
-"""ChatSummarizer: owns prompt P3. Turns a window of group chat messages
-(already without phone numbers and emails) into a summary with deadlines,
-action items and announcements. Dates stay as the model wrote them; the
+"""ChatSummarizer: owns prompt P3. Turns the same days of one or more group
+chats (already without phone numbers and emails) into one summary with
+deadlines, action items and announcements. Each chat is its own block, so
+replies stay next to what they answer. Dates stay as the model wrote them; the
 service turns them into times in the student's zone."""
 
 from dataclasses import dataclass
@@ -15,8 +16,9 @@ from app.domain.chat_export_parser import Message
 
 PROMPT = "p3_chat_summary"
 # About 40k tokens: three busy days of a class group. Past that the oldest
-# messages are left out (the newest ones matter most).
+# messages of all the chats are left out (the newest ones matter most).
 MAX_CHARS = 150_000
+NAME_CHARS = 80
 MESSAGE_CHARS = 1_500
 MAX_ITEMS = 15
 
@@ -42,7 +44,7 @@ class ChatSummarizer:
 
     async def summarize(
         self,
-        messages: list[Message],
+        chats: list[tuple[str, list[Message]]],
         *,
         courses: list[str],
         tz: str,
@@ -50,17 +52,29 @@ class ChatSummarizer:
         range_from: datetime,
         range_to: datetime,
     ) -> SummaryResult:
-        """Raises AIUnavailable when the AI is busy."""
+        """chats: (the chat's name, its messages in time order). Raises
+        AIUnavailable when the AI is busy."""
         zone = ZoneInfo(tz)
-        lines: list[str] = []
-        used = 0
-        for m in reversed(messages):  # newest first, until the budget is spent
+        newest_first = sorted(
+            ((m, i) for i, (_, messages) in enumerate(chats) for m in messages),
+            key=lambda pair: pair[0].at,
+            reverse=True,
+        )
+        picked: list[list[tuple[datetime, str]]] = [[] for _ in chats]
+        used = count = 0
+        for m, i in newest_first:  # until the budget is spent
             line = _line(m, zone)
-            if used + len(line) > MAX_CHARS and lines:
+            if used + len(line) > MAX_CHARS and count:
                 break
-            lines.append(line)
+            picked[i].append((m.at, line))
             used += len(line) + 1
-        lines.reverse()
+            count += 1
+        blocks = []
+        for (name, _), lines in zip(chats, picked, strict=True):
+            if lines:
+                lines.sort(key=lambda pair: pair[0])
+                title = clamp_text(" ".join(name.split()), NAME_CHARS)
+                blocks.append(f"=== Chat: {title} ===\n" + "\n".join(line for _, line in lines))
 
         local_now = now.astimezone(zone)
         rendered, version = self.prompts.render(
@@ -71,7 +85,7 @@ class ChatSummarizer:
             weekday=f"{local_now:%A}",
             today=local_now.date().isoformat(),
             timezone=tz,
-            messages=wrap_untrusted("CHAT", "\n".join(lines)),
+            messages=wrap_untrusted("CHAT", "\n\n".join(blocks)),
         )
         summary = await self.llm.generate_structured(
             "chat", ChatSummaryLLM, rendered, prompt_version=version
@@ -79,4 +93,4 @@ class ChatSummarizer:
         summary.deadlines = summary.deadlines[:MAX_ITEMS]
         summary.action_items = summary.action_items[:MAX_ITEMS]
         summary.announcements = summary.announcements[:MAX_ITEMS]
-        return SummaryResult(summary, len(lines), self.llm.model_for("chat"), version)
+        return SummaryResult(summary, count, self.llm.model_for("chat"), version)

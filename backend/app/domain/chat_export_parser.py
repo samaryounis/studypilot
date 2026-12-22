@@ -10,6 +10,9 @@ Formats seen in the wild:
 - Telegram JSON (Desktop "Export chat history", JSON): {"messages": [...]}.
 - Telegram text copied from Desktop: "Name, [21.12.26 21:41]" then the text.
 A line that does not start a message continues the one before it.
+
+A chat's name comes from the export when it says it (Telegram's "name"),
+else from the file's name ("WhatsApp Chat with SE Batch.txt").
 """
 
 import json
@@ -34,6 +37,7 @@ class Message:
 class ParsedChat:
     format: Format
     messages: list[Message]
+    name: str | None = None  # the group's name, when the export says it (Telegram)
 
 
 # ---- normalizing ----
@@ -196,8 +200,11 @@ def parse_chat(text: str, tz: str) -> ParsedChat:
     local times; they are read in the student's time zone."""
     zone = ZoneInfo(tz)
     fmt = detect_format(text)
+    name = None
     if fmt == "telegram_json":
-        messages = _parse_telegram_json(json.loads(text.lstrip("\ufeff")), zone)
+        data = json.loads(text.lstrip("\ufeff"))
+        messages = _parse_telegram_json(data, zone)
+        name = chat_name(data["name"]) if isinstance(data.get("name"), str) else None
     elif fmt == "unknown":
         messages = []
     else:
@@ -209,7 +216,42 @@ def parse_chat(text: str, tz: str) -> ParsedChat:
             messages = _parse_whatsapp(lines, pattern, zone)
     messages = [Message(m.at, redact_author(m.author), redact_contacts(m.text)) for m in messages]
     messages.sort(key=lambda m: m.at)
-    return ParsedChat(format=fmt, messages=messages)
+    return ParsedChat(format=fmt, messages=messages, name=name)
+
+
+# ---- the chat's name ----
+
+_NAME_PREFIX = re.compile(
+    r"^(whatsapp chat (with|-|–|—)|(دردشة|محادثة) (واتساب|whatsapp) مع)\s*", re.IGNORECASE
+)
+_GENERIC_NAMES = {"", "_chat", "chat", "result", "messages", "whatsapp chat", "export"}
+
+
+def chat_name(name: str | None) -> str | None:
+    """A group's name fit to show and keep: no phone numbers or emails, and
+    nothing when only a number is left (a chat with an unsaved contact)."""
+    if not name:
+        return None
+    cleaned = redact_contacts(" ".join(_INVISIBLE.sub(" ", name).split()))
+    letters = cleaned.replace("number removed", "").replace("email removed", "")
+    if not re.search(r"[^\W\d_]", letters):
+        return None
+    return cleaned[:80].strip() or None
+
+
+def name_from_filename(filename: str | None) -> str | None:
+    """The group's name in an export's file name: "WhatsApp Chat with SE
+    Batch.txt" (Android), "WhatsApp Chat - SE Batch.zip" (iPhone). Generic
+    names ("_chat.txt", Telegram's "result.json") say nothing."""
+    if not filename:
+        return None
+    stem = re.split(r"[\\/]", filename)[-1]
+    stem = re.sub(r"\.(txt|zip|json)$", "", stem, flags=re.IGNORECASE)
+    stem = re.sub(r"\s*\(\d+\)$", "", stem)  # "… (1)": downloaded twice
+    stem = _NAME_PREFIX.sub("", " ".join(_INVISIBLE.sub(" ", stem).split()))
+    if stem.casefold() in _GENERIC_NAMES or stem.casefold().startswith("chatexport"):
+        return None
+    return chat_name(stem)
 
 
 # ---- privacy ----

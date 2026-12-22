@@ -22,17 +22,14 @@ class SummaryRepository(BaseRepository):
     async def get_import(self, import_id: UUID) -> ChatImport | None:
         return await self.session.get(ChatImport, import_id)
 
-    async def latest_import(self, user_id: UUID, now: datetime) -> ChatImport | None:
-        return await self._one_or_none(
+    async def imports_of(self, user_id: UUID, now: datetime) -> Sequence[ChatImport]:
+        """The student's chats not yet deleted, newest messages first."""
+        result = await self.session.execute(
             select(ChatImport)
             .where(ChatImport.imported_by == user_id, ChatImport.expires_at > now)
-            .order_by(ChatImport.created_at.desc())
-            .limit(1)
+            .order_by(ChatImport.last_at.desc(), ChatImport.created_at.desc())
         )
-
-    async def delete_imports_by(self, user_id: UUID) -> None:
-        """A new import replaces the student's earlier one."""
-        await self.session.execute(delete(ChatImport).where(ChatImport.imported_by == user_id))
+        return result.scalars().all()
 
     async def delete_import(self, row: ChatImport) -> None:
         await self.session.delete(row)

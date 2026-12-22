@@ -5,13 +5,22 @@ import { Button } from "@/components/ui/Button";
 import { ErrorNote } from "@/components/ui/Feedback";
 import { Textarea } from "@/components/ui/Field";
 import { useGroupActions } from "@/hooks/useGroup";
+import type { ChatImport } from "@/lib/api/types";
 
 /**
- * Bring in the class group chat: an exported file (WhatsApp .txt or .zip,
+ * Bring in a class group chat: an exported file (WhatsApp .txt or .zip,
  * Telegram .json) or pasted messages. Says plainly what happens to the
- * messages before anything is sent.
+ * messages before anything is sent. `more`: the student has chats already.
  */
-export function ImportBox({ onDone }: { onDone?: () => void }) {
+export function ImportBox({
+  more = false,
+  onDone,
+  onCancel,
+}: {
+  more?: boolean;
+  onDone?: (chat: ChatImport) => void;
+  onCancel?: () => void;
+}) {
   const { importChat } = useGroupActions();
   const [paste, setPaste] = useState(false);
   const [text, setText] = useState("");
@@ -19,18 +28,21 @@ export function ImportBox({ onDone }: { onDone?: () => void }) {
 
   const send = (input: { file: File } | { text: string }) =>
     importChat.mutate(input, {
-      onSuccess: () => {
+      onSuccess: (chat) => {
         setText("");
-        onDone?.();
+        onDone?.(chat);
       },
     });
 
   return (
     <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-50/60 p-5">
-      <h3 className="font-bold text-ink">Import your group chat</h3>
+      <h3 className="font-bold text-ink">
+        {more ? "Add or update a group chat" : "Import your group chat"}
+      </h3>
       <p className="mt-1 text-sm text-stone-600">
-        Export the chat from WhatsApp or Telegram and upload it here. We&apos;ll
-        pull out deadlines, things to do and announcements from the last days.
+        {more
+          ? "Add another group, or upload a newer export of one you have: it replaces the old one."
+          : "Export the chat from WhatsApp or Telegram and upload it here. Got both? Add the other one next: one summary reads them all."}
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -59,6 +71,15 @@ export function ImportBox({ onDone }: { onDone?: () => void }) {
         >
           {paste ? "Hide paste box" : "Or paste messages"}
         </Button>
+        {onCancel && (
+          <Button
+            variant="ghost"
+            onClick={onCancel}
+            disabled={importChat.isPending}
+          >
+            Cancel
+          </Button>
+        )}
       </div>
 
       {paste && (
@@ -108,8 +129,9 @@ export function ImportBox({ onDone }: { onDone?: () => void }) {
             chat → Without media.
           </li>
           <li>
-            <b>Telegram Desktop:</b> open the group → ⋮ → Export chat history →
-            format JSON.
+            <b>Telegram Desktop (on a computer):</b> open the group → ⋮ → Export
+            chat history → untick the media → format &quot;Machine-readable
+            JSON&quot;. Upload the result.json file.
           </li>
         </ul>
         <p className="mt-2">
