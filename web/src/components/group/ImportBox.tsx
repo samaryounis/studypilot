@@ -95,7 +95,7 @@ export function ImportBox({
             rows={6}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder={"21/12/2026, 21:41 - Name: message…"}
+            placeholder="Paste messages copied from WhatsApp or Telegram…"
             aria-label="Pasted messages"
           />
           <Button
@@ -132,6 +132,11 @@ export function ImportBox({
             <b>Telegram Desktop (on a computer):</b> open the group → ⋮ → Export
             chat history → untick the media → format &quot;Machine-readable
             JSON&quot;. Upload the result.json file.
+          </li>
+          <li>
+            <b>Telegram, right away:</b> in Telegram Desktop select the messages
+            (up to 100 at a time), press Ctrl+C, then paste them with &quot;Or
+            paste messages&quot;.
           </li>
         </ul>
         <p className="mt-2">

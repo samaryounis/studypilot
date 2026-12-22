@@ -236,3 +236,32 @@ async def test_whatsapp_and_telegram_together(client):
     assert sixth.status_code == 422 and "up to 5" in sixth.json()["error"]["message"]
     assert (await _upload(client, "result.json", TELEGRAM)).status_code == 201
     assert len((await client.get(GROUP)).json()["chats"]) == 5
+
+
+async def test_pasted_telegram_messages_then_the_export_replaces_them(client):
+    pasted = await _import(
+        client,
+        "[12/1/26 9:30 AM] Dr. Ahmed: Networks quiz on Sunday\n"
+        "[12/1/26 9:31 AM] Sara: which chapters?\n"
+        "[12/1/26 9:40 AM] Rep:\nForwarded from Dr. Hany\nLab moved to room 204\n",
+    )
+    chat = pasted.json()
+    assert (chat["app"], chat["name"], chat["message_count"]) == ("telegram", "Telegram group", 3)
+
+    # The full export arrives the next day: the same messages, with seconds.
+    def message(when: str, author: str, text: str, **extra) -> dict:
+        return {"type": "message", "date": when, "from": author, "text": text, **extra}
+
+    export = {
+        "name": "SE Batch",
+        "messages": [
+            message("2026-12-01T09:30:41", "Dr. Ahmed", "Networks quiz on Sunday"),
+            message("2026-12-01T09:31:05", "Sara", "which chapters?"),
+            message(
+                "2026-12-01T09:40:10", "Rep", "Lab moved to room 204", forwarded_from="Dr. Hany"
+            ),
+        ],
+    }
+    again = (await _upload(client, "result.json", json.dumps(export))).json()
+    assert again["replaced"] is True and again["name"] == "SE Batch"
+    assert [c["name"] for c in (await client.get(GROUP)).json()["chats"]] == ["SE Batch"]

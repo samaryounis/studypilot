@@ -405,14 +405,16 @@ def _name(chat: ChatImport) -> str:
 def _same_group(old: ChatImport, new: ChatImport) -> bool:
     """A newer export of a chat the student already has: the same app, and
     the same name, or the old chat's last messages again (a WhatsApp export
-    always holds the whole chat; its file name may say nothing)."""
+    always holds the whole chat; its file name may say nothing). Messages
+    are compared to the minute, so a Telegram export (with seconds) also
+    replaces messages pasted from the same group."""
     if _app(old.detected_format) != _app(new.detected_format):
         return False
     if old.name and new.name and old.name.casefold() == new.name.casefold():
         return True
 
     def key(m: dict) -> tuple[str, str, str]:
-        return m["at"], m["author"], m["text"]
+        return m["at"][:16], m["author"], " ".join(m["text"].split())
 
     last = {key(m) for m in old.messages[-200:]}
     again = sum(1 for m in new.messages if key(m) in last)

@@ -88,13 +88,55 @@ def test_telegram_text_and_json():
                 "text": ["Lab is in ", {"type": "bold", "text": "room 204"}],
             },
             {"type": "message", "date": "2026-12-21T21:42:00", "from": "Mona", "text": ""},
+            {
+                "type": "message",
+                "date": "2026-12-21T21:43:00",
+                "from": "Class Rep",
+                "forwarded_from": "Dr. Hany",
+                "text": "Quiz moved to Monday",
+            },
         ],
     }
     chat = parse_chat(json.dumps(data), TZ)
     assert chat.format == "telegram_json"
-    assert [(m.author, m.text) for m in chat.messages] == [("Dr. Ahmed", "Lab is in room 204")]
+    assert [(m.author, m.text) for m in chat.messages] == [
+        ("Dr. Ahmed", "Lab is in room 204"),
+        ("Class Rep", "(Forwarded from Dr. Hany) Quiz moved to Monday"),
+    ]
     assert chat.name == "CS 311"
     assert parse_chat(TELEGRAM_TEXT, TZ).name is None  # copied text has no name
+
+
+# Selected and copied in today's Telegram Desktop (US date format).
+TELEGRAM_COPY = """[12/22/26 1:37 AM] Omar: Quiz 3 on Sunday?
+[12/22/26 1:40 AM] Sara in reply to Omar:
+> Quiz 3 on Sunday?
+لا، الكويز اتأجل للاتنين
+[12/22/26 2:05 AM] Class Rep:
+Forwarded from Dr. Hany
+Midterm on 10/1 at 9 AM, hall A
+[12/22/26 2:06 AM] Nour: [Photo]
+[12/22/26 2:07 PM] Nour in reply to Class Rep: تمام شكرا
+"""
+
+
+def test_telegram_desktop_copied_messages():
+    chat = parse_chat(TELEGRAM_COPY, TZ)
+    assert chat.format == "telegram_text"  # not WhatsApp iPhone: no comma, no seconds
+    assert [(f"{m.at:%d/%m %H:%M}", m.author, m.text) for m in chat.messages] == [
+        ("22/12 01:37", "Omar", "Quiz 3 on Sunday?"),
+        ("22/12 01:40", "Sara", "> Quiz 3 on Sunday?\nلا، الكويز اتأجل للاتنين"),
+        ("22/12 02:05", "Class Rep", "(Forwarded from Dr. Hany)\nMidterm on 10/1 at 9 AM, hall A"),
+        ("22/12 14:07", "Nour", "تمام شكرا"),  # the photo alone is left out
+    ]
+    # A computer set to day/month and 24 hours, or to Arabic.
+    gb = parse_chat("[22/12/2026 13:05] Sara: تمام\n[22/12/2026 13:06] Omar: ok\n", TZ)
+    assert [f"{m.at:%d/%m %H:%M}" for m in gb.messages] == ["22/12 13:05", "22/12 13:06"]
+    arabic = parse_chat("[٢٢\u200f/١٢\u200f/٢٠٢٦ ١:٣٧ م] عمر: الكويز بكرة\n", TZ)
+    assert [(f"{m.at:%d/%m %H:%M}", m.author) for m in arabic.messages] == [("22/12 13:37", "عمر")]
+    # Nothing tells day from month: 12 hours and a 2-digit year is the US format.
+    us = parse_chat("[12/5/26 9:00 PM] Omar: hi\n[12/5/26 9:05 PM] Sara: ok\n", TZ)
+    assert us.messages[0].at.month == 12 and us.messages[0].at.day == 5
 
 
 def test_chat_names_from_file_names():
