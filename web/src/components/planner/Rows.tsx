@@ -1,6 +1,11 @@
 "use client";
 
-import { useEventDone, useTasksDone } from "@/hooks/usePlanner";
+import {
+  useDeleteEvent,
+  useDeleteTask,
+  useEventDone,
+  useTasksDone,
+} from "@/hooks/usePlanner";
 import type { PlannerEvent, Task } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { dueLabel, urgency, type Urgency } from "@/lib/when";
@@ -14,6 +19,43 @@ const WHEN_STYLE: Record<Urgency, string> = {
   soon: "text-brand-700 font-bold",
   later: "text-stone-500",
 };
+
+/** 🗑: the only way an item leaves the list (after a "Sure?"). */
+function DeleteButton({
+  title,
+  busy,
+  onDelete,
+}: {
+  title: string;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={busy}
+      onClick={() => window.confirm(`Delete "${title}"?`) && onDelete()}
+      aria-label={`Delete "${title}"`}
+      title="Delete"
+      className="grid size-8 shrink-0 place-items-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-700"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        className="size-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        aria-hidden="true"
+      >
+        <path
+          d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
 
 function CourseChip({ id, name }: { id: string | null; name: string | null }) {
   const tone = useCourseTones()(id);
@@ -38,6 +80,7 @@ export function EventRow({
   onOpen: () => void;
 }) {
   const done = useEventDone();
+  const remove = useDeleteEvent();
   const d = new Date(event.starts_at);
   const when = urgency(event.starts_at, event.all_day);
   const info = typeInfo(event.type);
@@ -112,6 +155,11 @@ export function EventRow({
       >
         ✓
       </button>
+      <DeleteButton
+        title={event.title}
+        busy={remove.isPending}
+        onDelete={() => remove.mutate(event.id)}
+      />
     </li>
   );
 }
@@ -130,11 +178,14 @@ export function TaskRow({
   onSelect?: (on: boolean) => void;
 }) {
   const done = useTasksDone();
+  const remove = useDeleteTask();
   const when = task.due_at ? urgency(task.due_at, task.all_day) : null;
   const selecting = onSelect !== undefined;
   const checked = selecting ? Boolean(selected) : task.done;
   return (
-    <li className="flex items-start gap-3 py-2.5">
+    <li
+      className={cn("flex items-start gap-3 py-2.5", task.done && "opacity-70")}
+    >
       <input
         type="checkbox"
         checked={checked}
@@ -178,6 +229,13 @@ export function TaskRow({
           </span>
         )}
       </button>
+      {!selecting && (
+        <DeleteButton
+          title={task.title}
+          busy={remove.isPending}
+          onDelete={() => remove.mutate(task.id)}
+        />
+      )}
     </li>
   );
 }

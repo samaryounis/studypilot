@@ -128,7 +128,16 @@ async def test_tasks(client, clock):
     assert {t["title"] for t in done} == {"Solve sheet 2", "Read chapter 3"}
     again = await client.post("/api/v1/tasks/done", json={"ids": [soon["id"]], "done": False})
     assert again.json() == {"changed": 1}
-    assert len((await client.get("/api/v1/tasks", params={"status": "all"})).json()) == 3
+    # "all": open ones first, then done ones, the last finished first.
+    clock.advance(timedelta(minutes=5))
+    await client.post("/api/v1/tasks/done", json={"ids": [later["id"]], "done": True})
+    everything = (await client.get("/api/v1/tasks", params={"status": "all"})).json()
+    assert [(t["title"], t["done"]) for t in everything] == [
+        ("Solve sheet 2", False),
+        ("Send project", True),
+        ("Read chapter 3", True),
+    ]
+    await client.post("/api/v1/tasks/done", json={"ids": [later["id"]], "done": False})
 
     # Taking the due date away takes the "before" reminders with it.
     cleared = await client.patch(f"/api/v1/tasks/{later['id']}", json={"due_at": None})

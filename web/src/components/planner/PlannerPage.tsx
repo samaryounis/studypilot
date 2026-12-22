@@ -72,7 +72,7 @@ function groupOf(e: PlannerEvent): (typeof GROUPS)[number] {
 function EventsTab() {
   const [course, setCourse] = useState("");
   const [type, setType] = useState<EventType | "">("");
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(true);
   const [editing, setEditing] = useState<PlannerEvent | "new" | null>(null);
   const events = useEvents({
     courseId: course || undefined,
@@ -171,7 +171,7 @@ function EventsTab() {
 
 function TasksTab() {
   const [course, setCourse] = useState("");
-  const [status, setStatus] = useState<"open" | "done">("open");
+  const [status, setStatus] = useState<"all" | "open" | "done">("all");
   const [selecting, setSelecting] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [editing, setEditing] = useState<Task | "new" | null>(null);
@@ -199,12 +199,13 @@ function TasksTab() {
           <Select
             value={status}
             onChange={(e) => {
-              setStatus(e.target.value as "open" | "done");
+              setStatus(e.target.value as "all" | "open" | "done");
               stopSelecting();
             }}
             aria-label="Show"
           >
-            <option value="open">To do</option>
+            <option value="all">All</option>
+            <option value="open">Not done</option>
             <option value="done">Done</option>
           </Select>
         </div>
@@ -216,13 +217,13 @@ function TasksTab() {
                 disabled={selected.length === 0 || done.isPending}
                 onClick={() =>
                   done.mutate(
-                    { ids: selected, done: status === "open" },
+                    { ids: selected, done: status !== "done" },
                     { onSuccess: stopSelecting },
                   )
                 }
               >
-                {status === "open" ? "Mark" : "Reopen"} {selected.length || ""}{" "}
-                {status === "open" ? "done" : ""}
+                {status !== "done" ? "Mark" : "Reopen"} {selected.length || ""}{" "}
+                {status !== "done" ? "done" : ""}
               </Button>
               <Button size="sm" variant="ghost" onClick={stopSelecting}>
                 Cancel
@@ -247,7 +248,11 @@ function TasksTab() {
         <ErrorNote error={tasks.error} />
       ) : list.length === 0 ? (
         <p className="rounded-card bg-white p-6 text-sm text-stone-600">
-          {status === "open" ? "Nothing to do. Nice!" : "Nothing done yet."}
+          {status === "done"
+            ? "Nothing done yet."
+            : status === "open"
+              ? "Nothing to do. Nice!"
+              : 'No tasks yet. Press "+ Add task".'}
         </p>
       ) : (
         <ul className="divide-y divide-stone-100 rounded-card bg-white px-5 py-2">

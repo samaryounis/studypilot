@@ -13,6 +13,17 @@ import { EventRow, TaskRow } from "./Rows";
 import { TaskForm } from "./TaskForm";
 
 const SHOWN = 6;
+const DONE_SHOWN = 4; // finished items stay, ticked, under the rest
+
+/** Not-done items first (in the server's order), then done ones. */
+function doneLast<T extends { done: boolean }>(
+  items: T[],
+): { open: T[]; done: T[] } {
+  return {
+    open: items.filter((x) => !x.done),
+    done: items.filter((x) => x.done),
+  };
+}
 const WEEK_MS = 7 * 86_400_000;
 
 function PanelHead({
@@ -55,10 +66,13 @@ function SeeAll({ more, tab }: { more: number; tab: "events" | "tasks" }) {
 export function UpcomingPanel() {
   // Fixed for this visit, so the list isn't asked for again on every render.
   const [from] = useState(() => new Date(Date.now() - WEEK_MS).toISOString());
-  const events = useEvents({ from });
+  const events = useEvents({ from, includeDone: true });
   const [editing, setEditing] = useState<PlannerEvent | "new" | null>(null);
   const list = events.data ?? [];
   const current = fresh(editing, list);
+  const { open, done } = doneLast(list);
+  // Done ones newest first: the latest date at the top of the done part.
+  const shown = [...open.slice(0, SHOWN), ...done.slice(-DONE_SHOWN).reverse()];
 
   return (
     <section className="rounded-card bg-white p-5">
@@ -78,12 +92,12 @@ export function UpcomingPanel() {
         </p>
       ) : (
         <ul className="mt-2 divide-y divide-stone-100">
-          {list.slice(0, SHOWN).map((e) => (
+          {shown.map((e) => (
             <EventRow key={e.id} event={e} onOpen={() => setEditing(e)} />
           ))}
         </ul>
       )}
-      <SeeAll more={list.length - SHOWN} tab="events" />
+      <SeeAll more={list.length - shown.length} tab="events" />
       {editing && (
         <Modal
           title={editing === "new" ? "Add event" : "Edit event"}
@@ -101,12 +115,17 @@ export function UpcomingPanel() {
 
 /** Open tasks, with a quick "add" box. */
 export function TodoPanel() {
-  const tasks = useTasks("open");
+  const tasks = useTasks("all");
   const create = useCreateTask();
   const [title, setTitle] = useState("");
   const [editing, setEditing] = useState<Task | "new" | null>(null);
   const list = tasks.data ?? [];
   const current = fresh(editing, list);
+  const { open: openTasks, done: doneTasks } = doneLast(list);
+  const shownTasks = [
+    ...openTasks.slice(0, SHOWN),
+    ...doneTasks.slice(0, DONE_SHOWN),
+  ];
 
   return (
     <section className="rounded-card bg-white p-5">
@@ -147,12 +166,12 @@ export function TodoPanel() {
         </p>
       ) : (
         <ul className="mt-1 divide-y divide-stone-100">
-          {list.slice(0, SHOWN).map((t) => (
+          {shownTasks.map((t) => (
             <TaskRow key={t.id} task={t} onOpen={() => setEditing(t)} />
           ))}
         </ul>
       )}
-      <SeeAll more={list.length - SHOWN} tab="tasks" />
+      <SeeAll more={list.length - shownTasks.length} tab="tasks" />
       {editing && (
         <Modal
           title={editing === "new" ? "Add task" : "Edit task"}

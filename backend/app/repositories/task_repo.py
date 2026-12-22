@@ -29,8 +29,9 @@ class TaskRepository(BaseRepository):
         course_id: UUID | None = None,
         limit: int = 200,
     ) -> Sequence[tuple[Task, Course | None]]:
-        """Open tasks by due date (undated last); done ones newest first."""
-        query = (
+        """Open tasks by due date (undated last); done ones after them, the
+        most recently finished first (status "all" gives both, in that order)."""
+        base = (
             select(Task, Course)
             .outerjoin(Course, Course.id == Task.course_id)
             .where(
@@ -39,17 +40,17 @@ class TaskRepository(BaseRepository):
             )
             .limit(limit)
         )
-        if status == "open":
-            query = query.where(Task.done_at.is_(None)).order_by(
-                Task.due_at.asc().nulls_last(), Task.created_at
-            )
-        elif status == "done":
-            query = query.where(Task.done_at.is_not(None)).order_by(Task.done_at.desc())
-        else:
-            query = query.order_by(Task.done_at.is_not(None), Task.due_at.asc().nulls_last())
         if course_id is not None:
-            query = query.where(Task.course_id == course_id)
-        return [(t, c) for t, c in (await self.session.execute(query)).all()]
+            base = base.where(Task.course_id == course_id)
+        open_ = base.where(Task.done_at.is_(None)).order_by(
+            Task.due_at.asc().nulls_last(), Task.created_at
+        )
+        done = base.where(Task.done_at.is_not(None)).order_by(Task.done_at.desc())
+        queries = {"open": [open_], "done": [done], "all": [open_, done]}[status]
+        rows: list[tuple[Task, Course | None]] = []
+        for query in queries:
+            rows += [(t, c) for t, c in (await self.session.execute(query)).all()]
+        return rows
 
     async def set_done(self, user_id: UUID, task_ids: Sequence[UUID], at: datetime | None) -> int:
         """Mark done (at = when) or open again (at = None). Returns how many changed."""
