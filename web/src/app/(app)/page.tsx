@@ -1,5 +1,5 @@
-import { CourseList } from "@/components/course/CourseList";
+import { Dashboard } from "@/components/planner/Dashboard";
 
 export default function HomePage() {
-  return <CourseList />;
+  return <Dashboard />;
 }

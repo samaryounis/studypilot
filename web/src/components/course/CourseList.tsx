@@ -3,7 +3,11 @@
 import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import type { Course } from "@/lib/api/types";
-import { useCourses, useDeleteCourse, useRenameCourse } from "@/hooks/useCourses";
+import {
+  useCourses,
+  useDeleteCourse,
+  useRenameCourse,
+} from "@/hooks/useCourses";
 import { useCourseProgress } from "@/hooks/useProgress";
 import { useDismiss } from "@/hooks/useDismiss";
 import { courseTone } from "@/lib/courseTone";
@@ -25,8 +29,10 @@ export function CourseList() {
 
       {courses.data.length > 0 && (
         <section>
-          <h2 className="text-[24px] font-extrabold tracking-[-0.02em]">Your courses</h2>
-          <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <h2 className="text-[24px] font-extrabold tracking-[-0.02em]">
+            Your courses
+          </h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
             {courses.data.map((course, i) => (
               <li key={course.id}>
                 <CourseTile course={course} index={i} />
@@ -48,7 +54,8 @@ function CourseTile({ course, index }: { course: Course; index: number }) {
   const data = progress.data;
   const isAdmin = course.role === "admin";
 
-  if (renaming) return <RenameTile course={course} onDone={() => setRenaming(false)} />;
+  if (renaming)
+    return <RenameTile course={course} onDone={() => setRenaming(false)} />;
 
   return (
     // The link covers the whole tile (its ::after); the menu sits above it.
@@ -61,7 +68,9 @@ function CourseTile({ course, index }: { course: Course; index: number }) {
         {course.name.trim()[0]?.toUpperCase()}
       </span>
       <div className="min-w-0 flex-1">
-        {label && <p className="truncate text-xs font-bold text-stone-500">{label}</p>}
+        {label && (
+          <p className="truncate text-xs font-bold text-stone-500">{label}</p>
+        )}
         <Link
           href={`/courses/${course.id}`}
           dir="auto"
@@ -73,13 +82,26 @@ function CourseTile({ course, index }: { course: Course; index: number }) {
           {data ? weekLine(data.week_change, data.answered) : " "}
         </p>
       </div>
-      <MasteryRing value={data?.mastery ?? null} size={64} track="#EEF0F6" text="#14213D" />
-      {isAdmin && <CourseMenu course={course} onRename={() => setRenaming(true)} />}
+      <MasteryRing
+        value={data?.mastery ?? null}
+        size={64}
+        track="#EEF0F6"
+        text="#14213D"
+      />
+      {isAdmin && (
+        <CourseMenu course={course} onRename={() => setRenaming(true)} />
+      )}
     </div>
   );
 }
 
-function CourseMenu({ course, onRename }: { course: Course; onRename: () => void }) {
+function CourseMenu({
+  course,
+  onRename,
+}: {
+  course: Course;
+  onRename: () => void;
+}) {
   const remove = useDeleteCourse(course.id);
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -94,10 +116,12 @@ function CourseMenu({ course, onRename }: { course: Course; onRename: () => void
     const sure = window.confirm(
       `Delete "${course.name}"? Its slides, chats and quiz results will be gone.`,
     );
-    if (sure) remove.mutate(undefined, { onError: (e) => window.alert(e.message) });
+    if (sure)
+      remove.mutate(undefined, { onError: (e) => window.alert(e.message) });
   }
 
-  const item = "block w-full rounded-xl px-3 py-2 text-start text-sm font-semibold hover:bg-stone-50";
+  const item =
+    "block w-full rounded-xl px-3 py-2 text-start text-sm font-semibold hover:bg-stone-50";
   return (
     <div ref={box} className="relative z-10 -me-2 self-start">
       <button
@@ -108,7 +132,12 @@ function CourseMenu({ course, onRename }: { course: Course; onRename: () => void
         disabled={remove.isPending}
         className="grid size-8 place-items-center rounded-full text-stone-500 hover:bg-stone-100 hover:text-ink"
       >
-        <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden="true">
+        <svg
+          viewBox="0 0 20 20"
+          className="size-5"
+          fill="currentColor"
+          aria-hidden="true"
+        >
           <circle cx="4" cy="10" r="1.7" />
           <circle cx="10" cy="10" r="1.7" />
           <circle cx="16" cy="10" r="1.7" />
@@ -126,7 +155,11 @@ function CourseMenu({ course, onRename }: { course: Course; onRename: () => void
           >
             Rename
           </button>
-          <button type="button" className={`${item} text-brand-800`} onClick={onDelete}>
+          <button
+            type="button"
+            className={`${item} text-brand-800`}
+            onClick={onDelete}
+          >
             Delete
           </button>
         </div>
@@ -135,7 +168,13 @@ function CourseMenu({ course, onRename }: { course: Course; onRename: () => void
   );
 }
 
-function RenameTile({ course, onDone }: { course: Course; onDone: () => void }) {
+function RenameTile({
+  course,
+  onDone,
+}: {
+  course: Course;
+  onDone: () => void;
+}) {
   const rename = useRenameCourse(course.id);
   const [name, setName] = useState(course.name);
   const unchanged = name.trim() === course.name;
@@ -163,7 +202,11 @@ function RenameTile({ course, onDone }: { course: Course; onDone: () => void }) 
       />
       <ErrorNote error={rename.error} />
       <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={!name.trim() || rename.isPending}>
+        <Button
+          type="submit"
+          size="sm"
+          disabled={!name.trim() || rename.isPending}
+        >
           {rename.isPending ? "Saving…" : "Save"}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>

@@ -10,12 +10,21 @@ export const keys = {
     ["materials", materialId, "pages", page] as const,
   slideView: (materialId: string) => ["materials", materialId, "view"] as const,
   slideFile: (materialId: string) => ["materials", materialId, "file"] as const,
-  slideNotes: (materialId: string) => ["materials", materialId, "notes"] as const,
+  slideNotes: (materialId: string) =>
+    ["materials", materialId, "notes"] as const,
   // Cards and the review schedule are the student's own.
   flashcards: (materialId?: string) =>
-    materialId ? (["flashcards", materialId] as const) : (["flashcards"] as const),
+    materialId
+      ? (["flashcards", materialId] as const)
+      : (["flashcards"] as const),
   reviewCount: () => ["review", "count"] as const,
   reviewDue: () => ["review", "due"] as const,
+  // Under "planner": any change to an event, task or reminder refreshes all of it.
+  events: (filter: object = {}) => ["planner", "events", filter] as const,
+  tasks: (status: string, courseId?: string) =>
+    ["planner", "tasks", status, courseId ?? ""] as const,
+  notifications: () => ["notifications"] as const,
+  notificationCount: () => ["notifications", "count"] as const,
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,
