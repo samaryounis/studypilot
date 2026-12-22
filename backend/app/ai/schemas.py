@@ -79,3 +79,21 @@ class FlashcardBatchLLM(BaseModel):
     """P9: cards from a few slides."""
 
     cards: list[FlashcardLLM]
+
+
+class PlannerItemLLM(BaseModel):
+    kind: Literal["task", "event"]
+    title: str
+    event_type: Literal["quiz", "project", "assignment", "deadline", "exam", "other"] | None = None
+    date: str | None = None  # YYYY-MM-DD, the student's own calendar
+    time: str | None = None  # HH:MM, 24-hour; none = all day
+    remind: bool = False
+    remind_before_minutes: int | None = None
+    course: str | None = None
+
+
+class PlannerIntentLLM(BaseModel):
+    """P10: what a planner-looking chat message asks for."""
+
+    intent: Literal["add", "list", "other"]
+    items: list[PlannerItemLLM] = []

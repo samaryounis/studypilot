@@ -342,6 +342,52 @@
         "title": "Body_upload_material_api_v1_courses__course_id__materials_post",
         "type": "object"
       },
+      "ChatActionOut": {
+        "description": "Something the chat added to the planner (shown under its reply, with Undo).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "task",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reminder": {
+            "title": "Reminder",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "When"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "when",
+          "reminder"
+        ],
+        "title": "ChatActionOut",
+        "type": "object"
+      },
       "CitationOut": {
         "properties": {
           "file_name": {
@@ -1663,6 +1709,14 @@
       },
       "MessageOut": {
         "properties": {
+          "actions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ChatActionOut"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/CitationOut"
@@ -1710,7 +1764,8 @@
                   "answered",
                   "partial",
                   "not_found",
-                  "chat"
+                  "chat",
+                  "planner"
                 ],
                 "type": "string"
               },

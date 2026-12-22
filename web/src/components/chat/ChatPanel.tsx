@@ -11,7 +11,6 @@ import { ChatInput } from "./ChatInput";
 import { FollowUps } from "./FollowUps";
 import { MessageBubble } from "./MessageBubble";
 
-
 export function ChatPanel({ courseId }: { courseId: string }) {
   const chat = useChat(courseId);
   const materials = useMaterials(courseId);
@@ -27,7 +26,10 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   // scrolled up to read something else.
   const last = chat.messages.at(-1);
   // (the saved reply, which adds the sources, counts as a change too).
-  const streamed = last?.role === "assistant" && last.status === "streaming" ? last.text.length : 0;
+  const streamed =
+    last?.role === "assistant" && last.status === "streaming"
+      ? last.text.length
+      : 0;
   const lastId = last?.id;
   useEffect(() => {
     const el = list.current;
@@ -43,7 +45,8 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   const followUp =
     last?.role === "assistant" &&
     last.status === "done" &&
-    (last.response.status === "answered" || last.response.status === "partial") &&
+    (last.response.status === "answered" ||
+      last.response.status === "partial") &&
     question?.role === "user"
       ? { question: question.text, citations: last.response.citations }
       : null;
@@ -52,11 +55,16 @@ export function ChatPanel({ courseId }: { courseId: string }) {
   const questionsLeft = usage.data
     ? left(usage.data.questions_used, usage.data.questions_limit)
     : null;
-  const small = "h-9 w-auto rounded-xl border-stone-100 bg-stone-50 text-[13px]";
+  const small =
+    "h-9 w-auto rounded-xl border-stone-100 bg-stone-50 text-[13px]";
 
   function confirmDelete() {
     if (!chat.threadId) return;
-    if (window.confirm("Delete this conversation? Its messages will be removed for good.")) {
+    if (
+      window.confirm(
+        "Delete this conversation? Its messages will be removed for good.",
+      )
+    ) {
       chat.deleteChat(chat.threadId);
     }
   }
@@ -66,7 +74,9 @@ export function ChatPanel({ courseId }: { courseId: string }) {
       <div className="flex shrink-0 flex-wrap items-center gap-2 px-5 pt-4 sm:px-6">
         <Select
           value={chat.threadId ?? ""}
-          onChange={(e) => (e.target.value ? chat.open(e.target.value) : chat.newChat())}
+          onChange={(e) =>
+            e.target.value ? chat.open(e.target.value) : chat.newChat()
+          }
           aria-label="Conversation"
           className={`min-w-0 flex-1 sm:max-w-[14rem] sm:flex-none ${small}`}
         >
@@ -126,10 +136,17 @@ export function ChatPanel({ courseId }: { courseId: string }) {
           </p>
         ) : chat.messages.length === 0 ? (
           <p className="py-16 text-center text-sm text-stone-500">
-            Ask anything about your slides. Every answer links to the slide it came from,
-            <br className="hidden sm:block" /> and if the answer isn’t in your slides, it says so.
+            Ask anything about your slides. Every answer links to the slide it
+            came from,
+            <br className="hidden sm:block" /> and if the answer isn’t in your
+            slides, it says so.
             <br />
             Your conversations are saved until you delete them.
+            <br />
+            <span className="mt-3 inline-block">
+              It can also keep your planner: try “remind me to study chapter 3
+              tomorrow at 8”.
+            </span>
           </p>
         ) : (
           <>
@@ -149,7 +166,20 @@ export function ChatPanel({ courseId }: { courseId: string }) {
       </div>
 
       <div className="shrink-0 border-t border-stone-100 px-4 py-4 sm:px-5">
-        <ChatInput onSend={send} disabled={chat.isSending || questionsLeft === 0} />
+        <div className="mb-2.5 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => send("What's due?")}
+            disabled={chat.isSending || questionsLeft === 0}
+            className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-brand-300 hover:text-brand-700 disabled:opacity-50"
+          >
+            📅 What&apos;s due?
+          </button>
+        </div>
+        <ChatInput
+          onSend={send}
+          disabled={chat.isSending || questionsLeft === 0}
+        />
         {/* No count while questions are left: only why sending is off. */}
         {questionsLeft === 0 && (
           <p className="mt-2 text-xs text-stone-500" aria-live="polite">

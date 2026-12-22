@@ -44,6 +44,7 @@ class ChatRepository(BaseRepository):
         citations: list[dict] | None = None,
         missing_info: str | None = None,
         prompt_version: str | None = None,
+        actions: list[dict] | None = None,
     ) -> ChatMessage:
         message = ChatMessage(
             thread_id=thread_id,
@@ -53,6 +54,7 @@ class ChatRepository(BaseRepository):
             citations=citations or [],
             missing_info=missing_info,
             prompt_version=prompt_version,
+            actions=actions or [],
         )
         self.session.add(message)
         await self.session.flush()

@@ -43,6 +43,8 @@ class ChatMessage(UUIDPrimaryKeyMixin, Base):
     citations: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     missing_info: Mapped[str | None] = mapped_column(Text)
     prompt_version: Mapped[str | None] = mapped_column(String(60))
+    # What the chat added to the planner for this reply: [{kind, id, title, when, reminder}].
+    actions: Mapped[list] = mapped_column(JSONB, nullable=False, server_default="[]")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )

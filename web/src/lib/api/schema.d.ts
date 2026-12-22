@@ -1179,6 +1179,28 @@ export interface components {
              */
             kind: "slides" | "notes" | "book" | "other";
         };
+        /**
+         * ChatActionOut
+         * @description Something the chat added to the planner (shown under its reply, with Undo).
+         */
+        ChatActionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "task" | "event";
+            /** Reminder */
+            reminder: boolean;
+            /** Title */
+            title: string;
+            /** When */
+            when: string | null;
+        };
         /** CitationOut */
         CitationOut: {
             /** File Name */
@@ -1637,6 +1659,11 @@ export interface components {
         };
         /** MessageOut */
         MessageOut: {
+            /**
+             * Actions
+             * @default []
+             */
+            actions: components["schemas"]["ChatActionOut"][];
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
             /** Content */
@@ -1659,7 +1686,7 @@ export interface components {
              */
             role: "user" | "assistant";
             /** Status */
-            status: ("answered" | "partial" | "not_found" | "chat") | null;
+            status: ("answered" | "partial" | "not_found" | "chat" | "planner") | null;
         };
         /** MyTopicOut */
         MyTopicOut: {

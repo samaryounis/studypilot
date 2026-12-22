@@ -5,13 +5,22 @@
 // - the message being sent right now and its reply as it is written, shown
 //   until the server has saved them.
 import { create } from "zustand";
-import type { AskResponse } from "@/lib/api/types";
+import type { ChatAction, ChatMessageOut } from "@/lib/api/types";
+
+/** A saved reply: from the slides (with sources) or about the planner (with actions). */
+export type ChatReply = {
+  status: NonNullable<ChatMessageOut["status"]>;
+  answer: string;
+  citations: ChatMessageOut["citations"];
+  missing_info: string | null;
+  actions: ChatAction[];
+};
 
 export type ChatMessage =
   | { id: string; role: "user"; text: string }
   | { id: string; role: "assistant"; status: "pending" }
   | { id: string; role: "assistant"; status: "streaming"; text: string }
-  | { id: string; role: "assistant"; status: "done"; response: AskResponse }
+  | { id: string; role: "assistant"; status: "done"; response: ChatReply }
   | { id: string; role: "assistant"; status: "error"; error: string };
 
 /** undefined: the most recent conversation; null: a new one, not saved yet. */

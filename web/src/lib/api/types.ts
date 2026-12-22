@@ -24,6 +24,7 @@ export type QuizFinish = S["QuizFinishOut"];
 export type Verdict = S["ItemResultOut"]["verdict"];
 export type ChatThread = S["ThreadOut"];
 export type ChatMessageOut = S["MessageOut"];
+export type ChatAction = S["ChatActionOut"];
 export type SendMessageOut = S["SendMessageOut"];
 export type Me = S["MeOut"];
 export type AllowedUser = S["AllowedUserOut"];

@@ -7,6 +7,7 @@ quality needs a real model.
 import itertools
 import re
 from collections.abc import AsyncIterator
+from datetime import date, timedelta
 
 from pydantic import BaseModel
 
@@ -16,6 +17,7 @@ from app.ai.schemas import (
     FlashcardBatchLLM,
     GradeLLM,
     GroundedAnswerLLM,
+    PlannerIntentLLM,
     QuestionBatchLLM,
     RoadmapLLM,
     StandaloneQuestionLLM,
@@ -79,6 +81,8 @@ class ExtractiveFakeLLM(LLMClient):
             return self._roadmap(user)
         if schema is FlashcardBatchLLM:
             return self._flashcards(system, user)
+        if schema is PlannerIntentLLM:
+            return self._planner(system, user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
 
     async def _stream_json(
@@ -94,6 +98,32 @@ class ExtractiveFakeLLM(LLMClient):
         for end in range(3, len(words), 3):
             yield {"status": full["status"], "answer": " ".join(words[:end])}
         yield full
+
+    @staticmethod
+    def _planner(system: str, user: str) -> dict:
+        """Just enough to try the planner chat offline: "what ... due/have"
+        lists; "quiz" adds a quiz in two days; "remind me to X" adds task X
+        for tomorrow at 20:00 with a reminder. Anything else is "other"."""
+        message = _between(user, "<<<MESSAGE", "MESSAGE>>>").strip()
+        low = message.lower()
+        today = date.fromisoformat(re.search(r"\d{4}-\d{2}-\d{2}", system).group())
+        if "what" in low and ("due" in low or "have" in low):
+            return {"intent": "list", "items": []}
+        if "quiz" in low:
+            day = (today + timedelta(days=2)).isoformat()
+            item = {"kind": "event", "title": "Quiz", "event_type": "quiz", "date": day}
+            return {"intent": "add", "items": [item]}
+        if "remind me to " in low:
+            title = re.split(r" tomorrow| at ", message[low.index("remind me to ") + 13 :])[0]
+            item = {
+                "kind": "task",
+                "title": title.strip().capitalize(),
+                "date": (today + timedelta(days=1)).isoformat(),
+                "time": "20:00",
+                "remind": True,
+            }
+            return {"intent": "add", "items": [item]}
+        return {"intent": "other", "items": []}
 
     @staticmethod
     def _flashcards(system: str, user: str) -> dict:

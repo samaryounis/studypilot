@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Feedback";
 import { SourceList } from "./SourceList";
 import { MarkdownAnswer } from "./MarkdownAnswer";
+import { PlannerActions } from "./PlannerActions";
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.role === "user") {
@@ -28,7 +29,11 @@ export function MessageBubble({ message }: { message: ChatMessage }) {
   );
 }
 
-function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "user" }> }) {
+function AssistantBody({
+  message,
+}: {
+  message: Exclude<ChatMessage, { role: "user" }>;
+}) {
   if (message.status === "pending") {
     return (
       <span className="flex items-center gap-2 text-stone-500">
@@ -44,7 +49,15 @@ function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "use
     return <p className="text-rose-700">{message.error}</p>;
   }
 
-  const { status, answer, citations, missing_info } = message.response;
+  const { status, answer, citations, missing_info, actions } = message.response;
+  if (status === "planner") {
+    return (
+      <>
+        <MarkdownAnswer text={answer} />
+        <PlannerActions actions={actions} />
+      </>
+    );
+  }
   return (
     <>
       {status === "partial" && (
@@ -53,13 +66,23 @@ function AssistantBody({ message }: { message: Exclude<ChatMessage, { role: "use
         </div>
       )}
       {status === "not_found" || status === "chat" ? (
-        <p dir="auto" className={cn("whitespace-pre-wrap leading-relaxed", status === "not_found" && "text-stone-500")}>
+        <p
+          dir="auto"
+          className={cn(
+            "whitespace-pre-wrap leading-relaxed",
+            status === "not_found" && "text-stone-500",
+          )}
+        >
           {answer}
         </p>
       ) : (
         <MarkdownAnswer text={answer} />
       )}
-      {missing_info && <p className="mt-2 text-xs text-stone-500">Not covered: {missing_info}</p>}
+      {missing_info && (
+        <p className="mt-2 text-xs text-stone-500">
+          Not covered: {missing_info}
+        </p>
+      )}
       <SourceList citations={citations} />
     </>
   );

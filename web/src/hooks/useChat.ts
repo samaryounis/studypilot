@@ -28,6 +28,7 @@ export function toChatMessage(m: ChatMessageOut): ChatMessage {
       answer: m.content,
       citations: m.citations,
       missing_info: m.missing_info,
+      actions: m.actions ?? [],
     },
   };
 }
@@ -58,16 +59,20 @@ export function useChat(courseId: string) {
   });
 
   const send = useMutation({
-    mutationFn: async (vars: { text: string; materialId?: string; threadId: string | null }) => {
+    mutationFn: async (vars: {
+      text: string;
+      materialId?: string;
+      threadId: string | null;
+    }) => {
       let id = vars.threadId;
       if (id === null) {
         // First message of a new conversation: save the conversation first.
         const thread = await createThread(courseId);
         id = thread.id;
-        queryClient.setQueryData<ChatThread[]>(keys.chatThreads(courseId), (old) => [
-          thread,
-          ...(old ?? []),
-        ]);
+        queryClient.setQueryData<ChatThread[]>(
+          keys.chatThreads(courseId),
+          (old) => [thread, ...(old ?? [])],
+        );
         const current = useChatStore.getState().outgoing[courseId];
         if (current) setOutgoing(courseId, { ...current, threadId: id });
         setActive(courseId, id);
@@ -96,6 +101,10 @@ export function useChat(courseId: string) {
         result.assistant_message,
       ]);
       setOutgoing(courseId, undefined);
+      // The chat may have added events or tasks: the planner lists refetch.
+      if (result.assistant_message.status === "planner") {
+        queryClient.invalidateQueries({ queryKey: ["planner"] });
+      }
       queryClient.invalidateQueries({ queryKey: keys.chatThreads(courseId) });
       refreshProgress(queryClient); // asking counts as studying today
       refreshUsage(queryClient);
@@ -103,7 +112,8 @@ export function useChat(courseId: string) {
     onError: (error) => {
       const current = useChatStore.getState().outgoing[courseId];
       if (current) {
-        const message = error instanceof ApiError ? error.message : "Something went wrong.";
+        const message =
+          error instanceof ApiError ? error.message : "Something went wrong.";
         setOutgoing(courseId, {
           threadId: current.threadId,
           messages: [
@@ -127,7 +137,9 @@ export function useChat(courseId: string) {
       queryClient.removeQueries({ queryKey: keys.chatMessages(id) });
       setActive(courseId, undefined);
       setOutgoing(courseId, undefined);
-      return queryClient.invalidateQueries({ queryKey: keys.chatThreads(courseId) });
+      return queryClient.invalidateQueries({
+        queryKey: keys.chatThreads(courseId),
+      });
     },
   });
 

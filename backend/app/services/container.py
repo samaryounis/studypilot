@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.ai.embeddings import Embedder
 from app.ai.generators.answer_grader import AnswerGrader
 from app.ai.generators.flashcard_generator import FlashcardGenerator
+from app.ai.generators.planner_reader import PlannerReader
 from app.ai.generators.question_generator import QuestionGenerator
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
@@ -42,6 +43,7 @@ from app.services.event_service import EventService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.notification_service import NotificationService
+from app.services.planner_assistant import PlannerAssistant
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
@@ -260,8 +262,19 @@ class ServiceContainer:
 
     # L5
     @cached_property
+    def planner_assistant(self) -> PlannerAssistant:
+        return PlannerAssistant(
+            PlannerReader(self.llm, self.prompts),
+            self.events,
+            self.tasks,
+            self.course_repo,
+            self.accounts,
+            self.clock,
+        )
+
+    @cached_property
     def chat(self) -> ChatService:
-        return ChatService(self.chat_repo, self.answerer, self.access)
+        return ChatService(self.chat_repo, self.answerer, self.access, self.planner_assistant)
 
     @cached_property
     def signup(self) -> SignupService:
