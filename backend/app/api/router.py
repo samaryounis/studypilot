@@ -8,6 +8,8 @@ from app.api.v1 import (
     health,
     materials,
     me,
+    notifications,
+    planner,
     quizzes,
     review,
     roadmap,
@@ -27,7 +29,8 @@ for module in (
     review,
     roadmap,
     slides,
-    review,
+    planner,
+    notifications,
     chat,
     admin,
 ):

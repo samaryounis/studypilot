@@ -23,26 +23,34 @@ from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chat_repo import ChatRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
+from app.repositories.event_repo import EventRepository
 from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.notes_repo import NotesRepository
+from app.repositories.notification_repo import NotificationRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
+from app.repositories.reminder_repo import ReminderRepository
 from app.repositories.review_repo import ReviewRepository
+from app.repositories.task_repo import TaskRepository
 from app.repositories.topic_repo import TopicRepository
 from app.services.access_service import AccessService
 from app.services.admin_service import AdminService
 from app.services.chat_service import ChatService
 from app.services.course_service import CourseService
+from app.services.event_service import EventService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
+from app.services.notification_service import NotificationService
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
 from app.services.quiz_service import QuizService
+from app.services.reminder_service import ReminderService
 from app.services.review_service import ReviewService
 from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
+from app.services.task_service import TaskService
 from app.services.usage_service import UsageService
 
 
@@ -110,6 +118,18 @@ class ServiceContainer:
     def invite_repo(self) -> InviteRepository:
         return InviteRepository(self.session)
 
+    @cached_property
+    def event_repo(self) -> EventRepository:
+        return EventRepository(self.session)
+
+    @cached_property
+    def task_repo(self) -> TaskRepository:
+        return TaskRepository(self.session)
+
+    @cached_property
+    def reminder_repo(self) -> ReminderRepository:
+        return ReminderRepository(self.session)
+
     # L1
     @cached_property
     def usage(self) -> UsageService:
@@ -127,6 +147,10 @@ class ServiceContainer:
         return AccessService(self.course_repo, self.accounts)
 
     @cached_property
+    def notifications(self) -> NotificationService:
+        return NotificationService(NotificationRepository(self.session), self.clock)
+
+    @cached_property
     def grading(self) -> GradingService:
         return GradingService(AnswerGrader(self.llm, self.prompts))
 
@@ -139,6 +163,24 @@ class ServiceContainer:
     def progress(self) -> ProgressService:
         return ProgressService(
             self.attempt_repo, self.chat_repo, self.accounts, self.access, self.clock
+        )
+
+    @cached_property
+    def events(self) -> EventService:
+        return EventService(
+            self.event_repo, self.reminder_repo, self.course_repo, self.access, self.clock
+        )
+
+    @cached_property
+    def tasks(self) -> TaskService:
+        return TaskService(
+            self.task_repo, self.reminder_repo, self.course_repo, self.access, self.clock
+        )
+
+    @cached_property
+    def reminders(self) -> ReminderService:
+        return ReminderService(
+            self.reminder_repo, self.event_repo, self.task_repo, self.notifications, self.clock
         )
 
     # L3

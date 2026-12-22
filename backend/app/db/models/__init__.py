@@ -4,6 +4,7 @@ from app.db.models.chat import ChatMessage, ChatThread
 from app.db.models.content import Chunk, Material
 from app.db.models.identity import AllowedUser, Course, CourseMember, InviteCode, Profile
 from app.db.models.notes import SlideAnnotation
+from app.db.models.planner import Event, Notification, Reminder, Task
 from app.db.models.quiz import Attempt, Question, Quiz, QuizItem
 from app.db.models.review import Flashcard, ReviewItem, ReviewLog
 from app.db.models.roadmap import Topic, UserTopicProgress
@@ -15,17 +16,21 @@ __all__ = [
     "ChatThread",
     "Chunk",
     "Course",
+    "Event",
     "Flashcard",
     "CourseMember",
     "InviteCode",
     "Material",
+    "Notification",
     "Profile",
     "Question",
     "Quiz",
     "QuizItem",
+    "Reminder",
     "ReviewItem",
     "ReviewLog",
     "SlideAnnotation",
+    "Task",
     "Topic",
     "UserTopicProgress",
 ]

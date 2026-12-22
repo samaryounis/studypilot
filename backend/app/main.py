@@ -26,6 +26,7 @@ from app.ingestion.pipeline import IngestionPipeline
 from app.ingestion.storage import LocalStorage
 from app.ingestion.supabase_storage import SupabaseStorage
 from app.jobs.question_prep import prepare_questions
+from app.jobs.reminders import reminder_loop
 from app.repositories.material_repo import MaterialRepository
 
 
@@ -83,9 +84,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await prepare_questions(app, ready)
 
             resume = asyncio.create_task(catch_up())
+        reminders = asyncio.create_task(reminder_loop(app)) if settings.deliver_reminders else None
         yield
-        if resume is not None and not resume.done():
-            resume.cancel()
+        for task in (resume, reminders):
+            if task is not None and not task.done():
+                task.cancel()
         if isinstance(app.state.auth_admin, SupabaseAuthAdmin):
             await app.state.auth_admin.aclose()
         if isinstance(app.state.storage, SupabaseStorage):

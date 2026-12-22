@@ -1,0 +1,35 @@
+"""Sends due reminders to the bell, once a minute, for as long as the server
+runs. A failed round is logged and the next one tries again; nothing is lost,
+because a reminder only counts as sent once its notification is saved."""
+
+import asyncio
+import logging
+
+from fastapi import FastAPI
+
+from app.core.clock import Clock
+from app.db.session import session_scope
+from app.services.container import ServiceContainer
+
+logger = logging.getLogger(__name__)
+
+
+async def send_due_reminders(app: FastAPI, clock: Clock | None = None) -> int:
+    state = app.state
+    async with session_scope(state.session_factory) as session:
+        services = ServiceContainer(
+            session, state.settings, clock or Clock(), state.embedder, state.storage, state.llm
+        )
+        return await services.reminders.deliver_due()
+
+
+async def reminder_loop(app: FastAPI) -> None:
+    every = app.state.settings.reminder_check_seconds
+    while True:
+        try:
+            sent = await send_due_reminders(app)
+            if sent:
+                logger.info("Sent %d reminders", sent)
+        except Exception:
+            logger.exception("Could not send reminders")
+        await asyncio.sleep(every)

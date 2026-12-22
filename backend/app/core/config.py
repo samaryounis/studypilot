@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Write questions ahead of time (after an upload and after each quiz), so
     # starting a quiz rarely waits for the AI.
     prepare_questions: bool = True
+    # Send due reminders to the bell, checking every this many seconds.
+    deliver_reminders: bool = True
+    reminder_check_seconds: int = 60
     # Turn PowerPoint files into PDFs that show the real slides (LibreOffice).
     make_slide_views: bool = True
 
