@@ -6,6 +6,7 @@ import {
   getGroup,
   importChat,
   restoreItem,
+  type RangeDays,
   summarize,
 } from "@/lib/api/group";
 import type { GroupState } from "@/lib/api/types";
@@ -39,7 +40,7 @@ export function useGroupActions(courseId: string) {
       onSuccess: refresh,
     }),
     summarize: useMutation({
-      mutationFn: (days: number) => summarize(courseId, days),
+      mutationFn: (days: RangeDays) => summarize(courseId, days),
       onSuccess: (summary) => {
         // Show it at once; the count of summaries left comes with the refetch.
         queryClient.setQueryData<GroupState>(keys.group(courseId), (old) =>

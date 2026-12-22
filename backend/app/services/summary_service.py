@@ -1,7 +1,8 @@
 """SummaryService: the Group tab. A student imports an exported class group
 chat (WhatsApp or Telegram); phone numbers and emails are removed at once,
 and the messages are kept for 30 days at most. A summary covers the chat's
-last 1-3 days, so an export from yesterday still works; it lists deadlines,
+last 1, 2 or 3 days, week, two weeks or month (quiet groups need the longer
+ones), so an export from yesterday still works; it lists deadlines,
 action items and announcements, which each student can add to their own
 planner or dismiss. Any member of the course can import and summarize.
 

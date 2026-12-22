@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ChatSummary, SummaryItem } from "@/lib/api/types";
 import { Badge } from "@/components/ui/Badge";
 import { useGroupActions } from "@/hooks/useGroup";
+import { RANGES } from "@/lib/api/group";
 import { dueLabel } from "@/lib/when";
 import { cn } from "@/lib/cn";
 
@@ -47,14 +48,18 @@ export function SummaryView({
   ];
   const from = dayMonth.format(new Date(summary.range_from));
   const to = dayMonth.format(new Date(summary.range_to));
+  const heading =
+    RANGES.find((r) => r.days === summary.days)?.heading ??
+    `Last ${summary.days} days`;
 
   return (
     <div className="space-y-5">
       <div className="rounded-2xl bg-stone-50 p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">
-          {summary.days === 1 ? "Last day" : `Last ${summary.days} days`} of the
-          chat · {from === to ? from : `${from} – ${to}`} ·{" "}
-          {summary.message_count} messages
+          {heading} of the chat · {from === to ? from : `${from} – ${to}`} ·{" "}
+          {summary.message_count === 1
+            ? "1 message"
+            : `${summary.message_count} messages`}
         </p>
         <p
           dir="auto"

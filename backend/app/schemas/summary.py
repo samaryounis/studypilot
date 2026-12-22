@@ -1,8 +1,8 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
 
 class ChatImportOut(BaseModel):
@@ -19,7 +19,8 @@ class ChatImportOut(BaseModel):
 class SummaryCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    days: Annotated[int, Field(ge=1, le=3)] = 1
+    # The last day, 2 or 3 days, a week, two weeks or a month of the chat.
+    days: Literal[1, 2, 3, 7, 14, 30] = 1
 
 
 class SummaryItemOut(BaseModel):

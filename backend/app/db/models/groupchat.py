@@ -51,7 +51,7 @@ class ChatImport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 class ChatSummary(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "chat_summaries"
     __table_args__ = (
-        CheckConstraint("days BETWEEN 1 AND 3", name="days"),
+        CheckConstraint("days IN (1, 2, 3, 7, 14, 30)", name="days"),
         Index("ix_chat_summaries_course_created", "course_id", "created_at"),
     )
 

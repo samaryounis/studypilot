@@ -149,3 +149,14 @@ async def test_limit_and_other_peoples_courses(limited):  # noqa: F811
         await me.post(f"/api/v1/courses/{course}/summaries", json={"days": 1})
     over = await me.post(f"/api/v1/courses/{course}/summaries", json={"days": 1})
     assert over.status_code == 429
+
+
+async def test_a_quiet_group_can_be_summarized_over_a_week_or_a_month(client):
+    course_id = await create_course(client)
+    await _import(client, course_id)
+    url = f"/api/v1/courses/{course_id}/summaries"
+    week = (await client.post(url, json={"days": 7})).json()
+    assert week["days"] == 7 and week["message_count"] == 5  # 28 Nov too
+    assert at(week["range_from"]) == datetime(2026, 11, 24, 22, tzinfo=UTC)  # 25 Nov, Cairo
+    assert (await client.post(url, json={"days": 30})).json()["message_count"] == 5
+    assert (await client.post(url, json={"days": 5})).status_code == 422

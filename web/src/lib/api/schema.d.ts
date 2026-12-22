@@ -2450,8 +2450,9 @@ export interface components {
             /**
              * Days
              * @default 1
+             * @enum {integer}
              */
-            days: number;
+            days: 1 | 2 | 3 | 7 | 14 | 30;
         };
         /** SummaryItemOut */
         SummaryItemOut: {

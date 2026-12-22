@@ -26,7 +26,18 @@ export function importChat(
 export const deleteChatImport = (importId: string) =>
   apiFetch<void>(`/chat-imports/${importId}`, { method: "DELETE" });
 
-export const summarize = (courseId: string, days: number) =>
+/** How much of the chat a summary covers, and what the buttons call it. */
+export const RANGES = [
+  { days: 1, label: "Last day", heading: "Last day" },
+  { days: 2, label: "2 days", heading: "Last 2 days" },
+  { days: 3, label: "3 days", heading: "Last 3 days" },
+  { days: 7, label: "Week", heading: "Last week" },
+  { days: 14, label: "2 weeks", heading: "Last 2 weeks" },
+  { days: 30, label: "Month", heading: "Last month" },
+] as const;
+export type RangeDays = (typeof RANGES)[number]["days"];
+
+export const summarize = (courseId: string, days: RangeDays) =>
   apiFetch<ChatSummary>(`/courses/${courseId}/summaries`, {
     method: "POST",
     body: JSON.stringify({ days }),

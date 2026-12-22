@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Loading, Spinner } from "@/components/ui/Feedback";
 import { useGroup, useGroupActions } from "@/hooks/useGroup";
+import { RANGES, type RangeDays } from "@/lib/api/group";
 import { cn } from "@/lib/cn";
 import { ImportBox } from "./ImportBox";
 import { SummaryView } from "./SummaryView";
@@ -17,7 +18,7 @@ const dayMonth = new Intl.DateTimeFormat("en-GB", {
 export function GroupPanel({ courseId }: { courseId: string }) {
   const group = useGroup(courseId);
   const actions = useGroupActions(courseId);
-  const [days, setDays] = useState(1);
+  const [days, setDays] = useState<RangeDays>(1);
   const [replacing, setReplacing] = useState(false);
 
   if (group.isPending) return <Loading />;
@@ -31,7 +32,7 @@ export function GroupPanel({ courseId }: { courseId: string }) {
         <p className="mt-1 text-sm text-stone-600">
           Missed the group chat? Get the deadlines, things to do and
           announcements from the last days, and add them to your planner in one
-          tap.
+          tap. For a quiet group, pick a week or a month.
         </p>
       </div>
 
@@ -41,8 +42,12 @@ export function GroupPanel({ courseId }: { courseId: string }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-stone-200 px-4 py-3 text-sm">
             <span className="text-stone-700">
-              💬 <b>{chat.message_count.toLocaleString()} messages</b> ·{" "}
-              {dayMonth.format(new Date(chat.first_at))} –{" "}
+              💬{" "}
+              <b>
+                {chat.message_count.toLocaleString()}{" "}
+                {chat.message_count === 1 ? "message" : "messages"}
+              </b>{" "}
+              · {dayMonth.format(new Date(chat.first_at))} –{" "}
               {dayMonth.format(new Date(chat.last_at))}
             </span>
             <span className="text-xs text-stone-500">
@@ -78,9 +83,9 @@ export function GroupPanel({ courseId }: { courseId: string }) {
             <div
               role="radiogroup"
               aria-label="Days to summarize"
-              className="flex rounded-full bg-stone-100 p-1"
+              className="flex flex-wrap rounded-2xl bg-stone-100 p-1 sm:rounded-full"
             >
-              {[1, 2, 3].map((n) => (
+              {RANGES.map(({ days: n, label }) => (
                 <button
                   key={n}
                   type="button"
@@ -94,7 +99,7 @@ export function GroupPanel({ courseId }: { courseId: string }) {
                       : "text-stone-500 hover:text-ink",
                   )}
                 >
-                  {n === 1 ? "Last day" : `${n} days`}
+                  {label}
                 </button>
               ))}
             </div>
