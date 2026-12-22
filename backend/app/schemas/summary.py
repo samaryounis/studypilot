@@ -13,7 +13,6 @@ class ChatImportOut(BaseModel):
     last_at: datetime
     expires_at: datetime
     created_at: datetime
-    mine: bool  # the student imported it (and can delete it)
 
 
 class SummaryCreate(BaseModel):
@@ -27,6 +26,9 @@ class SummaryItemOut(BaseModel):
     id: UUID
     kind: Literal["deadline", "action", "announcement"]
     text: str
+    # The student's course it is about, when one fits (still theirs).
+    course_id: UUID | None
+    course_name: str | None
     event_type: str | None
     due_at: datetime | None
     all_day: bool | None
@@ -53,7 +55,7 @@ class SummaryOut(BaseModel):
 
 
 class GroupOut(BaseModel):
-    """The Group tab: the chat currently imported, and the latest summary."""
+    """The Group page: the student's imported chat, and their latest summary."""
 
     chat_import: ChatImportOut | None
     summary: SummaryOut | None

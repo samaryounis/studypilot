@@ -1,4 +1,5 @@
-"""Group chat summaries (spec §6.12): the Group tab of a course."""
+"""Group chat summaries (spec §6.12): the Group page. A student's imported
+chat and summaries are their own; nothing here belongs to a course."""
 
 import io
 import zipfile
@@ -43,18 +44,17 @@ def _from_zip(data: bytes) -> str:
     return _decode(text)
 
 
-@router.get("/courses/{course_id}/group", response_model=GroupOut)
-async def group(course_id: UUID, user: UserDep, services: ServicesDep) -> GroupOut:
-    return await services.summaries.group(user, course_id)
+@router.get("/group", response_model=GroupOut)
+async def group(user: UserDep, services: ServicesDep) -> GroupOut:
+    return await services.summaries.group(user)
 
 
 @router.post(
-    "/courses/{course_id}/chat-imports",
+    "/chat-imports",
     response_model=ChatImportOut,
     status_code=status.HTTP_201_CREATED,
 )
 async def import_chat(
-    course_id: UUID,
     user: UserDep,
     services: ServicesDep,
     file: Annotated[UploadFile | None, File()] = None,
@@ -73,7 +73,7 @@ async def import_chat(
         content = text
     else:
         raise ValidationFailed("Choose the exported chat file, or paste the messages.")
-    return await services.summaries.import_chat(user, course_id, content)
+    return await services.summaries.import_chat(user, content)
 
 
 @router.delete("/chat-imports/{import_id}", status_code=NO_CONTENT)
@@ -82,11 +82,9 @@ async def delete_import(import_id: UUID, user: UserDep, services: ServicesDep) -
     return Response(status_code=NO_CONTENT)
 
 
-@router.post("/courses/{course_id}/summaries", response_model=SummaryOut)
-async def summarize(
-    course_id: UUID, body: SummaryCreate, user: UserDep, services: ServicesDep
-) -> SummaryOut:
-    return await services.summaries.summarize(user, course_id, body.days)
+@router.post("/summaries", response_model=SummaryOut)
+async def summarize(body: SummaryCreate, user: UserDep, services: ServicesDep) -> SummaryOut:
+    return await services.summaries.summarize(user, body.days)
 
 
 @router.post("/summary-items/{item_id}/accept", response_model=AcceptOut)

@@ -124,6 +124,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chat-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Chat
+         * @description An exported chat as a file (.txt or .zip from WhatsApp, .json from
+         *     Telegram), or pasted text. Phone numbers and emails are removed before
+         *     it is stored; it is deleted after 30 days.
+         */
+        post: operations["import_chat_api_v1_chat_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/chat-imports/{import_id}": {
         parameters: {
             query?: never;
@@ -256,45 +278,6 @@ export interface paths {
         patch: operations["rename_course_api_v1_courses__course_id__patch"];
         trace?: never;
     };
-    "/api/v1/courses/{course_id}/chat-imports": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Chat
-         * @description An exported chat as a file (.txt or .zip from WhatsApp, .json from
-         *     Telegram), or pasted text. Phone numbers and emails are removed before
-         *     it is stored; it is deleted after 30 days.
-         */
-        post: operations["import_chat_api_v1_courses__course_id__chat_imports_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/courses/{course_id}/group": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Group */
-        get: operations["group_api_v1_courses__course_id__group_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/courses/{course_id}/materials": {
         parameters: {
             query?: never;
@@ -378,23 +361,6 @@ export interface paths {
         /** Reorder Roadmap */
         put: operations["reorder_roadmap_api_v1_courses__course_id__roadmap_order_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/courses/{course_id}/summaries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Summarize */
-        post: operations["summarize_api_v1_courses__course_id__summaries_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -510,6 +476,23 @@ export interface paths {
         head?: never;
         /** Update Flashcard */
         patch: operations["update_flashcard_api_v1_flashcards__card_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Group */
+        get: operations["group_api_v1_group_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/health": {
@@ -1022,6 +1005,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Summarize */
+        post: operations["summarize_api_v1_summaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/summary-items/{item_id}/accept": {
         parameters: {
             query?: never;
@@ -1302,8 +1302,8 @@ export interface components {
              */
             status: "answered" | "partial" | "not_found" | "chat";
         };
-        /** Body_import_chat_api_v1_courses__course_id__chat_imports_post */
-        Body_import_chat_api_v1_courses__course_id__chat_imports_post: {
+        /** Body_import_chat_api_v1_chat_imports_post */
+        Body_import_chat_api_v1_chat_imports_post: {
             /** File */
             file?: string | null;
             /** Text */
@@ -1376,8 +1376,6 @@ export interface components {
             last_at: string;
             /** Message Count */
             message_count: number;
-            /** Mine */
-            mine: boolean;
         };
         /** CitationOut */
         CitationOut: {
@@ -1680,7 +1678,7 @@ export interface components {
         };
         /**
          * GroupOut
-         * @description The Group tab: the chat currently imported, and the latest summary.
+         * @description The Group page: the student's imported chat, and their latest summary.
          */
         GroupOut: {
             chat_import: components["schemas"]["ChatImportOut"] | null;
@@ -2467,6 +2465,10 @@ export interface components {
              * @enum {string}
              */
             confidence: "high" | "medium" | "low";
+            /** Course Id */
+            course_id: string | null;
+            /** Course Name */
+            course_name: string | null;
             /** Due At */
             due_at: string | null;
             /** Event Id */
@@ -2996,6 +2998,39 @@ export interface operations {
             };
         };
     };
+    import_chat_api_v1_chat_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_chat_api_v1_chat_imports_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_import_api_v1_chat_imports__import_id__delete: {
         parameters: {
             query?: never;
@@ -3367,72 +3402,6 @@ export interface operations {
             };
         };
     };
-    import_chat_api_v1_courses__course_id__chat_imports_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": components["schemas"]["Body_import_chat_api_v1_courses__course_id__chat_imports_post"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ChatImportOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    group_api_v1_courses__course_id__group_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GroupOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_materials_api_v1_courses__course_id__materials_get: {
         parameters: {
             query?: {
@@ -3619,41 +3588,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    summarize_api_v1_courses__course_id__summaries_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                course_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SummaryCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SummaryOut"];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -3956,6 +3890,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_api_v1_group_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupOut"];
                 };
             };
         };
@@ -4809,6 +4763,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summarize_api_v1_summaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SummaryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryOut"];
                 };
             };
             /** @description Validation Error */

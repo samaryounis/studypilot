@@ -44,7 +44,7 @@ class ChatSummarizer:
         self,
         messages: list[Message],
         *,
-        course_name: str,
+        courses: list[str],
         tz: str,
         now: datetime,
         range_from: datetime,
@@ -65,7 +65,7 @@ class ChatSummarizer:
         local_now = now.astimezone(zone)
         rendered, version = self.prompts.render(
             PROMPT,
-            course_name=clamp_text(course_name, 120),
+            courses="; ".join(clamp_text(c, 120) for c in courses) or "(none)",
             range_from=f"{range_from.astimezone(zone):%Y-%m-%d %H:%M}",
             range_to=f"{range_to.astimezone(zone):%Y-%m-%d %H:%M}",
             weekday=f"{local_now:%A}",

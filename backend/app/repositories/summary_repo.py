@@ -1,5 +1,5 @@
 """Group chat imports, their summaries and items, and each student's own
-decision on each item."""
+decision on each item. Everything belongs to one student."""
 
 from collections.abc import Sequence
 from datetime import datetime
@@ -22,21 +22,17 @@ class SummaryRepository(BaseRepository):
     async def get_import(self, import_id: UUID) -> ChatImport | None:
         return await self.session.get(ChatImport, import_id)
 
-    async def latest_import(self, course_id: UUID, now: datetime) -> ChatImport | None:
+    async def latest_import(self, user_id: UUID, now: datetime) -> ChatImport | None:
         return await self._one_or_none(
             select(ChatImport)
-            .where(ChatImport.course_id == course_id, ChatImport.expires_at > now)
+            .where(ChatImport.imported_by == user_id, ChatImport.expires_at > now)
             .order_by(ChatImport.created_at.desc())
             .limit(1)
         )
 
-    async def delete_imports_by(self, course_id: UUID, user_id: UUID) -> None:
-        """A new import replaces the same student's earlier one in the course."""
-        await self.session.execute(
-            delete(ChatImport).where(
-                ChatImport.course_id == course_id, ChatImport.imported_by == user_id
-            )
-        )
+    async def delete_imports_by(self, user_id: UUID) -> None:
+        """A new import replaces the student's earlier one."""
+        await self.session.execute(delete(ChatImport).where(ChatImport.imported_by == user_id))
 
     async def delete_import(self, row: ChatImport) -> None:
         await self.session.delete(row)
@@ -59,10 +55,10 @@ class SummaryRepository(BaseRepository):
         await self.session.flush()
         return summary
 
-    async def latest_summary(self, course_id: UUID) -> ChatSummary | None:
+    async def latest_summary(self, user_id: UUID) -> ChatSummary | None:
         return await self._one_or_none(
             select(ChatSummary)
-            .where(ChatSummary.course_id == course_id)
+            .where(ChatSummary.created_by == user_id)
             .order_by(ChatSummary.created_at.desc(), ChatSummary.id)
             .limit(1)
         )

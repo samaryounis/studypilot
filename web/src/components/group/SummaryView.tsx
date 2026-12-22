@@ -5,7 +5,8 @@ import type { ChatSummary, SummaryItem } from "@/lib/api/types";
 import { Badge } from "@/components/ui/Badge";
 import { useGroupActions } from "@/hooks/useGroup";
 import { RANGES } from "@/lib/api/group";
-import { dueLabel } from "@/lib/when";
+import { dueLabel, urgency } from "@/lib/when";
+import { CourseChip } from "@/components/planner/Rows";
 import { cn } from "@/lib/cn";
 
 const ICONS: Record<string, string> = {
@@ -22,13 +23,7 @@ const dayMonth = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** The summary: a few sentences, then deadlines, things to do and news. */
-export function SummaryView({
-  courseId,
-  summary,
-}: {
-  courseId: string;
-  summary: ChatSummary;
-}) {
+export function SummaryView({ summary }: { summary: ChatSummary }) {
   const sections: {
     kind: SummaryItem["kind"];
     title: string;
@@ -89,7 +84,7 @@ export function SummaryView({
             ) : (
               <ul className="space-y-2">
                 {ordered.map((item) => (
-                  <ItemCard key={item.id} courseId={courseId} item={item} />
+                  <ItemCard key={item.id} item={item} />
                 ))}
               </ul>
             )}
@@ -100,10 +95,13 @@ export function SummaryView({
   );
 }
 
-function ItemCard({ courseId, item }: { courseId: string; item: SummaryItem }) {
-  const { accept, dismiss, restore } = useGroupActions(courseId);
+function ItemCard({ item }: { item: SummaryItem }) {
+  const { accept, dismiss, restore } = useGroupActions();
   const busy = accept.isPending || dismiss.isPending || restore.isPending;
   const dismissed = item.state === "dismissed";
+  // A quiz or deadline that already happened: nothing to add any more.
+  const passed =
+    !!item.due_at && urgency(item.due_at, !!item.all_day) === "overdue";
   const accepted = item.state === "accepted";
   const icon =
     item.kind === "deadline"
@@ -135,9 +133,16 @@ function ItemCard({ courseId, item }: { courseId: string; item: SummaryItem }) {
           {item.text}
         </p>
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-stone-600">
+          <CourseChip id={item.course_id} name={item.course_name} />
+          {passed && <Badge tone="neutral">Passed</Badge>}
           {item.kind !== "announcement" &&
             (item.due_at ? (
-              <span className="font-semibold text-brand-700">
+              <span
+                className={cn(
+                  "font-semibold",
+                  passed ? "text-stone-500" : "text-brand-700",
+                )}
+              >
                 {dueLabel(item.due_at, !!item.all_day)}
               </span>
             ) : (
@@ -147,13 +152,15 @@ function ItemCard({ courseId, item }: { courseId: string; item: SummaryItem }) {
             <span>· for {item.assignee}</span>
           )}
           {item.author && <span dir="auto">— {item.author}</span>}
-          {item.kind === "deadline" && item.confidence !== "high" && (
-            <Badge tone="partial">
-              {item.confidence === "low"
-                ? "Not sure: check the date"
-                : "Check the date"}
-            </Badge>
-          )}
+          {item.kind === "deadline" &&
+            !passed &&
+            item.confidence !== "high" && (
+              <Badge tone="partial">
+                {item.confidence === "low"
+                  ? "Not sure: check the date"
+                  : "Check the date"}
+              </Badge>
+            )}
         </div>
         {item.evidence && item.kind === "deadline" && (
           <p
@@ -184,7 +191,7 @@ function ItemCard({ courseId, item }: { courseId: string; item: SummaryItem }) {
           </button>
         ) : (
           <>
-            {item.kind !== "announcement" && (
+            {item.kind !== "announcement" && !passed && (
               <button
                 type="button"
                 disabled={busy}

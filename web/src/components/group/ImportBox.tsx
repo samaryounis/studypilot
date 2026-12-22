@@ -11,14 +11,8 @@ import { useGroupActions } from "@/hooks/useGroup";
  * Telegram .json) or pasted messages. Says plainly what happens to the
  * messages before anything is sent.
  */
-export function ImportBox({
-  courseId,
-  onDone,
-}: {
-  courseId: string;
-  onDone?: () => void;
-}) {
-  const { importChat } = useGroupActions(courseId);
+export function ImportBox({ onDone }: { onDone?: () => void }) {
+  const { importChat } = useGroupActions();
   const [paste, setPaste] = useState(false);
   const [text, setText] = useState("");
   const file = useRef<HTMLInputElement>(null);
@@ -127,7 +121,7 @@ export function ImportBox({
         🔒 <b>Privacy:</b> phone numbers and emails are removed before anything
         is saved. The messages are sent to Google&apos;s AI only to write the
         summary, and are deleted automatically after 30 days (or now, with
-        “Delete chat”). Only people in this course can see the summary.
+        “Delete chat”). Only you can see your chat and its summaries.
       </p>
     </div>
   );

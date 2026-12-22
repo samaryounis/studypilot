@@ -1,10 +1,12 @@
-"""SummaryService: the Group tab. A student imports an exported class group
-chat (WhatsApp or Telegram); phone numbers and emails are removed at once,
+"""SummaryService: the Group page. A student imports their exported class
+group chat (WhatsApp or Telegram), usually the whole year's group about all
+their courses; phone numbers and emails are removed at once,
 and the messages are kept for 30 days at most. A summary covers the chat's
 last 1, 2 or 3 days, week, two weeks or month (quiet groups need the longer
 ones), so an export from yesterday still works; it lists deadlines,
-action items and announcements, which each student can add to their own
-planner or dismiss. Any member of the course can import and summarize.
+action items and announcements, each with the student's course it is
+about when one fits, to add to their planner or dismiss. Chats and
+summaries are the student's own: nobody else sees them.
 
 Deviation from the plan, kept simple for now: no "map-reduce" for very long
 chats; past the size limit only the newest messages are read."""
@@ -15,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from app.ai.generators.chat_summarizer import ChatSummarizer
 from app.core.clock import Clock
-from app.core.errors import Conflict, Forbidden, NotFound, QuotaExceeded, ValidationFailed
+from app.core.errors import Conflict, NotFound, QuotaExceeded, ValidationFailed
 from app.core.types import CurrentUser
 from app.db.models import ChatImport, ChatSummary, ChatSummaryItem, ChatSummaryItemState
 from app.domain.chat_export_parser import Message, last_n_days, parse_chat
@@ -30,7 +32,6 @@ from app.schemas.summary import (
     SummaryItemOut,
     SummaryOut,
 )
-from app.services.access_service import AccessService
 from app.services.event_service import EventService
 from app.services.task_service import TaskService
 
@@ -93,7 +94,6 @@ class SummaryService:
         tasks: TaskService,
         courses: CourseRepository,
         accounts: AccountRepository,
-        access: AccessService,
         clock: Clock,
         *,
         daily_limit: int,
@@ -104,37 +104,33 @@ class SummaryService:
         self.tasks = tasks
         self.courses = courses
         self.accounts = accounts
-        self.access = access
         self.clock = clock
         self.daily_limit = daily_limit
 
     # ---- the tab ----
 
-    async def group(self, user: CurrentUser, course_id: UUID) -> GroupOut:
-        await self.access.get_access(user.id, course_id)
+    async def group(self, user: CurrentUser) -> GroupOut:
         now = self.clock.now()
-        chat = await self.summaries.latest_import(course_id, now)
-        summary = await self.summaries.latest_summary(course_id)
+        chat = await self.summaries.latest_import(user.id, now)
+        summary = await self.summaries.latest_summary(user.id)
         return GroupOut(
-            chat_import=self._import_out(chat, user.id) if chat else None,
+            chat_import=self._import_out(chat) if chat else None,
             summary=await self._summary_out(summary, user.id) if summary else None,
             summaries_left_today=await self._left_today(user),
         )
 
     # ---- importing ----
 
-    async def import_chat(self, user: CurrentUser, course_id: UUID, text: str) -> ChatImportOut:
-        await self.access.get_access(user.id, course_id)
+    async def import_chat(self, user: CurrentUser, text: str) -> ChatImportOut:
         tz = await self._tz(user.id)
         chat = parse_chat(text, tz)
         messages = chat.messages[-MAX_MESSAGES:]
         if not messages:
             raise ValidationFailed(UNREADABLE)
         now = self.clock.now()
-        await self.summaries.delete_imports_by(course_id, user.id)
+        await self.summaries.delete_imports_by(user.id)
         row = await self.summaries.add_import(
             ChatImport(
-                course_id=course_id,
                 imported_by=user.id,
                 detected_format=chat.format,
                 messages=[
@@ -146,15 +142,12 @@ class SummaryService:
                 expires_at=now + timedelta(days=KEEP_DAYS),
             )
         )
-        return self._import_out(row, user.id)
+        return self._import_out(row)
 
     async def delete_import(self, user: CurrentUser, import_id: UUID) -> None:
         row = await self.summaries.get_import(import_id)
-        if row is None:
+        if row is None or row.imported_by != user.id:
             raise NotFound("Chat not found")
-        access = await self.access.get_access(user.id, row.course_id)
-        if row.imported_by != user.id and not access.is_admin:
-            raise Forbidden("Only the person who imported this chat can delete it")
         await self.summaries.delete_import(row)
 
     async def purge_expired(self) -> int:
@@ -162,8 +155,7 @@ class SummaryService:
 
     # ---- summarizing ----
 
-    async def summarize(self, user: CurrentUser, course_id: UUID, days: int) -> SummaryOut:
-        await self.access.get_access(user.id, course_id)
+    async def summarize(self, user: CurrentUser, days: int) -> SummaryOut:
         left = await self._left_today(user)
         if left is not None and left <= 0:
             raise QuotaExceeded(
@@ -171,7 +163,7 @@ class SummaryService:
                 "You can make more after midnight."
             )
         now = self.clock.now()
-        chat = await self.summaries.latest_import(course_id, now)
+        chat = await self.summaries.latest_import(user.id, now)
         if chat is None:
             raise Conflict("Import your group chat first.")
         tz = await self._tz(user.id)
@@ -182,11 +174,11 @@ class SummaryService:
         # The chat's own last days, so an export from yesterday still works.
         start, _ = last_n_days(chat.last_at, days, tz)
         window = [m for m in messages if m.at >= start]
-        course = await self.courses.get(course_id)
+        mine = await self._courses(user.id)
 
         result = await self.summarizer.summarize(
             window,
-            course_name=course.name if course else "",
+            courses=list(mine.values()),
             tz=tz,
             now=now,
             range_from=start,
@@ -201,6 +193,7 @@ class SummaryService:
             items.append(
                 ChatSummaryItem(
                     kind="deadline",
+                    course_id=_course(d.course, mine),
                     text=_short(d.title, 200),
                     event_type=d.type if d.type in EVENT_TYPES else "other",
                     due_at=due,
@@ -217,6 +210,7 @@ class SummaryService:
             items.append(
                 ChatSummaryItem(
                     kind="action",
+                    course_id=_course(a.course, mine),
                     text=_short(a.text, 300),
                     due_at=due,
                     all_day=all_day if due else None,
@@ -230,6 +224,7 @@ class SummaryService:
             items.append(
                 ChatSummaryItem(
                     kind="announcement",
+                    course_id=_course(n.course, mine),
                     text=_short(n.text, 500),
                     author=_short(n.author, 100),
                     message_at=_message_at(n.message_time, zone),
@@ -241,7 +236,6 @@ class SummaryService:
 
         summary = await self.summaries.add_summary(
             ChatSummary(
-                course_id=course_id,
                 import_id=chat.id,
                 created_by=user.id,
                 days=days,
@@ -262,7 +256,7 @@ class SummaryService:
     async def accept(self, user: CurrentUser, item_id: UUID) -> AcceptOut:
         """Adds the item to the student's own planner: a dated deadline as an
         event (reminded the evening or day before), anything else as a task."""
-        item, summary = await self._item(user, item_id)
+        item, _summary = await self._item(user, item_id)
         state = await self.summaries.get_state(user.id, item_id)
         if state and state.state == "accepted" and (state.event_id or state.task_id):
             kind = "event" if state.event_id else "task"
@@ -271,6 +265,7 @@ class SummaryService:
             raise Conflict("Announcements can't be added to the planner.")
 
         title = (item.text or "")[:200]
+        course_id = await self._still_mine(user, item.course_id)
         if item.kind == "deadline" and item.due_at is not None:
             before = 240 if item.all_day else 1440
             event = await self.events.create(
@@ -280,7 +275,7 @@ class SummaryService:
                     type=item.event_type or "other",
                     starts_at=item.due_at,
                     all_day=bool(item.all_day),
-                    course_id=summary.course_id,
+                    course_id=course_id,
                     notes=item.evidence,
                     reminders=[ReminderSpec(before_minutes=before)],
                 ),
@@ -294,7 +289,7 @@ class SummaryService:
                 title=title,
                 due_at=item.due_at,
                 all_day=bool(item.all_day) if item.due_at else False,
-                course_id=summary.course_id,
+                course_id=course_id,
                 notes=item.evidence,
                 reminders=[],
             ),
@@ -320,7 +315,8 @@ class SummaryService:
         if found is None:
             raise NotFound("Item not found")
         item, summary = found
-        await self.access.get_access(user.id, summary.course_id)
+        if summary.created_by != user.id:
+            raise NotFound("Item not found")
         return item, summary
 
     async def _left_today(self, user: CurrentUser) -> int | None:
@@ -330,12 +326,21 @@ class SummaryService:
         since = datetime.combine(self.clock.now().astimezone(tz).date(), time(), tzinfo=tz)
         return max(0, self.daily_limit - await self.summaries.made_since(user.id, since))
 
+    async def _courses(self, user_id: UUID) -> dict[UUID, str]:
+        return {c.id: c.name for c, _ in await self.courses.list_for_user(user_id)}
+
+    async def _still_mine(self, user: CurrentUser, course_id: UUID | None) -> UUID | None:
+        """The item's course, unless the student has left it since."""
+        if course_id is None:
+            return None
+        return course_id if course_id in await self._courses(user.id) else None
+
     async def _tz(self, user_id: UUID) -> str:
         profile = await self.accounts.get_profile(user_id)
         return profile.timezone if profile and profile.timezone else DEFAULT_TZ
 
     @staticmethod
-    def _import_out(row: ChatImport, user_id: UUID) -> ChatImportOut:
+    def _import_out(row: ChatImport) -> ChatImportOut:
         return ChatImportOut(
             id=row.id,
             format=row.detected_format,
@@ -344,11 +349,11 @@ class SummaryService:
             last_at=row.last_at,
             expires_at=row.expires_at,
             created_at=row.created_at,
-            mine=row.imported_by == user_id,
         )
 
     async def _summary_out(self, summary: ChatSummary, user_id: UUID) -> SummaryOut:
         rows = await self.summaries.items_with_state(summary.id, user_id)
+        names = await self._courses(user_id)
         return SummaryOut(
             id=summary.id,
             days=summary.days,
@@ -357,15 +362,34 @@ class SummaryService:
             message_count=summary.message_count,
             short_summary=summary.short_summary,
             created_at=summary.created_at,
-            items=[_item_out(item, state) for item, state in rows],
+            items=[_item_out(item, state, names) for item, state in rows],
         )
 
 
-def _item_out(item: ChatSummaryItem, state: ChatSummaryItemState | None) -> SummaryItemOut:
+def _course(name: str | None, mine: dict[UUID, str]) -> UUID | None:
+    """The student's course the model named: exact, else one name inside the other."""
+    if not name or not name.strip():
+        return None
+    wanted = name.casefold().strip()
+    for cid, have in mine.items():
+        if wanted == have.casefold().strip():
+            return cid
+    for cid, have in mine.items():
+        if wanted in have.casefold() or have.casefold() in wanted:
+            return cid
+    return None
+
+
+def _item_out(
+    item: ChatSummaryItem, state: ChatSummaryItemState | None, names: dict[UUID, str]
+) -> SummaryItemOut:
+    course = item.course_id if item.course_id in names else None
     return SummaryItemOut(
         id=item.id,
         kind=item.kind,  # type: ignore[arg-type]
         text=item.text,
+        course_id=course,
+        course_name=names.get(course) if course else None,
         event_type=item.event_type,
         due_at=item.due_at,
         all_day=item.all_day,

@@ -85,7 +85,7 @@ class ExtractiveFakeLLM(LLMClient):
         if schema is PlannerIntentLLM:
             return self._planner(system, user)
         if schema is ChatSummaryLLM:
-            return self._chat_summary(user)
+            return self._chat_summary(system, user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
 
     async def _stream_json(
@@ -103,11 +103,18 @@ class ExtractiveFakeLLM(LLMClient):
         yield full
 
     @staticmethod
-    def _chat_summary(user: str) -> dict:
+    def _chat_summary(system: str, user: str) -> dict:
         """Offline stand-in for P3: a message with "quiz" is a quiz a week
         after it (low confidence: the fake cannot read dates); one with
         "bring" or "please" is an action item; anything a "Dr." wrote is an
-        announcement."""
+        announcement. A message naming one of the student's courses is
+        about that course."""
+        listed = re.search(r"The student's courses: (.*)", system)
+        courses = [c.strip() for c in listed.group(1).split(";")] if listed else []
+
+        def course_of(text: str) -> str | None:
+            return next((c for c in courses if c and c.lower() in text.lower()), None)
+
         line = re.compile(r"^\[(\d{4}-\d{2}-\d{2}) \w+ (\d{2}:\d{2})\] ([^:]+): (.*)$")
         rows = [m.groups() for m in map(line.match, user.splitlines()) if m]
         deadlines, actions, news = [], [], []
@@ -124,6 +131,7 @@ class ExtractiveFakeLLM(LLMClient):
                         "confidence": "low",
                         "evidence": text[:120],
                         "message_time": when,
+                        "course": course_of(text),
                     }
                 )
             elif "bring" in low or "please" in low:

@@ -32,7 +32,7 @@ export const keys = {
   allProgress: () => ["progress"] as const,
   // Under "progress": answers move it, so refreshProgress() refreshes it too.
   roadmap: (courseId: string) => ["progress", courseId, "roadmap"] as const,
-  group: (courseId: string) => ["group", courseId] as const,
+  group: ["group"] as const,
   streak: () => ["streak"] as const,
   usage: () => ["usage"] as const,
   invite: () => ["admin", "invite"] as const,

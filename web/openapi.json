@@ -339,7 +339,7 @@
         "title": "AskResponse",
         "type": "object"
       },
-      "Body_import_chat_api_v1_courses__course_id__chat_imports_post": {
+      "Body_import_chat_api_v1_chat_imports_post": {
         "properties": {
           "file": {
             "anyOf": [
@@ -367,7 +367,7 @@
             "title": "Text"
           }
         },
-        "title": "Body_import_chat_api_v1_courses__course_id__chat_imports_post",
+        "title": "Body_import_chat_api_v1_chat_imports_post",
         "type": "object"
       },
       "Body_upload_material_api_v1_courses__course_id__materials_post": {
@@ -476,10 +476,6 @@
           "message_count": {
             "title": "Message Count",
             "type": "integer"
-          },
-          "mine": {
-            "title": "Mine",
-            "type": "boolean"
           }
         },
         "required": [
@@ -489,8 +485,7 @@
           "first_at",
           "last_at",
           "expires_at",
-          "created_at",
-          "mine"
+          "created_at"
         ],
         "title": "ChatImportOut",
         "type": "object"
@@ -1359,7 +1354,7 @@
         "type": "object"
       },
       "GroupOut": {
-        "description": "The Group tab: the chat currently imported, and the latest summary.",
+        "description": "The Group page: the student's imported chat, and their latest summary.",
         "properties": {
           "chat_import": {
             "anyOf": [
@@ -3622,6 +3617,29 @@
             "title": "Confidence",
             "type": "string"
           },
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "course_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Name"
+          },
           "due_at": {
             "anyOf": [
               {
@@ -3730,6 +3748,8 @@
           "id",
           "kind",
           "text",
+          "course_id",
+          "course_name",
           "event_type",
           "due_at",
           "all_day",
@@ -4705,6 +4725,47 @@
         ]
       }
     },
+    "/api/v1/chat-imports": {
+      "post": {
+        "description": "An exported chat as a file (.txt or .zip from WhatsApp, .json from\nTelegram), or pasted text. Phone numbers and emails are removed before\nit is stored; it is deleted after 30 days.",
+        "operationId": "import_chat_api_v1_chat_imports_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_chat_api_v1_chat_imports_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Chat",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
     "/api/v1/chat-imports/{import_id}": {
       "delete": {
         "operationId": "delete_import_api_v1_chat_imports__import_id__delete",
@@ -5203,102 +5264,6 @@
         ]
       }
     },
-    "/api/v1/courses/{course_id}/chat-imports": {
-      "post": {
-        "description": "An exported chat as a file (.txt or .zip from WhatsApp, .json from\nTelegram), or pasted text. Phone numbers and emails are removed before\nit is stored; it is deleted after 30 days.",
-        "operationId": "import_chat_api_v1_courses__course_id__chat_imports_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "course_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Course Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Body_import_chat_api_v1_courses__course_id__chat_imports_post"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatImportOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Import Chat",
-        "tags": [
-          "group summaries"
-        ]
-      }
-    },
-    "/api/v1/courses/{course_id}/group": {
-      "get": {
-        "operationId": "group_api_v1_courses__course_id__group_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "course_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Course Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/GroupOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Group",
-        "tags": [
-          "group summaries"
-        ]
-      }
-    },
     "/api/v1/courses/{course_id}/materials": {
       "get": {
         "operationId": "list_materials_api_v1_courses__course_id__materials_get",
@@ -5596,59 +5561,6 @@
         "summary": "Reorder Roadmap",
         "tags": [
           "roadmap"
-        ]
-      }
-    },
-    "/api/v1/courses/{course_id}/summaries": {
-      "post": {
-        "operationId": "summarize_api_v1_courses__course_id__summaries_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "course_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Course Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SummaryCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SummaryOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Summarize",
-        "tags": [
-          "group summaries"
         ]
       }
     },
@@ -6110,6 +6022,27 @@
         "summary": "Update Flashcard",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/v1/group": {
+      "get": {
+        "operationId": "group_api_v1_group_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Group",
+        "tags": [
+          "group summaries"
         ]
       }
     },
@@ -7251,6 +7184,47 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/summaries": {
+      "post": {
+        "operationId": "summarize_api_v1_summaries_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Summarize",
+        "tags": [
+          "group summaries"
         ]
       }
     },

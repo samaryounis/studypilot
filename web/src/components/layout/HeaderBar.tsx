@@ -6,6 +6,7 @@ import { authEnabled } from "@/lib/supabase/client";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { StreakBadge } from "@/components/progress/StreakBadge";
 import { ReviewButton } from "@/components/flashcards/ReviewButton";
+import { GroupButton } from "@/components/group/GroupButton";
 import { NotificationBell } from "@/components/planner/NotificationBell";
 import { CourseNav } from "./CourseNav";
 import { Logo } from "./Logo";
@@ -25,6 +26,7 @@ export function HeaderBar() {
             <CourseNav />
           </div>
           <div className="ms-auto flex shrink-0 items-center gap-2.5 sm:ms-0">
+            <GroupButton />
             <ReviewButton />
             <StreakBadge />
             <NotificationBell />

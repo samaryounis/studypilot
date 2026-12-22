@@ -107,10 +107,12 @@ class SummaryDeadlineLLM(BaseModel):
     confidence: Literal["high", "medium", "low"] = "medium"
     evidence: str = ""
     message_time: str | None = None
+    course: str | None = None  # one of the student's course names
 
 
 class SummaryActionLLM(BaseModel):
     text: str
+    course: str | None = None
     assignee: str | None = None
     date: str | None = None
     time: str | None = None
@@ -119,6 +121,7 @@ class SummaryActionLLM(BaseModel):
 
 class SummaryAnnouncementLLM(BaseModel):
     text: str
+    course: str | None = None
     author: str | None = None
     message_time: str | None = None
 

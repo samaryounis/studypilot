@@ -2,6 +2,11 @@
 summaries made from it, the items found in them (deadlines, action items,
 announcements), and each student's own decision on each item.
 
+A batch group talks about every course, so imports and summaries belong to
+the student who made them, not to a course; each item names the course it
+is about, when one of the student's courses fits. (The first version kept
+them per course: old rows still have course_id.)
+
 Privacy: phone numbers and emails are removed before anything is stored; the
 imported messages are deleted after 30 days (expires_at) or when the
 student deletes them. Summaries stay: they hold no personal details."""
@@ -29,12 +34,12 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 class ChatImport(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "chat_imports"
     __table_args__ = (
-        Index("ix_chat_imports_course_created", "course_id", "created_at"),
+        Index("ix_chat_imports_user_created", "imported_by", "created_at"),
         Index("ix_chat_imports_expires", "expires_at"),
     )
 
-    course_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE"), nullable=False
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
     )
     imported_by: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("profiles.id", ondelete="CASCADE"), nullable=False
@@ -52,11 +57,11 @@ class ChatSummary(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "chat_summaries"
     __table_args__ = (
         CheckConstraint("days IN (1, 2, 3, 7, 14, 30)", name="days"),
-        Index("ix_chat_summaries_course_created", "course_id", "created_at"),
+        Index("ix_chat_summaries_user_created", "created_by", "created_at"),
     )
 
-    course_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE"), nullable=False
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
     )
     import_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("chat_imports.id", ondelete="SET NULL")
@@ -85,6 +90,10 @@ class ChatSummaryItem(UUIDPrimaryKeyMixin, Base):
         UUID(as_uuid=True), ForeignKey("chat_summaries.id", ondelete="CASCADE"), nullable=False
     )
     kind: Mapped[str] = mapped_column(String(12), nullable=False)
+    # The student's course this item is about, when one fits.
+    course_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("courses.id", ondelete="SET NULL")
+    )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
     text: Mapped[str] = mapped_column(Text, nullable=False)
     event_type: Mapped[str | None] = mapped_column(String(10))  # deadlines only

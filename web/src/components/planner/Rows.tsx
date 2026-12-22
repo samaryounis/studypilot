@@ -57,7 +57,7 @@ function DeleteButton({
   );
 }
 
-function CourseChip({ id, name }: { id: string | null; name: string | null }) {
+export function CourseChip({ id, name }: { id: string | null; name: string | null }) {
   const tone = useCourseTones()(id);
   if (!name) return null;
   return (

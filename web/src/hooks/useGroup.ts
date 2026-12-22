@@ -12,18 +12,14 @@ import {
 import type { GroupState } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
 
-/** The Group tab: the chat imported for this course and its latest summary. */
-export function useGroup(courseId: string) {
-  return useQuery({
-    queryKey: keys.group(courseId),
-    queryFn: () => getGroup(courseId),
-  });
+/** The Group page: the student's imported group chat and latest summary. */
+export function useGroup() {
+  return useQuery({ queryKey: keys.group, queryFn: getGroup });
 }
 
-export function useGroupActions(courseId: string) {
+export function useGroupActions() {
   const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: keys.group(courseId) });
+  const refresh = () => queryClient.invalidateQueries({ queryKey: keys.group });
   const refreshAll = () => {
     refresh();
     queryClient.invalidateQueries({ queryKey: ["planner"] }); // an item became an event or task
@@ -32,7 +28,7 @@ export function useGroupActions(courseId: string) {
   return {
     importChat: useMutation({
       mutationFn: (input: { file: File } | { text: string }) =>
-        importChat(courseId, input),
+        importChat(input),
       onSuccess: refresh,
     }),
     deleteChat: useMutation({
@@ -40,10 +36,10 @@ export function useGroupActions(courseId: string) {
       onSuccess: refresh,
     }),
     summarize: useMutation({
-      mutationFn: (days: RangeDays) => summarize(courseId, days),
+      mutationFn: (days: RangeDays) => summarize(days),
       onSuccess: (summary) => {
         // Show it at once; the count of summaries left comes with the refetch.
-        queryClient.setQueryData<GroupState>(keys.group(courseId), (old) =>
+        queryClient.setQueryData<GroupState>(keys.group, (old) =>
           old ? { ...old, summary } : old,
         );
         refresh();

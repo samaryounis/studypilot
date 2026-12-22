@@ -14,10 +14,11 @@ const dayMonth = new Intl.DateTimeFormat("en-GB", {
   month: "short",
 });
 
-/** The Group tab: import the class group chat, then summarize its last 1-3 days. */
-export function GroupPanel({ courseId }: { courseId: string }) {
-  const group = useGroup(courseId);
-  const actions = useGroupActions(courseId);
+/** The Group page: import the class group chat (usually the whole year's,
+ * about every course), then summarize its last days. */
+export function GroupPanel() {
+  const group = useGroup();
+  const actions = useGroupActions();
   const [days, setDays] = useState<RangeDays>(1);
   const [replacing, setReplacing] = useState(false);
 
@@ -28,16 +29,19 @@ export function GroupPanel({ courseId }: { courseId: string }) {
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
-        <h2 className="text-lg font-extrabold text-ink">Group chat summary</h2>
+        <h1 className="text-2xl font-bold tracking-tight text-ink">
+          Group chat
+        </h1>
         <p className="mt-1 text-sm text-stone-600">
-          Missed the group chat? Get the deadlines, things to do and
-          announcements from the last days, and add them to your planner in one
-          tap. For a quiet group, pick a week or a month.
+          Your class group talks about every course. Import it to get the
+          deadlines, things to do and announcements, each with its course, and
+          add them to your planner in one tap. Only you can see your chat and
+          summaries.
         </p>
       </div>
 
       {!chat || replacing ? (
-        <ImportBox courseId={courseId} onDone={() => setReplacing(false)} />
+        <ImportBox onDone={() => setReplacing(false)} />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-stone-200 px-4 py-3 text-sm">
@@ -62,20 +66,18 @@ export function GroupPanel({ courseId }: { courseId: string }) {
               >
                 Import newer chat
               </Button>
-              {chat.mine && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={actions.deleteChat.isPending}
-                  onClick={() =>
-                    window.confirm(
-                      "Delete the imported chat now? The summary stays.",
-                    ) && actions.deleteChat.mutate(chat.id)
-                  }
-                >
-                  Delete chat
-                </Button>
-              )}
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={actions.deleteChat.isPending}
+                onClick={() =>
+                  window.confirm(
+                    "Delete the imported chat now? The summary stays.",
+                  ) && actions.deleteChat.mutate(chat.id)
+                }
+              >
+                Delete chat
+              </Button>
             </span>
           </div>
 
@@ -135,7 +137,7 @@ export function GroupPanel({ courseId }: { courseId: string }) {
       )}
 
       {summary ? (
-        <SummaryView courseId={courseId} summary={summary} />
+        <SummaryView summary={summary} />
       ) : (
         chat &&
         !replacing && (

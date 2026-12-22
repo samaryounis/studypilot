@@ -284,7 +284,6 @@ class ServiceContainer:
             self.tasks,
             self.course_repo,
             self.accounts,
-            self.access,
             self.clock,
             daily_limit=self.settings.daily_summary_limit,
         )

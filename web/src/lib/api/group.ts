@@ -6,21 +6,15 @@ import type {
   GroupState,
 } from "./types";
 
-export const getGroup = (courseId: string) =>
-  apiFetch<GroupState>(`/courses/${courseId}/group`);
+/** The student's own group chat and summaries (not tied to a course). */
+export const getGroup = () => apiFetch<GroupState>("/group");
 
 /** An exported chat file (.txt, .zip or .json), or pasted messages. */
-export function importChat(
-  courseId: string,
-  input: { file: File } | { text: string },
-) {
+export function importChat(input: { file: File } | { text: string }) {
   const form = new FormData();
   if ("file" in input) form.append("file", input.file);
   else form.append("text", input.text);
-  return apiFetch<ChatImport>(`/courses/${courseId}/chat-imports`, {
-    method: "POST",
-    body: form,
-  });
+  return apiFetch<ChatImport>("/chat-imports", { method: "POST", body: form });
 }
 
 export const deleteChatImport = (importId: string) =>
@@ -37,8 +31,8 @@ export const RANGES = [
 ] as const;
 export type RangeDays = (typeof RANGES)[number]["days"];
 
-export const summarize = (courseId: string, days: RangeDays) =>
-  apiFetch<ChatSummary>(`/courses/${courseId}/summaries`, {
+export const summarize = (days: RangeDays) =>
+  apiFetch<ChatSummary>("/summaries", {
     method: "POST",
     body: JSON.stringify({ days }),
   });
