@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "AcceptOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "task"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "AcceptOut",
+        "type": "object"
+      },
       "AccessGrantedOut": {
         "description": "temp_password is shown once, to the admin, to pass on. None when the\nperson already had an account (their password is unchanged).",
         "properties": {
@@ -316,6 +339,37 @@
         "title": "AskResponse",
         "type": "object"
       },
+      "Body_import_chat_api_v1_courses__course_id__chat_imports_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "Body_import_chat_api_v1_courses__course_id__chat_imports_post",
+        "type": "object"
+      },
       "Body_upload_material_api_v1_courses__course_id__materials_post": {
         "properties": {
           "file": {
@@ -386,6 +440,59 @@
           "reminder"
         ],
         "title": "ChatActionOut",
+        "type": "object"
+      },
+      "ChatImportOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "first_at": {
+            "format": "date-time",
+            "title": "First At",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "message_count",
+          "first_at",
+          "last_at",
+          "expires_at",
+          "created_at",
+          "mine"
+        ],
+        "title": "ChatImportOut",
         "type": "object"
       },
       "CitationOut": {
@@ -1249,6 +1356,49 @@
           "back"
         ],
         "title": "FlashcardUpdate",
+        "type": "object"
+      },
+      "GroupOut": {
+        "description": "The Group tab: the chat currently imported, and the latest summary.",
+        "properties": {
+          "chat_import": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatImportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summaries_left_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summaries Left Today"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "chat_import",
+          "summary",
+          "summaries_left_today"
+        ],
+        "title": "GroupOut",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3408,6 +3558,242 @@
         "title": "StrokeIn",
         "type": "object"
       },
+      "SummaryCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "default": 1,
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "title": "SummaryCreate",
+        "type": "object"
+      },
+      "SummaryItemOut": {
+        "properties": {
+          "all_day": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All Day"
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assignee"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Id"
+          },
+          "event_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Event Type"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "deadline",
+              "action",
+              "announcement"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "message_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message At"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "accepted",
+                  "dismissed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "text",
+          "event_type",
+          "due_at",
+          "all_day",
+          "assignee",
+          "author",
+          "confidence",
+          "evidence",
+          "message_at",
+          "state",
+          "event_id",
+          "task_id"
+        ],
+        "title": "SummaryItemOut",
+        "type": "object"
+      },
+      "SummaryOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SummaryItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "message_count": {
+            "title": "Message Count",
+            "type": "integer"
+          },
+          "range_from": {
+            "format": "date-time",
+            "title": "Range From",
+            "type": "string"
+          },
+          "range_to": {
+            "format": "date-time",
+            "title": "Range To",
+            "type": "string"
+          },
+          "short_summary": {
+            "title": "Short Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "days",
+          "range_from",
+          "range_to",
+          "message_count",
+          "short_summary",
+          "created_at",
+          "items"
+        ],
+        "title": "SummaryOut",
+        "type": "object"
+      },
       "TaskIn": {
         "additionalProperties": false,
         "properties": {
@@ -4313,6 +4699,42 @@
         ]
       }
     },
+    "/api/v1/chat-imports/{import_id}": {
+      "delete": {
+        "operationId": "delete_import_api_v1_chat_imports__import_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Import",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
     "/api/v1/chat/threads": {
       "get": {
         "operationId": "list_threads_api_v1_chat_threads_get",
@@ -4775,6 +5197,102 @@
         ]
       }
     },
+    "/api/v1/courses/{course_id}/chat-imports": {
+      "post": {
+        "description": "An exported chat as a file (.txt or .zip from WhatsApp, .json from\nTelegram), or pasted text. Phone numbers and emails are removed before\nit is stored; it is deleted after 30 days.",
+        "operationId": "import_chat_api_v1_courses__course_id__chat_imports_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_chat_api_v1_courses__course_id__chat_imports_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Import Chat",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
+    "/api/v1/courses/{course_id}/group": {
+      "get": {
+        "operationId": "group_api_v1_courses__course_id__group_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
     "/api/v1/courses/{course_id}/materials": {
       "get": {
         "operationId": "list_materials_api_v1_courses__course_id__materials_get",
@@ -5072,6 +5590,59 @@
         "summary": "Reorder Roadmap",
         "tags": [
           "roadmap"
+        ]
+      }
+    },
+    "/api/v1/courses/{course_id}/summaries": {
+      "post": {
+        "operationId": "summarize_api_v1_courses__course_id__summaries_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Summarize",
+        "tags": [
+          "group summaries"
         ]
       }
     },
@@ -6674,6 +7245,121 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/summary-items/{item_id}/accept": {
+      "post": {
+        "operationId": "accept_item_api_v1_summary_items__item_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Item",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
+    "/api/v1/summary-items/{item_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_item_api_v1_summary_items__item_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dismiss Item",
+        "tags": [
+          "group summaries"
+        ]
+      }
+    },
+    "/api/v1/summary-items/{item_id}/restore": {
+      "post": {
+        "operationId": "restore_item_api_v1_summary_items__item_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore Item",
+        "tags": [
+          "group summaries"
         ]
       }
     },

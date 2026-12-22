@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from app.ai.llm import LLMClient, Messages, Role
 from app.ai.schemas import (
+    ChatSummaryLLM,
     ConversationLLM,
     FlashcardBatchLLM,
     GradeLLM,
@@ -83,6 +84,8 @@ class ExtractiveFakeLLM(LLMClient):
             return self._flashcards(system, user)
         if schema is PlannerIntentLLM:
             return self._planner(system, user)
+        if schema is ChatSummaryLLM:
+            return self._chat_summary(user)
         raise NotImplementedError(f"The fake LLM cannot produce {schema.__name__}")
 
     async def _stream_json(
@@ -98,6 +101,46 @@ class ExtractiveFakeLLM(LLMClient):
         for end in range(3, len(words), 3):
             yield {"status": full["status"], "answer": " ".join(words[:end])}
         yield full
+
+    @staticmethod
+    def _chat_summary(user: str) -> dict:
+        """Offline stand-in for P3: a message with "quiz" is a quiz a week
+        after it (low confidence: the fake cannot read dates); one with
+        "bring" or "please" is an action item; anything a "Dr." wrote is an
+        announcement."""
+        line = re.compile(r"^\[(\d{4}-\d{2}-\d{2}) \w+ (\d{2}:\d{2})\] ([^:]+): (.*)$")
+        rows = [m.groups() for m in map(line.match, user.splitlines()) if m]
+        deadlines, actions, news = [], [], []
+        for day, hhmm, author, text in rows:
+            when = f"{day} {hhmm}"
+            low = text.lower()
+            if "quiz" in low:
+                due = (date.fromisoformat(day) + timedelta(days=7)).isoformat()
+                deadlines.append(
+                    {
+                        "title": text[:60],
+                        "type": "quiz",
+                        "date": due,
+                        "confidence": "low",
+                        "evidence": text[:120],
+                        "message_time": when,
+                    }
+                )
+            elif "bring" in low or "please" in low:
+                actions.append({"text": text, "assignee": "everyone", "message_time": when})
+            elif author.startswith("Dr."):
+                news.append({"text": text, "author": author, "message_time": when})
+        summary = (
+            f"The group sent {len(rows)} messages about the course."
+            if rows
+            else ("Nothing in these messages matters for studying.")
+        )
+        return {
+            "short_summary": summary,
+            "deadlines": deadlines,
+            "action_items": actions,
+            "announcements": news,
+        }
 
     @staticmethod
     def _planner(system: str, user: str) -> dict:

@@ -97,3 +97,36 @@ class PlannerIntentLLM(BaseModel):
 
     intent: Literal["add", "list", "other"]
     items: list[PlannerItemLLM] = []
+
+
+class SummaryDeadlineLLM(BaseModel):
+    title: str
+    type: Literal["quiz", "assignment", "project", "exam", "deadline", "other"] = "other"
+    date: str | None = None  # YYYY-MM-DD
+    time: str | None = None  # HH:MM, 24-hour
+    confidence: Literal["high", "medium", "low"] = "medium"
+    evidence: str = ""
+    message_time: str | None = None
+
+
+class SummaryActionLLM(BaseModel):
+    text: str
+    assignee: str | None = None
+    date: str | None = None
+    time: str | None = None
+    message_time: str | None = None
+
+
+class SummaryAnnouncementLLM(BaseModel):
+    text: str
+    author: str | None = None
+    message_time: str | None = None
+
+
+class ChatSummaryLLM(BaseModel):
+    """P3: what a class group chat said that matters for studying."""
+
+    short_summary: str
+    deadlines: list[SummaryDeadlineLLM] = []
+    action_items: list[SummaryActionLLM] = []
+    announcements: list[SummaryAnnouncementLLM] = []

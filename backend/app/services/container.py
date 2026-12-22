@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ai.embeddings import Embedder
 from app.ai.generators.answer_grader import AnswerGrader
+from app.ai.generators.chat_summarizer import ChatSummarizer
 from app.ai.generators.flashcard_generator import FlashcardGenerator
 from app.ai.generators.planner_reader import PlannerReader
 from app.ai.generators.question_generator import QuestionGenerator
@@ -33,6 +34,7 @@ from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.repositories.reminder_repo import ReminderRepository
 from app.repositories.review_repo import ReviewRepository
+from app.repositories.summary_repo import SummaryRepository
 from app.repositories.task_repo import TaskRepository
 from app.repositories.topic_repo import TopicRepository
 from app.services.access_service import AccessService
@@ -52,6 +54,7 @@ from app.services.review_service import ReviewService
 from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
+from app.services.summary_service import SummaryService
 from app.services.task_service import TaskService
 from app.services.usage_service import UsageService
 
@@ -270,6 +273,20 @@ class ServiceContainer:
             self.course_repo,
             self.accounts,
             self.clock,
+        )
+
+    @cached_property
+    def summaries(self) -> SummaryService:
+        return SummaryService(
+            SummaryRepository(self.session),
+            ChatSummarizer(self.llm, self.prompts),
+            self.events,
+            self.tasks,
+            self.course_repo,
+            self.accounts,
+            self.access,
+            self.clock,
+            daily_limit=self.settings.daily_summary_limit,
         )
 
     @cached_property

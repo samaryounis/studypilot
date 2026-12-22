@@ -10,14 +10,16 @@ import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { MaterialsPanel } from "./MaterialsPanel";
 import { QuizSetup } from "./QuizSetup";
 import { RoadmapPanel } from "./RoadmapPanel";
+import { GroupPanel } from "@/components/group/GroupPanel";
 
-export type CourseTab = "materials" | "roadmap" | "ask" | "quiz";
+export type CourseTab = "materials" | "roadmap" | "ask" | "quiz" | "group";
 
 const LABELS: Record<CourseTab, string> = {
   materials: "Materials",
   roadmap: "Roadmap",
   ask: "Ask",
   quiz: "Quiz",
+  group: "Group",
 };
 
 /**
@@ -104,6 +106,7 @@ export function CourseTabs({
         >
           {tab === "materials" && <MaterialsPanel courseId={courseId} />}
           {tab === "roadmap" && <RoadmapPanel courseId={courseId} />}
+          {tab === "group" && <GroupPanel courseId={courseId} />}
           {tab === "ask" && <ChatPanel courseId={courseId} />}
           {tab === "quiz" && (
             <QuizSetup

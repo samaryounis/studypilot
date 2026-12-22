@@ -62,3 +62,10 @@ export type Reminder = S["ReminderOut"];
 export type ReminderIn = S["ReminderIn"];
 export type ReminderSpec = S["ReminderSpec"];
 export type AppNotification = S["NotificationOut"];
+
+// Group chat summaries
+export type GroupState = S["GroupOut"];
+export type ChatImport = S["ChatImportOut"];
+export type ChatSummary = S["SummaryOut"];
+export type SummaryItem = S["SummaryItemOut"];
+export type AcceptResult = S["AcceptOut"];
