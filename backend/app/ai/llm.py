@@ -10,7 +10,7 @@ they are written. Providers: GeminiLLM (ai/gemini.py) and the offline Extractive
 import logging
 from abc import ABC, abstractmethod
 from collections.abc import AsyncIterator
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ValidationError
 
@@ -19,8 +19,12 @@ from app.core.errors import AIUnavailable
 
 logger = logging.getLogger(__name__)
 
-Role = Literal["chat", "bulk"]  # stronger model for chat, cheaper one for bulk work
-Messages = list[dict[str, str]]
+# Stronger model for chat, cheaper one for bulk work; "pages": bulk work on
+# attached pages (reading an exam paper), which takes longer.
+Role = Literal["chat", "bulk", "pages"]
+# {"role", "content"}; content is text, or a list of parts (text and files,
+# as LangChain content blocks) when the model must look at pages (P11).
+Messages = list[dict[str, Any]]
 
 
 class LLMClient(ABC):

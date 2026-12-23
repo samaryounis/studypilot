@@ -25,6 +25,7 @@ from app.db.session import create_engine_from_settings, create_session_factory, 
 from app.ingestion.pipeline import IngestionPipeline
 from app.ingestion.storage import LocalStorage
 from app.ingestion.supabase_storage import SupabaseStorage
+from app.jobs.past_papers import resume_unfinished
 from app.jobs.question_prep import prepare_questions
 from app.jobs.reminders import reminder_loop
 from app.repositories.material_repo import MaterialRepository
@@ -82,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 async with session_scope(app.state.session_factory) as session:
                     ready = await MaterialRepository(session).ready_ids()
                 await prepare_questions(app, ready)
+                await resume_unfinished(app)  # past papers a restart interrupted
 
             resume = asyncio.create_task(catch_up())
         reminders = asyncio.create_task(reminder_loop(app)) if settings.deliver_reminders else None

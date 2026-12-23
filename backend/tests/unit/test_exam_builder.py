@@ -1,4 +1,4 @@
-from app.domain.exam_builder import allocate, deal_types
+from app.domain.exam_builder import allocate, deal_types, paper_minutes
 
 
 def test_questions_follow_the_slides():
@@ -38,3 +38,16 @@ def test_every_part_gets_a_mix_of_types():
 
 def test_dealing_skips_empty_parts():
     assert deal_types(["mcq", "mcq"], [("a", 0), ("b", 2)]) == {"a": [], "b": ["mcq", "mcq"]}
+
+
+def test_an_exam_like_a_paper_gets_the_papers_time_for_its_share():
+    # Only choice questions on the paper: by count. 30 of 40 in 2 hours: 90.
+    assert paper_minutes(120, None, [None] * 30, 40, 0) == 90
+    # Written questions too, marks printed: by marks. 12 of 40 marks: 36 -> 40.
+    assert paper_minutes(120, 40, [2.0] * 6, 7, 1) == 40
+    # Written questions of unknown weight, or no time printed: 1.5 a question.
+    assert paper_minutes(120, None, [None] * 6, 6, 1) == 10
+    assert paper_minutes(None, None, [None] * 30, 30, 0) == 45
+    # Within the exam limits.
+    assert paper_minutes(240, None, [None] * 50, 50, 0) == 180
+    assert paper_minutes(60, None, [None] * 2, 40, 0) == 10

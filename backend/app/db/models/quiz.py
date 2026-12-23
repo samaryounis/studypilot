@@ -18,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,7 +27,9 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
 class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
-    """Shared by the class: generated once, reused for every student."""
+    """Shared by the class: generated once, reused for every student. Except
+    questions written in the style of a student's past paper (past_paper_id
+    set): those are that student's, for exams like the paper only."""
 
     __tablename__ = "questions"
     __table_args__ = (
@@ -34,6 +37,12 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         CheckConstraint("difficulty IN ('easy', 'medium', 'hard')", name="difficulty"),
         CheckConstraint("status IN ('active', 'flagged', 'retired')", name="status"),
         Index("ix_questions_chunk_id", "chunk_id"),
+        Index(
+            "ix_questions_past_paper_slot",
+            "past_paper_id",
+            "paper_slot",
+            postgresql_where=text("past_paper_id IS NOT NULL"),
+        ),
     )
 
     course_id: Mapped[uuid.UUID] = mapped_column(
@@ -56,6 +65,12 @@ class Question(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     flag_count: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     model: Mapped[str | None] = mapped_column(String(120))
     prompt_version: Mapped[str | None] = mapped_column(String(60))
+    # Written like question paper_slot (0-based) of this past paper. When the
+    # paper is deleted its questions are retired first, then this goes NULL.
+    past_paper_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("past_papers.id", ondelete="SET NULL")
+    )
+    paper_slot: Mapped[int | None] = mapped_column(Integer)
 
 
 class Quiz(UUIDPrimaryKeyMixin, Base):

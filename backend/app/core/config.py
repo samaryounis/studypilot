@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     embedding_model: str = "gemini-embedding-001"  # multilingual; changing it means re-embedding
     google_api_key: SecretStr | None = None
     llm_timeout_sec: int = 30
+    llm_pages_timeout_sec: int = 120  # reading an exam paper's pages (P11)
     # Relevance gate: below this similarity AND no keyword hit => "not found".
     relevance_min_similarity: float = 0.35
     context_max_tokens: int = 6000
@@ -75,6 +76,7 @@ class Settings(BaseSettings):
     daily_quiz_limit: int = 20  # quizzes started
     daily_flashcard_limit: int = 30  # "make flashcards" requests
     daily_summary_limit: int = 10  # group chat summaries
+    daily_paper_limit: int = 5  # past exam papers uploaded (each is read by the AI)
 
     # Dev mode's user. Only api/deps.get_current_user reads these.
     dev_user_id: UUID = UUID("00000000-0000-0000-0000-000000000001")

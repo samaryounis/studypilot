@@ -8,7 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.common import CitationOut
-from app.schemas.quiz import OptionIndex, Verdict
+from app.schemas.quiz import MAX_OPTIONS, OptionIndex, Verdict
 
 ExamQuestionType = Literal["mcq", "true_false", "multi"]
 MIN_QUESTIONS, MAX_QUESTIONS = 5, 60
@@ -51,7 +51,7 @@ class ExamAnswerSave(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     selected_index: OptionIndex | None = None
-    selected_indexes: Annotated[list[OptionIndex], Field(max_length=4)] | None = None
+    selected_indexes: Annotated[list[OptionIndex], Field(max_length=MAX_OPTIONS)] | None = None
     flagged: bool = False
 
 
@@ -107,6 +107,9 @@ class ExamOut(BaseModel):
     pct: float | None
     per_topic: list[TopicScoreOut]  # once graded
     items: list[ExamItemOut]
+    # An exam like a past paper: which one (the title as it was).
+    past_paper_id: UUID | None = None
+    paper_title: str | None = None
 
 
 class ExamHistoryItem(BaseModel):
@@ -122,3 +125,5 @@ class ExamHistoryItem(BaseModel):
     score: float | None
     max_score: int
     pct: float | None
+    past_paper_id: UUID | None = None
+    paper_title: str | None = None

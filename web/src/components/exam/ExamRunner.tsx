@@ -60,8 +60,16 @@ function ExamSheet({ exam, run }: { exam: Exam; run: Run }) {
         ← Course
       </Link>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <h1 className="mr-auto text-xl font-semibold tracking-tight">
+        <h1 className="mr-auto min-w-0 text-xl font-semibold tracking-tight">
           Mock exam
+          {exam.paper_title && (
+            <span
+              dir="auto"
+              className="block truncate text-sm font-normal text-stone-500"
+            >
+              Like {exam.paper_title}
+            </span>
+          )}
         </h1>
         <SaveState saving={run.saving} failed={run.saveError !== null} />
         <QuizTimer

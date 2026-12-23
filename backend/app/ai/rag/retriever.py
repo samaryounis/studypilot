@@ -46,8 +46,12 @@ class HybridRetriever:
         course_ids: Sequence[UUID],
         material_id: UUID | None = None,
         top_k: int = 8,
+        query_vector: list[float] | None = None,
     ) -> RetrievalResult:
-        query_vector = await self.embedder.embed_query(query)
+        """query_vector: the query's embedding, when it was made beforehand
+        (several queries embedded in one call)."""
+        if query_vector is None:
+            query_vector = await self.embedder.embed_query(query)
         # Sequential, not parallel: one database session runs one query at a time.
         vector_hits = await self.chunks.vector_search(
             course_ids, query_vector, self.embedder.model_name, CANDIDATES_PER_SEARCH, material_id

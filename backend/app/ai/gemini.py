@@ -29,17 +29,30 @@ class GeminiLLM(LLMClient):
     "experiencing high demand" for minutes at a time."""
 
     def __init__(self, settings: Settings):
-        self._models = {"chat": settings.llm_chat_model, "bulk": settings.llm_bulk_model}
+        self._models = {
+            "chat": settings.llm_chat_model,
+            "bulk": settings.llm_bulk_model,
+            "pages": settings.llm_bulk_model,
+        }
         self._fallback = settings.llm_fallback_model
-        self._clients = {
-            name: ChatGoogleGenerativeAI(
+
+        def client(name: str, timeout: int) -> ChatGoogleGenerativeAI:
+            return ChatGoogleGenerativeAI(
                 model=name,
                 google_api_key=settings.google_api_key,
                 thinking_level="low",  # answers come from given slides; speed matters more
-                timeout=settings.llm_timeout_sec,
+                timeout=timeout,
                 max_retries=1,  # one SDK retry; then the fallback model, not a long wait
             )
+
+        self._clients = {
+            name: client(name, settings.llm_timeout_sec)
             for name in {*self._models.values(), self._fallback}
+        }
+        # Reading a whole exam paper from its pages is one long reply: more time.
+        self._page_clients = {
+            name: client(name, settings.llm_pages_timeout_sec)
+            for name in {settings.llm_bulk_model, self._fallback}
         }
         self.model_name = settings.llm_bulk_model
 
@@ -47,10 +60,11 @@ class GeminiLLM(LLMClient):
         return self._models[role]
 
     async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:
+        clients = self._page_clients if role == "pages" else self._clients
         for model in dict.fromkeys([self._models[role], self._fallback]):  # each once
             # Gemini's native structured output: the reply must match the JSON
             # schema. LLMClient still validates it with Pydantic.
-            runnable = self._clients[model].with_structured_output(
+            runnable = clients[model].with_structured_output(
                 schema.model_json_schema(), method="json_schema"
             )
             try:
@@ -116,6 +130,16 @@ class GeminiEmbedder:
         try:
             return await self._client.aembed_query(
                 text, task_type="RETRIEVAL_QUERY", output_dimensionality=EMBEDDING_DIM
+            )
+        except Exception as exc:
+            logger.warning("Gemini embedding failed: %s", exc)
+            raise AIUnavailable(BUSY_MESSAGE) from exc
+
+    async def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        """Like embed_query for many texts, in batched calls."""
+        try:
+            return await self._client.aembed_documents(
+                texts, task_type="RETRIEVAL_QUERY", output_dimensionality=EMBEDDING_DIM
             )
         except Exception as exc:
             logger.warning("Gemini embedding failed: %s", exc)

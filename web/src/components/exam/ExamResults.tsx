@@ -41,6 +41,11 @@ export function ExamResults({ exam }: { exam: Exam }) {
             Mock exam · {dateTime(exam.started_at)} · {exam.duration_minutes}{" "}
             min
           </p>
+          {exam.paper_title && (
+            <p dir="auto" className="mt-0.5 text-sm text-stone-500">
+              Like {exam.paper_title}
+            </p>
+          )}
           <div className="mt-2">
             <ScoreRing value={fraction} />
           </div>

@@ -208,7 +208,7 @@
           "selected_index": {
             "anyOf": [
               {
-                "maximum": 3.0,
+                "exclusiveMaximum": 6.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -222,11 +222,11 @@
             "anyOf": [
               {
                 "items": {
-                  "maximum": 3.0,
+                  "exclusiveMaximum": 6.0,
                   "minimum": 0.0,
                   "type": "integer"
                 },
-                "maxItems": 4,
+                "maxItems": 6,
                 "type": "array"
               },
               {
@@ -394,6 +394,25 @@
           "file"
         ],
         "title": "Body_upload_material_api_v1_courses__course_id__materials_post",
+        "type": "object"
+      },
+      "Body_upload_past_paper_api_v1_courses__course_id__past_papers_post": {
+        "properties": {
+          "files": {
+            "description": "A PDF, or photos of the pages in order",
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "format": "binary",
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Body_upload_past_paper_api_v1_courses__course_id__past_papers_post",
         "type": "object"
       },
       "ChatActionOut": {
@@ -1200,7 +1219,7 @@
           "selected_index": {
             "anyOf": [
               {
-                "maximum": 3.0,
+                "exclusiveMaximum": 6.0,
                 "minimum": 0.0,
                 "type": "integer"
               },
@@ -1214,11 +1233,11 @@
             "anyOf": [
               {
                 "items": {
-                  "maximum": 3.0,
+                  "exclusiveMaximum": 6.0,
                   "minimum": 0.0,
                   "type": "integer"
                 },
-                "maxItems": 4,
+                "maxItems": 6,
                 "type": "array"
               },
               {
@@ -1346,6 +1365,29 @@
           "max_score": {
             "title": "Max Score",
             "type": "integer"
+          },
+          "paper_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Title"
+          },
+          "past_paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Paper Id"
           },
           "pct": {
             "anyOf": [
@@ -1629,6 +1671,29 @@
           "max_score": {
             "title": "Max Score",
             "type": "integer"
+          },
+          "paper_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Title"
+          },
+          "past_paper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Past Paper Id"
           },
           "pct": {
             "anyOf": [
@@ -2726,6 +2791,61 @@
         "title": "PageRange",
         "type": "object"
       },
+      "PaperExamCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "duration_minutes": {
+            "maximum": 180.0,
+            "minimum": 10.0,
+            "title": "Duration Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "duration_minutes"
+        ],
+        "title": "PaperExamCreate",
+        "type": "object"
+      },
+      "PaperSlotOut": {
+        "description": "One choice question of the old exam, as the AI read it.",
+        "properties": {
+          "idea": {
+            "title": "Idea",
+            "type": "string"
+          },
+          "missing": {
+            "title": "Missing",
+            "type": "boolean"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "type": {
+            "enum": [
+              "mcq",
+              "true_false",
+              "multi"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "type",
+          "idea",
+          "missing",
+          "ready"
+        ],
+        "title": "PaperSlotOut",
+        "type": "object"
+      },
       "PasswordResetOut": {
         "properties": {
           "temp_password": {
@@ -2737,6 +2857,136 @@
           "temp_password"
         ],
         "title": "PasswordResetOut",
+        "type": "object"
+      },
+      "PastPaperOut": {
+        "properties": {
+          "busy": {
+            "title": "Busy",
+            "type": "boolean"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "exams_taken": {
+            "title": "Exams Taken",
+            "type": "integer"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "other_questions": {
+            "title": "Other Questions",
+            "type": "integer"
+          },
+          "pages": {
+            "title": "Pages",
+            "type": "integer"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "ready_count": {
+            "title": "Ready Count",
+            "type": "integer"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/PaperSlotOut"
+            },
+            "title": "Slots",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "reading",
+              "writing",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "style": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Style",
+            "type": "array"
+          },
+          "suggested_minutes": {
+            "title": "Suggested Minutes",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Type Counts",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "status",
+          "error",
+          "title",
+          "file_name",
+          "pages",
+          "created_at",
+          "duration_minutes",
+          "suggested_minutes",
+          "style",
+          "other_questions",
+          "question_count",
+          "ready_count",
+          "type_counts",
+          "slots",
+          "exams_taken",
+          "busy"
+        ],
+        "title": "PastPaperOut",
         "type": "object"
       },
       "QuizCreate": {
@@ -5967,6 +6217,104 @@
         ]
       }
     },
+    "/api/v1/courses/{course_id}/past-papers": {
+      "get": {
+        "operationId": "list_past_papers_api_v1_courses__course_id__past_papers_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PastPaperOut"
+                  },
+                  "title": "Response List Past Papers Api V1 Courses  Course Id  Past Papers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Past Papers",
+        "tags": [
+          "past papers"
+        ]
+      },
+      "post": {
+        "operationId": "upload_past_paper_api_v1_courses__course_id__past_papers_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_past_paper_api_v1_courses__course_id__past_papers_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastPaperOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload Past Paper",
+        "tags": [
+          "past papers"
+        ]
+      }
+    },
     "/api/v1/courses/{course_id}/progress": {
       "get": {
         "operationId": "get_progress_api_v1_courses__course_id__progress_get",
@@ -7521,6 +7869,180 @@
         "summary": "Read One",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/api/v1/past-papers/{paper_id}": {
+      "delete": {
+        "operationId": "delete_past_paper_api_v1_past_papers__paper_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Past Paper",
+        "tags": [
+          "past papers"
+        ]
+      },
+      "get": {
+        "operationId": "get_past_paper_api_v1_past_papers__paper_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastPaperOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Past Paper",
+        "tags": [
+          "past papers"
+        ]
+      }
+    },
+    "/api/v1/past-papers/{paper_id}/exams": {
+      "post": {
+        "operationId": "start_paper_exam_api_v1_past_papers__paper_id__exams_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperExamCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Paper Exam",
+        "tags": [
+          "past papers"
+        ]
+      }
+    },
+    "/api/v1/past-papers/{paper_id}/retry": {
+      "post": {
+        "description": "Read it again if reading failed; otherwise look for the missing\nquestions' ideas in the course's files again.",
+        "operationId": "retry_past_paper_api_v1_past_papers__paper_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastPaperOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Past Paper",
+        "tags": [
+          "past papers"
         ]
       }
     },

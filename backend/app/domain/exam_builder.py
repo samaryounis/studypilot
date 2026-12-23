@@ -55,3 +55,45 @@ def deal_types[K: Hashable](
             waiting[turn][1] = n - 1
             turn += 1
     return out
+
+
+MIN_MINUTES, MAX_MINUTES = 10, 180  # an exam's time (schemas.exam)
+MINUTES_PER_QUESTION = 1.5  # when nothing better is known (the website's default too)
+
+
+def _round_up_to_5(minutes: float) -> int:
+    return -(-int(round(minutes * 100)) // 500) * 5
+
+
+def _clamp(minutes: int) -> int:
+    return max(MIN_MINUTES, min(MAX_MINUTES, minutes))
+
+
+def paper_minutes(
+    duration: int | None,
+    total_marks: float | None,
+    used_marks: Sequence[float | None],
+    paper_questions: int,
+    other_questions: int,
+) -> int:
+    """The time for an exam like a past paper, made of some of the paper's
+    choice questions (used_marks: the marks printed for each one used, None
+    when not printed; paper_questions: all the paper's choice questions).
+
+    The paper's own time, for the share of the paper the exam has: by marks
+    when they are printed, else by count when the paper has only choice
+    questions. Otherwise (no time printed, or written questions of unknown
+    weight), 1.5 minutes a question. Rounded up to 5 minutes, within the
+    exam limits."""
+    used = len(used_marks)
+    if used <= 0:
+        return MIN_MINUTES
+    share = None
+    if duration:
+        if total_marks and all(m is not None for m in used_marks):
+            share = min(1.0, sum(m for m in used_marks if m is not None) / total_marks)
+        elif not other_questions and paper_questions:
+            share = min(1.0, used / paper_questions)
+    if share:
+        return _clamp(_round_up_to_5(duration * share))
+    return _clamp(_round_up_to_5(used * MINUTES_PER_QUESTION))

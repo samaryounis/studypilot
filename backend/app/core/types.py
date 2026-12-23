@@ -107,6 +107,9 @@ class QuestionDraft:
     model: str
     prompt_version: str
     correct_indexes: list[int] | None = None  # multi only
+    # Written like question paper_slot of a student's past paper (P12).
+    past_paper_id: UUID | None = None
+    paper_slot: int | None = None
 
 
 @dataclass(frozen=True)

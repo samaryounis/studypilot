@@ -13,15 +13,18 @@ from pydantic import BaseModel
 
 from app.ai.llm import LLMClient, Messages, Role
 from app.ai.schemas import (
+    AnswerCheckBatchLLM,
     ChatSummaryLLM,
     ConversationLLM,
     FlashcardBatchLLM,
     GradeLLM,
     GroundedAnswerLLM,
+    PastPaperLLM,
     PlannerIntentLLM,
     QuestionBatchLLM,
     RoadmapLLM,
     StandaloneQuestionLLM,
+    StyledQuestionBatchLLM,
 )
 
 _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
@@ -30,6 +33,17 @@ _REQUEST = re.compile(r"Create exactly these questions: ([0-9a-z_, ]+) \(")
 _COUNT = re.compile(r"(\d+) (mcq|short|true_false|multi)")
 _OUTLINE_LINE = re.compile(r"^p\.(\d+)(?:-\d+)? \| (.*?) \| ", re.MULTILINE)
 _WORD = re.compile(r"\w{3,}", re.UNICODE)
+_PAPER_QUESTION = re.compile(r"^(\d+)[.)]\s+(.+)$")
+_OPTION_LINE = re.compile(r"^\(?[a-fA-F][.)]\s")
+_OPTION = re.compile(r"\(?([a-fA-F])[.)]\s+(.+?)(?=\s+\(?[a-fA-F][.)]\s|$)")
+_TRUE_FALSE = re.compile(r"\(\s*T\s*/\s*F\s*\)|true or false", re.IGNORECASE)
+_TIME = re.compile(r"(\d+(?:\.\d+)?)\s*(hours?|hrs?|minutes?|mins?)\b", re.IGNORECASE)
+_SLOT = re.compile(r"^\[(S\d+)\] type: (\w+), options: (\d+), sources: (.*)$", re.MULTILINE)
+# A question to check (P13): its label and its numbered options.
+_CHECKED = re.compile(
+    r"^\[(Q\d+)\] [^\n]*\n(?:topic: [^\n]*\n)?question: [^\n]*\noptions:\n((?:\d+\. [^\n]*\n?)+)",
+    re.MULTILINE,
+)
 
 
 # Numbers generated questions so batches never repeat each other's text.
@@ -52,6 +66,13 @@ def _first_sentence(text: str) -> str:
     return next((s for s in sentences if len(s.split()) >= 4), text)[:300]
 
 
+def _text(content) -> str:
+    """A message's text: its text parts when it also carries files."""
+    if isinstance(content, str):
+        return content
+    return "\n".join(p.get("text", "") for p in content if p.get("type") == "text")
+
+
 def _between(text: str, start: str, end: str) -> str:
     i = text.find(start)
     j = text.find(end, i + len(start))
@@ -67,7 +88,13 @@ class ExtractiveFakeLLM(LLMClient):
     model_name = "fake-extractive-v1"
 
     async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:
-        system, user = messages[0]["content"], messages[-1]["content"]
+        system, user = messages[0]["content"], _text(messages[-1]["content"])
+        if schema is PastPaperLLM:
+            return self._past_paper(user)
+        if schema is StyledQuestionBatchLLM:
+            return self._styled_questions(user)
+        if schema is AnswerCheckBatchLLM:
+            return self._check_answers(user)
         if schema is GroundedAnswerLLM:
             return self._grounded_answer(user)
         if schema is ConversationLLM:
@@ -295,6 +322,111 @@ class ExtractiveFakeLLM(LLMClient):
                     "explanation": f"The slides state: {sentence}",
                 })  # fmt: skip
         return {"questions": questions}
+
+    @staticmethod
+    def _past_paper(user: str) -> dict:
+        """Offline stand-in for P11. It can't see pages, so it reads the PDF's
+        text (a photo has none: it finds nothing). A numbered line is a
+        question, lines starting "a)" its options; "(T/F)" makes it true or
+        false, "all that apply" choose-all, and one without options is a
+        written question. The time comes from "2 hours" near the top."""
+        text = _between(user, "<<<PAPER_TEXT", "PAPER_TEXT>>>")
+        lines = [ln.strip() for ln in text.splitlines()]
+        lines = [ln for ln in lines if ln and not ln.startswith("--- page")]
+        minutes = None
+        for line in lines[:5]:
+            if match := _TIME.search(line):
+                unit = 60 if match.group(2).lower().startswith("h") else 1
+                minutes = round(float(match.group(1)) * unit)
+                break
+        # A question or its options can wrap onto more lines; a "Part II"
+        # heading ends the question before it.
+        found: list[dict] = []
+        for line in lines:
+            if match := _PAPER_QUESTION.match(line):
+                found.append({"number": match.group(1), "stem": match.group(2), "options": ""})
+            elif re.match(r"(part|section)\b", line, re.IGNORECASE):
+                found.append({"number": "", "stem": "", "options": ""})  # a break, dropped below
+            elif found and (found[-1]["options"] or _OPTION_LINE.match(line)):
+                found[-1]["options"] += " " + line
+            elif found:
+                found[-1]["stem"] += " " + line
+        questions, written = [], 0
+        for q in found:
+            stem = " ".join(q["stem"].split())
+            if not stem:
+                continue
+            options = [o.strip() for _, o in _OPTION.findall(q["options"].strip())]
+            if _TRUE_FALSE.search(stem):
+                kind, options = "true_false", []
+                stem = _TRUE_FALSE.sub("", stem).strip()
+            elif options:
+                kind = "multi" if "all that apply" in stem.lower() else "mcq"
+            else:
+                written += 1
+                continue
+            questions.append({
+                "number": q["number"], "type": kind, "question": stem, "options": options,
+                "idea": " ".join(stem.split()[:6]), "pattern": "asks about it directly",
+            })  # fmt: skip
+        return {
+            "title": lines[0] if lines else "",
+            "duration_minutes": minutes,
+            "style": ["Short, direct questions"] if questions else [],
+            "other_questions": written,
+            "questions": questions,
+        }
+
+    @staticmethod
+    def _styled_questions(user: str) -> dict:
+        """Offline stand-in for P12: per slot, a question of the slot's type
+        and number of options, made from its first source's first sentence."""
+        blocks = {label: (title, _first_sentence(body)) for label, title, body in _blocks(user)}
+        questions = []
+        for slot, kind, n, sources in _SLOT.findall(user):
+            labels = [lb.strip() for lb in sources.split(",") if lb.strip() in blocks]
+            if not labels:
+                continue  # nothing found for this idea: no question, as the prompt asks
+            label = labels[0]
+            title, sentence = blocks[label]
+            topic = title if title and title != "-" else "this part of the slides"
+            serial = next(_SERIAL)
+            fillers = [f"Not in these slides ({k})" for k in range(1, int(n))]
+            if kind == "true_false":
+                questions.append({
+                    "slot": slot, "type": kind, "source": label, "correct_index": 0,
+                    "question": f"True or false (#{serial}): {sentence}",
+                    "options": ["True", "False"],
+                    "explanation": f"True. The slides state: {sentence}",
+                })  # fmt: skip
+            elif kind == "multi":
+                questions.append({
+                    "slot": slot, "type": kind, "source": label, "correct_indexes": [0, 1],
+                    "question": f'Which are about "{topic}"? Choose all that apply. (#{serial})',
+                    "options": [sentence, f'A point about "{topic}"', *fillers[: int(n) - 2]],
+                    "explanation": f'The slides about "{topic}" say: {sentence}',
+                })  # fmt: skip
+            else:
+                questions.append({
+                    "slot": slot, "type": "mcq", "source": label, "correct_index": 0,
+                    "question": f'Which of these is true of "{topic}"? (#{serial})',
+                    "options": [sentence, *fillers],
+                    "explanation": f'The slides about "{topic}" say: {sentence}',
+                })  # fmt: skip
+        return {"questions": questions}
+
+    @staticmethod
+    def _check_answers(user: str) -> dict:
+        """Offline stand-in for P13: true, or the options that aren't the
+        offline writer's fillers; what it wrote, so its questions pass."""
+        checks = []
+        for label, options in _CHECKED.findall(user):
+            texts = [line.split(". ", 1)[1] for line in options.strip().splitlines()]
+            right = [i for i, t in enumerate(texts) if not t.startswith("Not in these slides")]
+            if texts == ["True", "False"]:
+                right = [0]
+            checks.append({"id": label, "working": "offline", "answer_indexes": right})
+        return {"checks": checks}
 
     @staticmethod
     def _grade(user: str) -> dict:

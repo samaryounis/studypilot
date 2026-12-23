@@ -63,6 +63,12 @@ class Exam(UUIDPrimaryKeyMixin, Base):
     ended_by: Mapped[str | None] = mapped_column(String(7))  # the student, or the time
     score: Mapped[float | None] = mapped_column(Float)  # points: one per question
     max_score: Mapped[int] = mapped_column(Integer, nullable=False)
+    # An exam like a past paper: the paper, and its title as it was (kept
+    # when the paper is deleted).
+    past_paper_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("past_papers.id", ondelete="SET NULL")
+    )
+    paper_title: Mapped[str | None] = mapped_column(String(200))
 
 
 class ExamItem(UUIDPrimaryKeyMixin, Base):

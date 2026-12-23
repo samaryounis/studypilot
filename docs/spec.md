@@ -2499,6 +2499,30 @@ Acceptance criteria
    Grading of 20 questions finishes in under 90 seconds.
 
 
+F14b. Exam like an old paper [P3]
+How: the student uploads an old exam of the course (a PDF, or photos of its pages).
+P11 reads its choice questions straight from the pages (Gemini sees them; a PDF's own
+text is added for exact wording): their kind, options, marks, the idea each one tests,
+and notes on how the examiner writes. For each one, P12 writes a new question on the
+same idea from the course's slides (same kind, stem, length and number of options; a
+new case, so the old answer doesn't give it away), and P13 solves it again without the
+key: a question whose key it doesn't reach, or that drifts off the idea, is dropped
+(up to three tries). An exam like the paper asks one question per old one, in its
+order, unseen ones first; after each exam, new ones are written in the background.
+
+Acceptance criteria
+
+   Written questions on the paper are counted and left out; a paper with none it can
+   use fails with a reason, and can be read again.
+   An idea the course's files don't cover is shown as such and left out; after the
+   lecture is uploaded, "look again" writes it.
+   Questions like a paper never appear in other quizzes or exams, and are the
+   student's own (another student gets 404).
+   The suggested time is the paper's time, shared by the marks of the questions used.
+   Deleting a paper keeps the results of its exams.
+   At most 5 papers a day per student; its exams count as exams.
+
+
 F15. Study plan generator [P3]
 How: deterministic algorithm (§5.6) plus an optional overview from P8.
 

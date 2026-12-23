@@ -45,6 +45,9 @@ class HashingEmbedder:
     async def embed_query(self, text: str) -> list[float]:
         return self._embed(text)
 
+    async def embed_queries(self, texts: list[str]) -> list[list[float]]:
+        return [self._embed(t) for t in texts]
+
     def _embed(self, text: str) -> list[float]:
         vector = [0.0] * self.dim
         for word in _WORD.findall(text.lower()):
@@ -68,3 +71,12 @@ def build_embedder(settings: "Settings") -> Embedder:
     if settings.embedding_provider == "fake":
         return HashingEmbedder()
     raise ValueError(f"Unknown EMBEDDING_PROVIDER: {settings.embedding_provider!r}")
+
+
+async def embed_queries(embedder: Embedder, texts: list[str]) -> list[list[float]]:
+    """Several search queries at once (one API call where the embedder can),
+    e.g. one per question of a past paper; else one by one."""
+    many = getattr(embedder, "embed_queries", None)
+    if many is not None:
+        return await many(texts)
+    return [await embedder.embed_query(t) for t in texts]

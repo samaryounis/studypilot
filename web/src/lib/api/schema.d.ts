@@ -297,6 +297,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/past-papers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Past Papers */
+        get: operations["list_past_papers_api_v1_courses__course_id__past_papers_get"];
+        put?: never;
+        /** Upload Past Paper */
+        post: operations["upload_past_paper_api_v1_courses__course_id__past_papers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{course_id}/progress": {
         parameters: {
             query?: never;
@@ -871,6 +889,62 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/past-papers/{paper_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Past Paper */
+        get: operations["get_past_paper_api_v1_past_papers__paper_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Past Paper */
+        delete: operations["delete_past_paper_api_v1_past_papers__paper_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/past-papers/{paper_id}/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Paper Exam */
+        post: operations["start_paper_exam_api_v1_past_papers__paper_id__exams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/past-papers/{paper_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Past Paper
+         * @description Read it again if reading failed; otherwise look for the missing
+         *     questions' ideas in the course's files again.
+         */
+        post: operations["retry_past_paper_api_v1_past_papers__paper_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/quizzes": {
         parameters: {
             query?: never;
@@ -1396,6 +1470,14 @@ export interface components {
              */
             kind: "slides" | "notes" | "book" | "other";
         };
+        /** Body_upload_past_paper_api_v1_courses__course_id__past_papers_post */
+        Body_upload_past_paper_api_v1_courses__course_id__past_papers_post: {
+            /**
+             * Files
+             * @description A PDF, or photos of the pages in order
+             */
+            files: string[];
+        };
         /**
          * ChatActionOut
          * @description Something the chat added to the planner (shown under its reply, with Undo).
@@ -1750,6 +1832,10 @@ export interface components {
             id: string;
             /** Max Score */
             max_score: number;
+            /** Paper Title */
+            paper_title?: string | null;
+            /** Past Paper Id */
+            past_paper_id?: string | null;
             /** Pct */
             pct: number | null;
             /** Question Count */
@@ -1845,6 +1931,10 @@ export interface components {
             items: components["schemas"]["ExamItemOut"][];
             /** Max Score */
             max_score: number;
+            /** Paper Title */
+            paper_title?: string | null;
+            /** Past Paper Id */
+            past_paper_id?: string | null;
             /** Pct */
             pct: number | null;
             /** Per Topic */
@@ -2231,10 +2321,87 @@ export interface components {
             /** Page To */
             page_to: number;
         };
+        /** PaperExamCreate */
+        PaperExamCreate: {
+            /** Duration Minutes */
+            duration_minutes: number;
+        };
+        /**
+         * PaperSlotOut
+         * @description One choice question of the old exam, as the AI read it.
+         */
+        PaperSlotOut: {
+            /** Idea */
+            idea: string;
+            /** Missing */
+            missing: boolean;
+            /** Number */
+            number: string;
+            /** Ready */
+            ready: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "mcq" | "true_false" | "multi";
+        };
         /** PasswordResetOut */
         PasswordResetOut: {
             /** Temp Password */
             temp_password: string;
+        };
+        /** PastPaperOut */
+        PastPaperOut: {
+            /** Busy */
+            busy: boolean;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Minutes */
+            duration_minutes: number | null;
+            /** Error */
+            error: string | null;
+            /** Exams Taken */
+            exams_taken: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Other Questions */
+            other_questions: number;
+            /** Pages */
+            pages: number;
+            /** Question Count */
+            question_count: number;
+            /** Ready Count */
+            ready_count: number;
+            /** Slots */
+            slots: components["schemas"]["PaperSlotOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "reading" | "writing" | "ready" | "failed";
+            /** Style */
+            style: string[];
+            /** Suggested Minutes */
+            suggested_minutes: number;
+            /** Title */
+            title: string;
+            /** Type Counts */
+            type_counts: {
+                [key: string]: number;
+            };
         };
         /**
          * QuizCreate
@@ -3755,6 +3922,72 @@ export interface operations {
             };
         };
     };
+    list_past_papers_api_v1_courses__course_id__past_papers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastPaperOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_past_paper_api_v1_courses__course_id__past_papers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_past_paper_api_v1_courses__course_id__past_papers_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastPaperOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_progress_api_v1_courses__course_id__progress_get: {
         parameters: {
             query?: never;
@@ -4841,6 +5074,132 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_past_paper_api_v1_past_papers__paper_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastPaperOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_past_paper_api_v1_past_papers__paper_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_paper_exam_api_v1_past_papers__paper_id__exams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperExamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_past_paper_api_v1_past_papers__paper_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                paper_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PastPaperOut"];
+                };
             };
             /** @description Validation Error */
             422: {

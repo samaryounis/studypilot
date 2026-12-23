@@ -26,12 +26,13 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { Input, Label } from "@/components/ui/Field";
 import { scoreTone } from "@/components/study/ScoreRing";
+import { PastPapers } from "./PastPapers";
 import { QuestionTypes, total, type TypeCounts } from "./QuestionTypes";
 
 const SUGGESTED_MINUTES = [15, 20, 30, 45, 60, 90, 120, 180];
 
-/** The Exam tab: a running exam to continue, or a new one to set up; then
- * the past exams with their scores. */
+/** The Exam tab: a running exam to continue, or a new one to set up; exams
+ * like an old one of the doctor's; then the past exams with their scores. */
 export function ExamPanel({ courseId }: { courseId: string }) {
   const exams = useExams(courseId);
   const materials = useMaterials(courseId);
@@ -52,6 +53,9 @@ export function ExamPanel({ courseId }: { courseId: string }) {
         </p>
       ) : (
         <ExamSetup courseId={courseId} files={ready} />
+      )}
+      {ready.length > 0 && (
+        <PastPapers courseId={courseId} examRunning={running !== undefined} />
       )}
       {exams.data.some((e) => e.status === "graded") && (
         <PastExams exams={exams.data.filter((e) => e.status === "graded")} />
@@ -336,6 +340,14 @@ function PastExams({ exams }: { exams: ExamHistoryItem[] }) {
                 </span>
                 {e.ended_by === "time" && (
                   <span className="text-stone-400"> · time ran out</span>
+                )}
+                {e.paper_title && (
+                  <span
+                    dir="auto"
+                    className="block truncate text-xs text-stone-500"
+                  >
+                    Like {e.paper_title}
+                  </span>
                 )}
               </span>
               <span

@@ -7,7 +7,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from app.schemas.common import CitationOut
 
 QuestionType = Literal["mcq", "short", "true_false", "multi"]
-OptionIndex = Annotated[int, Field(ge=0, le=3)]  # questions have at most 4 options
+# Quiz questions have 4 options; ones like a past paper's up to 6 (the
+# doctor's own number). The services check against the question's options.
+MAX_OPTIONS = 6
+OptionIndex = Annotated[int, Field(ge=0, lt=MAX_OPTIONS)]
 MAX_QUIZ_QUESTIONS = 99  # "fewer than 100"
 MAX_MINUTES = 24 * 60  # for a time limit, and for each extra-time request
 Verdict = Literal["correct", "partially_correct", "wrong"]
@@ -122,7 +125,7 @@ class AnswerSubmit(BaseModel):
     answer_text: Annotated[str, Field(max_length=4000)] | None = None
     selected_index: OptionIndex | None = None
     # Multiple-answer questions: every option ticked (none = no answer).
-    selected_indexes: Annotated[list[OptionIndex], Field(max_length=4)] | None = None
+    selected_indexes: Annotated[list[OptionIndex], Field(max_length=MAX_OPTIONS)] | None = None
     time_spent_sec: Annotated[int, Field(ge=0, le=86400)] | None = None
 
 

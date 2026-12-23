@@ -6,6 +6,9 @@ export const keys = {
   courses: () => ["courses"] as const,
   course: (courseId: string) => ["courses", courseId] as const,
   materials: (courseId: string) => ["courses", courseId, "materials"] as const,
+  // Under the course: a new file may cover an old exam's missing ideas.
+  pastPapers: (courseId: string) =>
+    ["courses", courseId, "past-papers"] as const,
   materialPage: (materialId: string, page: number) =>
     ["materials", materialId, "pages", page] as const,
   slideView: (materialId: string) => ["materials", materialId, "view"] as const,

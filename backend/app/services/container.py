@@ -31,6 +31,7 @@ from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.notes_repo import NotesRepository
 from app.repositories.notification_repo import NotificationRepository
+from app.repositories.past_paper_repo import PastPaperRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.repositories.reminder_repo import ReminderRepository
@@ -47,6 +48,7 @@ from app.services.exam_service import ExamService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.notification_service import NotificationService
+from app.services.past_paper_service import PastPaperService
 from app.services.planner_assistant import PlannerAssistant
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
@@ -124,6 +126,10 @@ class ServiceContainer:
     @cached_property
     def exam_repo(self) -> ExamRepository:
         return ExamRepository(self.session)
+
+    @cached_property
+    def past_paper_repo(self) -> PastPaperRepository:
+        return PastPaperRepository(self.session)
 
     @cached_property
     def invite_repo(self) -> InviteRepository:
@@ -269,6 +275,21 @@ class ServiceContainer:
             access=self.access,
             clock=self.clock,
             reviews=self.reviews,
+            papers=self.past_paper_repo,
+        )
+
+    @cached_property
+    def past_papers(self) -> PastPaperService:
+        from app.jobs.past_papers import is_busy  # jobs import services: imported late
+
+        return PastPaperService(
+            papers=self.past_paper_repo,
+            access=self.access,
+            accounts=self.accounts,
+            storage=self.storage,
+            clock=self.clock,
+            daily_limit=self.settings.daily_paper_limit,
+            is_busy=is_busy,
         )
 
     @cached_property

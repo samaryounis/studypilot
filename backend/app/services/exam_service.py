@@ -1,7 +1,9 @@
 """ExamService (L4): mock exams (spec §4.9, F14).
 
 The student picks the time, how many questions of each type, and the parts
-of the course: roadmap topics, or whole files that have no topics yet. Parts
+of the course: roadmap topics, or whole files that have no topics yet. Or
+the exam is like one of the student's past papers (F14b): a question written
+like each of the paper's, in the paper's order (create_from_paper). Parts
 get questions in proportion to their slides; each part's questions come from
 the shared bank like a quiz's (new ones first, writing missing ones with the
 AI). The questions are copied into the exam, so it never changes afterwards.
@@ -13,6 +15,7 @@ stores the answers like quiz answers (mastery, review), and gives the
 results per topic.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import timedelta
 from uuid import UUID
@@ -28,6 +31,7 @@ from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.exam_repo import ExamRepository
 from app.repositories.material_repo import MaterialRepository
+from app.repositories.past_paper_repo import PastPaperRepository
 from app.repositories.topic_repo import TopicRepository
 from app.schemas.common import CitationOut
 from app.schemas.exam import (
@@ -50,6 +54,7 @@ ONE_AT_A_TIME = "You have an exam running for this course. Finish it first."
 NO_FILES = "Upload a file in Materials first. You can take an exam once it shows “Ready”."
 NOTHING_PICKED = "Pick at least one topic."
 NO_QUESTIONS = "Couldn't write questions for this exam. Please try again in a minute."
+PAPER_NOT_READY = "The questions for this exam are still being written. Try again in a moment."
 
 
 @dataclass(frozen=True)
@@ -80,7 +85,9 @@ class ExamService:
         clock: Clock,
         reviews: ReviewService | None = None,
         citations: CitationBuilder | None = None,
+        papers: PastPaperRepository | None = None,
     ):
+        self.papers = papers
         self.exams = exams
         self.topics = topics
         self.materials = materials
@@ -144,6 +151,57 @@ class ExamService:
                 started_at=started,
                 ends_at=started + timedelta(minutes=req.duration_minutes),
                 max_score=len(items),
+            ),
+            items,
+        )
+        return await self._out(exam)
+
+    async def create_from_paper(
+        self, user_id: UUID, paper_id: UUID, duration_minutes: int
+    ) -> ExamOut:
+        """An exam like a past paper: per question of the paper, one written
+        like it (one the student hasn't had yet, when there is one), in the
+        paper's order. Questions whose idea isn't in the files are left out."""
+        paper = await self.papers.get(paper_id, user_id=user_id) if self.papers else None
+        if paper is None:
+            raise NotFound("Past paper not found")
+        await self.access.get_access(user_id, paper.course_id)
+        if await self.access.in_exam(user_id, paper.course_id):
+            raise Conflict(ONE_AT_A_TIME)
+        if paper.status != "ready":
+            raise Conflict(PAPER_NOT_READY)
+        picks = await self.papers.pick(paper.id, user_id)
+        where = await self._topics_of([q.chunk_id for q in picks.values()], paper.course_id)
+        items: list[ExamItem] = []
+        for slot in sorted(picks):
+            question = picks[slot]
+            topic_id, topic_name = where.get(question.chunk_id, (None, paper.file_name))
+            items.append(
+                ExamItem(
+                    position=len(items) + 1,
+                    question_id=question.id,
+                    topic_id=topic_id,
+                    topic_name=topic_name[:160],
+                    question_snapshot=_snapshot(question),
+                )
+            )
+        if not items:
+            raise AIUnavailable(NO_QUESTIONS)
+
+        started = self.clock.now()
+        exam = await self.exams.create(
+            Exam(
+                user_id=user_id,
+                course_id=paper.course_id,
+                duration_minutes=duration_minutes,
+                type_counts=dict(Counter(i.question_snapshot["type"] for i in items)),
+                topic_ids=[],
+                material_ids=[],
+                started_at=started,
+                ends_at=started + timedelta(minutes=duration_minutes),
+                max_score=len(items),
+                past_paper_id=paper.id,
+                paper_title=(paper.title or paper.file_name)[:200],
             ),
             items,
         )
@@ -221,6 +279,8 @@ class ExamService:
                 score=e.score,
                 max_score=e.max_score,
                 pct=_pct(e),
+                past_paper_id=e.past_paper_id,
+                paper_title=e.paper_title,
             )
             for e in exams
         ]
@@ -277,6 +337,35 @@ class ExamService:
         if not chosen:
             raise ValidationFailed(NOTHING_PICKED)
         return chosen
+
+    async def _topics_of(
+        self, chunk_ids: list[UUID | None], course_id: UUID
+    ) -> dict[UUID, tuple[UUID | None, str]]:
+        """The roadmap topic each slide is in, for the results per topic;
+        the file's name for a file without topics."""
+        chunks = await self.chunks.get_many([c for c in set(chunk_ids) if c is not None])
+        by_file: dict[UUID, list] = {}
+        for topic, _ in await self.topics.list_for_course(course_id):
+            by_file.setdefault(topic.material_id, []).append(topic)
+        files: dict[UUID, str] = {}
+        out: dict[UUID, tuple[UUID | None, str]] = {}
+        for chunk in chunks:
+            topic = next(
+                (
+                    t
+                    for t in by_file.get(chunk.material_id, ())
+                    if t.page_from <= chunk.page_start <= t.page_to
+                ),
+                None,
+            )
+            if topic is not None:
+                out[chunk.id] = (topic.id, topic.name)
+                continue
+            if chunk.material_id not in files:
+                material = await self.materials.get(chunk.material_id)
+                files[chunk.material_id] = material.file_name if material else "Other"
+            out[chunk.id] = (None, files[chunk.material_id])
+        return out
 
     # ---- grading ---------------------------------------------------------
 
@@ -367,6 +456,8 @@ class ExamService:
             pct=_pct(exam),
             per_topic=_per_topic(items) if graded else [],
             items=out,
+            past_paper_id=exam.past_paper_id,
+            paper_title=exam.paper_title,
         )
 
     async def _citation(self, chunk_id: UUID) -> CitationOut | None:

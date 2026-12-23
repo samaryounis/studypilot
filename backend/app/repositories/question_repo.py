@@ -30,6 +30,8 @@ class QuestionRepository(BaseRepository):
                 explanation=d.explanation,
                 model=d.model,
                 prompt_version=d.prompt_version,
+                past_paper_id=d.past_paper_id,
+                paper_slot=d.paper_slot,
             )
             for d in drafts
         ]
@@ -49,6 +51,8 @@ class QuestionRepository(BaseRepository):
         """Active questions for these slides, ranked for this student:
         last answered wrong or partly first, then never seen, then the rest.
         unseen_first (mock exams) puts the never-seen ones first instead.
+        Questions written for a past paper are left out: they are one
+        student's, for exams like that paper.
         Within each of those, spread over the slides: every slide's first
         question, then every slide's second..., so a quiz or exam doesn't ask
         about one slide twice while other slides have questions.
@@ -69,6 +73,7 @@ class QuestionRepository(BaseRepository):
                 Question.chunk_id.in_(chunk_ids),
                 Question.status == "active",
                 Question.type.in_(types),
+                Question.past_paper_id.is_(None),
             )
             .subquery()
         )
@@ -93,7 +98,9 @@ class QuestionRepository(BaseRepository):
         """Active questions on these slides, per type; with user_id, only the
         ones this student has not been given yet (in a quiz, or answered)."""
         query = select(Question.type, func.count()).where(
-            Question.chunk_id.in_(chunk_ids), Question.status == "active"
+            Question.chunk_id.in_(chunk_ids),
+            Question.status == "active",
+            Question.past_paper_id.is_(None),
         )
         if user_id is not None:
             answered = select(Attempt.id).where(

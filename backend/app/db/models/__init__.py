@@ -6,6 +6,7 @@ from app.db.models.exam import Exam, ExamItem
 from app.db.models.groupchat import ChatImport, ChatSummary, ChatSummaryItem, ChatSummaryItemState
 from app.db.models.identity import AllowedUser, Course, CourseMember, InviteCode, Profile
 from app.db.models.notes import SlideAnnotation
+from app.db.models.past_paper import PastPaper
 from app.db.models.planner import Event, Notification, Reminder, Task
 from app.db.models.quiz import Attempt, Question, Quiz, QuizItem
 from app.db.models.review import Flashcard, ReviewItem, ReviewLog
@@ -30,6 +31,7 @@ __all__ = [
     "InviteCode",
     "Material",
     "Notification",
+    "PastPaper",
     "Profile",
     "Question",
     "Quiz",

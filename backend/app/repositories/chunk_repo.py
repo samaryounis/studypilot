@@ -183,6 +183,12 @@ class ChunkRepository(BaseRepository):
     async def get(self, chunk_id: UUID) -> Chunk | None:
         return await self._one_or_none(select(Chunk).where(Chunk.id == chunk_id))
 
+    async def get_many(self, chunk_ids: Sequence[UUID]) -> list[Chunk]:
+        if not chunk_ids:
+            return []
+        rows = await self.session.execute(select(Chunk).where(Chunk.id.in_(chunk_ids)))
+        return list(rows.scalars())
+
     async def get_page(self, material_id: UUID, page: int) -> list[Chunk]:
         rows = await self.session.execute(
             select(Chunk)
