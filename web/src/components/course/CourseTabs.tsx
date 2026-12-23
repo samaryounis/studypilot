@@ -7,17 +7,19 @@ import { ChatPanel } from "@/components/chat/ChatPanel";
 import { CourseCard } from "@/components/progress/CourseCard";
 import { ReviewNext } from "@/components/progress/ReviewNext";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
+import { ExamPanel } from "./ExamPanel";
 import { MaterialsPanel } from "./MaterialsPanel";
 import { QuizSetup } from "./QuizSetup";
 import { RoadmapPanel } from "./RoadmapPanel";
 
-export type CourseTab = "materials" | "roadmap" | "ask" | "quiz";
+export type CourseTab = "materials" | "roadmap" | "ask" | "quiz" | "exam";
 
 const LABELS: Record<CourseTab, string> = {
   materials: "Materials",
   roadmap: "Roadmap",
   ask: "Ask",
   quiz: "Quiz",
+  exam: "Exam",
 };
 
 /**
@@ -114,6 +116,7 @@ export function CourseTabs({
               key={`${materialId}-${from}-${to}`}
             />
           )}
+          {tab === "exam" && <ExamPanel courseId={courseId} />}
         </div>
       </section>
     </div>

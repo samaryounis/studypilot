@@ -124,6 +124,8 @@ class Attempt(UUIDPrimaryKeyMixin, Base):
         CheckConstraint("score >= 0 AND score <= 1", name="score"),
         Index("ix_attempts_user_question", "user_id", "question_id"),
         UniqueConstraint("quiz_item_id", name="uq_attempts_quiz_item_id"),
+        UniqueConstraint("exam_item_id", name="uq_attempts_exam_item_id"),
+        CheckConstraint("quiz_item_id IS NULL OR exam_item_id IS NULL", name="one_item"),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(
@@ -135,6 +137,9 @@ class Attempt(UUIDPrimaryKeyMixin, Base):
     context: Mapped[str] = mapped_column(String(6), nullable=False, server_default="quiz")
     quiz_item_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("quiz_items.id", ondelete="SET NULL")
+    )
+    exam_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("exam_items.id", ondelete="SET NULL")
     )
     answer_text: Mapped[str | None] = mapped_column(Text)
     selected_index: Mapped[int | None] = mapped_column(Integer)

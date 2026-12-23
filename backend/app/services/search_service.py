@@ -64,8 +64,13 @@ class SearchService:
         """One course if given (membership checked), else all of the user's courses."""
         if course_id is not None:
             await self.access.get_access(user_id, course_id)
+            await self.access.ensure_not_in_exam(user_id, course_id)
             return [course_id]
-        return await self.access.course_ids_for(user_id)
+        return [
+            c
+            for c in await self.access.course_ids_for(user_id)
+            if not await self.access.in_exam(user_id, c)
+        ]
 
 
 def _snippet(text: str) -> str:

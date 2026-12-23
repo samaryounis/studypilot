@@ -97,12 +97,13 @@ class QuizService:
         materials = [await self._load_material(user_id, mid) for mid in req.material_ids]
         if len({m.course_id for m in materials}) > 1:
             raise ValidationFailed("All files must be from the same course.")
+        await self.access.ensure_not_in_exam(user_id, materials[0].course_id)
         busy = [m.file_name for m in materials if m.status != "ready"]
         if busy:
             raise Conflict(f"{', '.join(busy)} is still being processed. Try again in a moment.")
 
         limit = req.time_limit_minutes * 60 if req.time_limit_minutes else None
-        plan = self._type_plan(req.count, req.types, req.counts)
+        plan = self.type_plan(req.count, req.types, req.counts)
         shares = self._share_plan(plan, len(materials))
         picked: list[list[Question]] = []
         for material, share in zip(materials, shares, strict=True):
@@ -111,7 +112,7 @@ class QuizService:
                 if len(materials) == 1:
                     raise ValidationFailed("There are no slides with text in that range.")
                 continue  # a file with no text: the others still make a quiz
-            picked.append(await self._questions_for(user_id, material, chunks, share))
+            picked.append(await self.questions_for(user_id, material, chunks, share))
         selected = self._interleave(picked)
         if not selected:
             raise AIUnavailable("Couldn't write questions for these slides. Please try again.")
@@ -136,6 +137,7 @@ class QuizService:
         most recent first. Asked again as they are, so a right answer now
         clears them from the review list."""
         await self.access.get_access(user_id, req.course_id)
+        await self.access.ensure_not_in_exam(user_id, req.course_id)
         latest = await self.attempts.latest_per_question(user_id, req.course_id)
         missed = sorted(
             (a for a in latest if is_missed(a.verdict) and a.question_active and a.file_name),
@@ -161,15 +163,23 @@ class QuizService:
         )
         return await self.get_quiz(user_id, quiz.id)
 
-    async def _questions_for(
-        self, user_id: UUID, material: Material, chunks: list[Chunk], plan: list[str]
+    async def questions_for(
+        self,
+        user_id: UUID,
+        material: Material,
+        chunks: list[Chunk],
+        plan: list[str],
+        *,
+        unseen_first: bool = False,
     ) -> list[Question]:
-        """One file's share: from the bank, generating what is missing."""
-        selected = await self._select_questions(user_id, chunks, plan)
+        """Questions on these slides of one file, one per plan position: from
+        the bank, generating what is missing. Quizzes bring back missed
+        questions first; mock exams (unseen_first) prefer new ones."""
+        selected = await self._select_questions(user_id, chunks, plan, unseen_first)
         missing = self._missing_types(plan, selected)
         if missing:
             failed = await self._ensure_supply(material, chunks, missing)
-            selected = await self._select_questions(user_id, chunks, plan)
+            selected = await self._select_questions(user_id, chunks, plan, unseen_first)
             # Short of a type because the AI failed: say so, rather than
             # quietly serving another type in its place.
             if failed and self._missing_types(plan, selected):
@@ -331,7 +341,7 @@ class QuizService:
     # ---- question selection and generation --------------------------------
 
     @staticmethod
-    def _type_plan(
+    def type_plan(
         count: int, types: list[str] | None, counts: dict[str, int] | None = None
     ) -> list[str]:
         """Which type each position should have, e.g. [mcq, short, short].
@@ -351,7 +361,7 @@ class QuizService:
         return [mix[i % len(mix)] for i in range(count)]
 
     async def _select_questions(
-        self, user_id: UUID, chunks: list[Chunk], plan: list[str]
+        self, user_id: UUID, chunks: list[Chunk], plan: list[str], unseen_first: bool = False
     ) -> list[Question]:
         """Fill the plan from the bank in this student's priority order.
         Positions whose type is unavailable take any remaining allowed type."""
@@ -361,7 +371,7 @@ class QuizService:
         pool: list[Question] = []
         for kind, k in sorted(Counter(plan).items()):
             pool += await self.questions.candidates_for_chunks(
-                chunk_ids, user_id, [kind], limit=k * 4
+                chunk_ids, user_id, [kind], limit=k * 4, unseen_first=unseen_first
             )
         chosen: list[Question] = []
         for wanted in plan:

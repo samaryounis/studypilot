@@ -14,12 +14,13 @@ type Props = {
   loadedAt: number;
   limitSec: number;
   onTimeUp: () => void;
-  onAddTime: (minutes: number) => void;
-  adding: boolean;
-  addError: unknown;
+  /** Without it (exams), no extra time is offered. */
+  onAddTime?: (minutes: number) => void;
+  adding?: boolean;
+  addError?: unknown;
 };
 
-/** Counts down to the deadline; near the end, offers extra time. */
+/** Counts down to the deadline; near the end of a quiz, offers extra time. */
 export function QuizTimer(props: Props) {
   const { deadlineAt, serverTime, loadedAt, limitSec, onTimeUp } = props;
   const offset = Date.parse(serverTime) - loadedAt; // server clock minus device clock
@@ -59,7 +60,7 @@ export function QuizTimer(props: Props) {
       >
         ⏱ {countdown(left)}
       </span>
-      {low && !over && <ExtraTime {...props} />}
+      {low && !over && props.onAddTime && <ExtraTime {...props} />}
     </>
   );
 }
@@ -76,10 +77,13 @@ function ExtraTime({ onAddTime, adding, addError }: Props) {
       className="basis-full rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900"
       onSubmit={(e) => {
         e.preventDefault();
-        if (valid) onAddTime(minutes);
+        if (valid) onAddTime?.(minutes);
       }}
     >
-      <p>Time is almost up. Need more time? It’s your practice, so you can add some.</p>
+      <p>
+        Time is almost up. Need more time? It’s your practice, so you can add
+        some.
+      </p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <Input
           type="number"

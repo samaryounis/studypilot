@@ -63,8 +63,22 @@ export function shortDate(iso: string | null | undefined): string {
   });
 }
 
+/** "Dec 23, 2:30 PM": a moment, for lists of past exams. */
+export function dateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 /** The message an admin sends a friend with their temporary password. */
-export function accessMessage(siteUrl: string, email: string, password: string): string {
+export function accessMessage(
+  siteUrl: string,
+  email: string,
+  password: string,
+): string {
   return [
     "You now have access to StudyPilot.",
     `Site: ${siteUrl}`,

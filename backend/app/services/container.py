@@ -26,6 +26,7 @@ from app.repositories.chat_repo import ChatRepository
 from app.repositories.chunk_repo import ChunkRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.event_repo import EventRepository
+from app.repositories.exam_repo import ExamRepository
 from app.repositories.invite_repo import InviteRepository
 from app.repositories.material_repo import MaterialRepository
 from app.repositories.notes_repo import NotesRepository
@@ -42,6 +43,7 @@ from app.services.admin_service import AdminService
 from app.services.chat_service import ChatService
 from app.services.course_service import CourseService
 from app.services.event_service import EventService
+from app.services.exam_service import ExamService
 from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.notification_service import NotificationService
@@ -120,6 +122,10 @@ class ServiceContainer:
         return TopicRepository(self.session)
 
     @cached_property
+    def exam_repo(self) -> ExamRepository:
+        return ExamRepository(self.session)
+
+    @cached_property
     def invite_repo(self) -> InviteRepository:
         return InviteRepository(self.session)
 
@@ -145,11 +151,12 @@ class ServiceContainer:
             self.clock,
             question_limit=self.settings.daily_chat_limit,
             quiz_limit=self.settings.daily_quiz_limit,
+            exams=self.exam_repo,
         )
 
     @cached_property
     def access(self) -> AccessService:
-        return AccessService(self.course_repo, self.accounts)
+        return AccessService(self.course_repo, self.accounts, self.exam_repo, self.clock)
 
     @cached_property
     def notifications(self) -> NotificationService:
@@ -245,6 +252,21 @@ class ServiceContainer:
             access=self.access,
             grading=self.grading,
             generator=QuestionGenerator(self.llm, self.prompts),
+            clock=self.clock,
+            reviews=self.reviews,
+        )
+
+    @cached_property
+    def exams(self) -> ExamService:
+        return ExamService(
+            exams=self.exam_repo,
+            topics=self.topic_repo,
+            materials=self.material_repo,
+            chunks=self.chunk_repo,
+            attempts=self.attempt_repo,
+            quizzes=self.quizzes,
+            grading=self.grading,
+            access=self.access,
             clock=self.clock,
             reviews=self.reviews,
         )

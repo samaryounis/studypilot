@@ -28,6 +28,8 @@ export const keys = {
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,
+  exam: (examId: string) => ["exams", examId] as const,
+  exams: (courseId: string) => ["exams", "course", courseId] as const,
   progress: (courseId: string) => ["progress", courseId] as const,
   allProgress: () => ["progress"] as const,
   // Under "progress": answers move it, so refreshProgress() refreshes it too.

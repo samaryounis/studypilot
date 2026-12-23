@@ -10,6 +10,7 @@ import {
 } from "@/lib/api/quizzes";
 import type { AnswerSubmit, Quiz } from "@/lib/api/types";
 import { keys } from "@/lib/queryKeys";
+import { patchQueryData } from "@/lib/queryCache";
 import { refreshUsage } from "./useAccess";
 import { refreshProgress } from "./useProgress";
 
@@ -71,7 +72,9 @@ export function useQuiz(quizId: string) {
     },
     onSuccess: (data, body) => {
       // Mark the item answered in the cache now: the next pending one shows.
-      queryClient.setQueryData<Quiz>(
+      // (patch: the timer keeps measuring from when the quiz was read)
+      patchQueryData<Quiz>(
+        queryClient,
         keys.quiz(quizId),
         (old) =>
           old && {
@@ -104,7 +107,10 @@ export function useQuiz(quizId: string) {
   const addTime = useMutation({
     mutationFn: (minutes: number) => addQuizTime(quizId, minutes),
     onSuccess: (time) =>
-      queryClient.setQueryData<Quiz>(keys.quiz(quizId), (old) => old && { ...old, ...time }),
+      queryClient.setQueryData<Quiz>(
+        keys.quiz(quizId),
+        (old) => old && { ...old, ...time },
+      ),
   });
 
   const quiz: Quiz | undefined = query.data;

@@ -424,6 +424,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Exams */
+        get: operations["list_exams_api_v1_exams_get"];
+        put?: never;
+        /** Create Exam */
+        post: operations["create_exam_api_v1_exams_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{exam_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Exam */
+        get: operations["get_exam_api_v1_exams__exam_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{exam_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Answer
+         * @description Autosave: 409 once the exam is submitted or its time is up.
+         */
+        put: operations["save_answer_api_v1_exams__exam_id__items__item_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exams/{exam_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Exam */
+        post: operations["submit_exam_api_v1_exams__exam_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/flashcards": {
         parameters: {
             query?: never;
@@ -1615,6 +1687,188 @@ export interface components {
             /** Type */
             type?: ("quiz" | "project" | "assignment" | "deadline" | "exam" | "other") | null;
         };
+        /**
+         * ExamAnswerSave
+         * @description The whole state of one question, saved as the student goes: the
+         *     answer (none = not answered yet) and the "come back to this" flag.
+         */
+        ExamAnswerSave: {
+            /**
+             * Flagged
+             * @default false
+             */
+            flagged: boolean;
+            /** Selected Index */
+            selected_index?: number | null;
+            /** Selected Indexes */
+            selected_indexes?: number[] | null;
+        };
+        /**
+         * ExamCreate
+         * @description The parts to cover: topics, and whole files (for files without topics
+         *     yet). Neither: the whole course.
+         */
+        ExamCreate: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Material Ids */
+            material_ids?: string[] | null;
+            /** Topic Ids */
+            topic_ids?: string[] | null;
+        };
+        /** ExamHistoryItem */
+        ExamHistoryItem: {
+            /** Answered */
+            answered: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Ended By */
+            ended_by: ("student" | "time") | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Score */
+            max_score: number;
+            /** Pct */
+            pct: number | null;
+            /** Question Count */
+            question_count: number;
+            /** Score */
+            score: number | null;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "graded";
+        };
+        /** ExamItemOut */
+        ExamItemOut: {
+            /** Flagged */
+            flagged: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Options */
+            options: string[];
+            /** Position */
+            position: number;
+            /** Question */
+            question: string;
+            result?: components["schemas"]["ExamItemResultOut"] | null;
+            /** Selected Index */
+            selected_index: number | null;
+            /** Selected Indexes */
+            selected_indexes: number[] | null;
+            /** Topic */
+            topic: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "mcq" | "true_false" | "multi";
+        };
+        /** ExamItemResultOut */
+        ExamItemResultOut: {
+            /** Answered */
+            answered: boolean;
+            citation: components["schemas"]["CitationOut"] | null;
+            /** Correct Answer */
+            correct_answer: string;
+            /** Correct Index */
+            correct_index?: number | null;
+            /** Correct Indexes */
+            correct_indexes?: number[] | null;
+            /** Explanation */
+            explanation: string;
+            /** Score */
+            score: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "correct" | "partially_correct" | "wrong";
+            /** Your Answer */
+            your_answer: string | null;
+        };
+        /** ExamOut */
+        ExamOut: {
+            /** Answered */
+            answered: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /** Ended By */
+            ended_by: ("student" | "time") | null;
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["ExamItemOut"][];
+            /** Max Score */
+            max_score: number;
+            /** Pct */
+            pct: number | null;
+            /** Per Topic */
+            per_topic: components["schemas"]["TopicScoreOut"][];
+            /** Score */
+            score: number | null;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "in_progress" | "graded";
+            /** Submitted At */
+            submitted_at: string | null;
+        };
         /** ExtraTimeRequest */
         ExtraTimeRequest: {
             /** Minutes */
@@ -2702,6 +2956,19 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** TopicScoreOut */
+        TopicScoreOut: {
+            /** Max Score */
+            max_score: number;
+            /** Name */
+            name: string;
+            /** Pct */
+            pct: number;
+            /** Score */
+            score: number;
+            /** Topic Id */
+            topic_id: string | null;
+        };
         /**
          * TopicSplit
          * @description Cut a topic in two: slides from at_page on become a new topic.
@@ -3771,6 +4038,166 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exams_api_v1_exams_get: {
+        parameters: {
+            query?: {
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamHistoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_exam_api_v1_exams_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_exam_api_v1_exams__exam_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_answer_api_v1_exams__exam_id__items__item_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExamAnswerSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_exam_api_v1_exams__exam_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exam_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamOut"];
                 };
             };
             /** @description Validation Error */

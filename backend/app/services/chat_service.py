@@ -102,6 +102,9 @@ class ChatService:
                 yield event
             return
 
+        # Course answers wait while this course's mock exam runs (not saved,
+        # so the question can simply be sent again afterwards).
+        await self.access.ensure_not_in_exam(user_id, thread.course_id)
         shown = ""
         result: GroundedResult | None = None
         async for item in self.answerer.stream(

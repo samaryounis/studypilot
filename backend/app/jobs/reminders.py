@@ -1,7 +1,8 @@
 """Sends due reminders to the bell, once a minute, for as long as the server
 runs. A failed round is logged and the next one tries again; nothing is lost,
 because a reminder only counts as sent once its notification is saved.
-Once an hour the same loop deletes imported group chats older than 30 days."""
+Each round also grades mock exams whose time ran out, and once an hour the
+loop deletes imported group chats older than 30 days."""
 
 import asyncio
 import logging
@@ -10,6 +11,7 @@ from fastapi import FastAPI
 
 from app.core.clock import Clock
 from app.db.session import session_scope
+from app.jobs.exam_expiry import close_overdue_exams
 from app.services.container import ServiceContainer
 
 logger = logging.getLogger(__name__)
@@ -52,4 +54,10 @@ async def reminder_loop(app: FastAPI) -> None:
                 logger.info("Sent %d reminders", sent)
         except Exception:
             logger.exception("Could not send reminders")
+        try:
+            closed = await close_overdue_exams(app)
+            if closed:
+                logger.info("Submitted %d mock exams whose time was up", closed)
+        except Exception:
+            logger.exception("Could not submit mock exams whose time was up")
         await asyncio.sleep(every)

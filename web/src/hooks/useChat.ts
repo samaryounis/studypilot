@@ -122,7 +122,10 @@ export function useChat(courseId: string) {
               id: nextId(),
               role: "assistant",
               status: "error",
-              error: `${message} This message wasn't saved, so please send it again.`,
+              error:
+                error instanceof ApiError && error.code === "exam_running"
+                  ? `${message} Your question wasn't saved: send it again after the exam.`
+                  : `${message} This message wasn't saved, so please send it again.`,
             },
           ],
         });

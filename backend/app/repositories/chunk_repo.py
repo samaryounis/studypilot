@@ -171,6 +171,15 @@ class ChunkRepository(BaseRepository):
         rows = await self.session.execute(query.order_by(Chunk.chunk_index))
         return list(rows.scalars())
 
+    async def material_ids(self, chunk_ids: Sequence[UUID]) -> list[UUID]:
+        """The files these chunks belong to."""
+        if not chunk_ids:
+            return []
+        rows = await self.session.execute(
+            select(Chunk.material_id).where(Chunk.id.in_(list(chunk_ids))).distinct()
+        )
+        return list(rows.scalars())
+
     async def get(self, chunk_id: UUID) -> Chunk | None:
         return await self._one_or_none(select(Chunk).where(Chunk.id == chunk_id))
 

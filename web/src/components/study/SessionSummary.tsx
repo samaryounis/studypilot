@@ -94,7 +94,21 @@ function ItemSection({ title, items }: { title: string; items: Item[] }) {
                   {item.options &&
                   (item.result.correct_index != null ||
                     item.result.correct_indexes) ? (
-                    <Choices options={item.options} result={item.result} />
+                    <Choices
+                      options={item.options}
+                      right={
+                        item.result.correct_indexes ?? [
+                          item.result.correct_index!,
+                        ]
+                      }
+                      picked={
+                        item.result.selected_indexes ??
+                        (item.result.selected_index != null
+                          ? [item.result.selected_index]
+                          : [])
+                      }
+                      multi={!!item.result.correct_indexes}
+                    />
                   ) : (
                     <TextAnswer result={item.result} />
                   )}
@@ -120,11 +134,17 @@ function ItemSection({ title, items }: { title: string; items: Item[] }) {
 /** The options with the right ones in green (✓) and wrong picks in red (✗).
  * A right answer needs no list: just the answer. Multiple-answer questions
  * mark every right option, picked or missed. */
-function Choices({ options, result }: { options: string[]; result: Result }) {
-  const right = result.correct_indexes ?? [result.correct_index!];
-  const picked =
-    result.selected_indexes ??
-    (result.selected_index != null ? [result.selected_index] : []);
+export function Choices({
+  options,
+  right,
+  picked,
+  multi,
+}: {
+  options: string[];
+  right: number[];
+  picked: number[];
+  multi: boolean;
+}) {
   const allRight =
     picked.length === right.length && right.every((i) => picked.includes(i));
   const shown = allRight ? right : options.map((_, i) => i);
@@ -149,8 +169,10 @@ function Choices({ options, result }: { options: string[]; result: Result }) {
             <span dir="auto" className="flex-1">
               {options[i]}
             </span>
-            {result.correct_indexes && isRight && !picked.includes(i) && (
-              <span className="shrink-0 text-xs font-semibold text-emerald-700">Missed</span>
+            {multi && isRight && !picked.includes(i) && (
+              <span className="shrink-0 text-xs font-semibold text-emerald-700">
+                Missed
+              </span>
             )}
             {(isRight || isWrongPick) && (
               <span className="sr-only">

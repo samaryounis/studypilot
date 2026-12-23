@@ -2,6 +2,7 @@
 
 from app.db.models.chat import ChatMessage, ChatThread
 from app.db.models.content import Chunk, Material
+from app.db.models.exam import Exam, ExamItem
 from app.db.models.groupchat import ChatImport, ChatSummary, ChatSummaryItem, ChatSummaryItemState
 from app.db.models.identity import AllowedUser, Course, CourseMember, InviteCode, Profile
 from app.db.models.notes import SlideAnnotation
@@ -22,6 +23,8 @@ __all__ = [
     "Chunk",
     "Course",
     "Event",
+    "Exam",
+    "ExamItem",
     "Flashcard",
     "CourseMember",
     "InviteCode",

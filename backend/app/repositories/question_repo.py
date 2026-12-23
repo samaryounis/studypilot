@@ -38,10 +38,20 @@ class QuestionRepository(BaseRepository):
         return rows
 
     async def candidates_for_chunks(
-        self, chunk_ids: Sequence[UUID], user_id: UUID, types: Sequence[str], limit: int
+        self,
+        chunk_ids: Sequence[UUID],
+        user_id: UUID,
+        types: Sequence[str],
+        limit: int,
+        *,
+        unseen_first: bool = False,
     ) -> list[Question]:
         """Active questions for these slides, ranked for this student:
         last answered wrong or partly first, then never seen, then the rest.
+        unseen_first (mock exams) puts the never-seen ones first instead.
+        Within each of those, spread over the slides: every slide's first
+        question, then every slide's second..., so a quiz or exam doesn't ask
+        about one slide twice while other slides have questions.
         (Joins the student's own attempts, hence user_id.)"""
         last_verdict = (
             select(Attempt.verdict)
@@ -50,19 +60,29 @@ class QuestionRepository(BaseRepository):
             .limit(1)
             .scalar_subquery()
         )
-        priority = case(
-            (last_verdict.in_(("wrong", "partially_correct")), 0),
-            (last_verdict.is_(None), 1),
-            else_=2,
-        )
-        rows = await self.session.execute(
-            select(Question)
+        missed, unseen = last_verdict.in_(("wrong", "partially_correct")), last_verdict.is_(None)
+        first, second = (unseen, missed) if unseen_first else (missed, unseen)
+        priority = case((first, 0), (second, 1), else_=2)
+        ranked = (
+            select(Question.id, Question.chunk_id, Question.created_at, priority.label("priority"))
             .where(
                 Question.chunk_id.in_(chunk_ids),
                 Question.status == "active",
                 Question.type.in_(types),
             )
-            .order_by(priority, Question.created_at, Question.id)
+            .subquery()
+        )
+        turn = func.row_number().over(
+            partition_by=(ranked.c.priority, ranked.c.chunk_id),
+            order_by=(ranked.c.created_at, ranked.c.id),
+        )
+        spread = select(
+            ranked.c.id, ranked.c.priority, ranked.c.created_at, turn.label("turn")
+        ).subquery()
+        rows = await self.session.execute(
+            select(Question)
+            .join(spread, spread.c.id == Question.id)
+            .order_by(spread.c.priority, spread.c.turn, spread.c.created_at, Question.id)
             .limit(limit)
         )
         return list(rows.scalars())

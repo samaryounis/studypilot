@@ -41,6 +41,12 @@ class ValidationFailed(AppError):
     code, status_code = "validation_error", 422
 
 
+class ExamRunning(AppError):
+    """A mock exam on this course is running (details carry its exam_id)."""
+
+    code, status_code = "exam_running", 409
+
+
 class DeadlinePassed(AppError):
     code, status_code = "deadline_passed", 409
 

@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from sqlalchemy import func, select
 
@@ -126,6 +127,33 @@ async def test_questions_are_reused_from_the_bank(client):
     generated = await _count(client, Question)
     await _quiz(client, material_id=material_id)
     assert await _count(client, Question) == generated  # no new generation
+
+
+async def test_questions_are_spread_over_the_slides(client):
+    """Several questions on one slide don't crowd a quiz: each slide's first
+    question comes before any slide's second."""
+    material_id = await _material(client)
+    await _quiz(client, material_id=material_id)  # fills the bank
+    async with client._transport.app.state.session_factory() as session:
+        model = await session.scalar(select(Question).where(Question.type == "mcq").limit(1))
+        columns = [c.name for c in Question.__table__.columns if c.name not in ("id", "created_at")]
+        for n in range(4):  # older than the rest, so they used to be picked first
+            clone = Question(**{c: getattr(model, c) for c in columns})
+            clone.created_at = model.created_at - timedelta(days=1, minutes=n)
+            session.add(clone)
+        await session.commit()
+
+    quiz = await _quiz(client, material_id=material_id, count=3)
+    async with client._transport.app.state.session_factory() as session:
+        slides = [
+            (
+                await session.get(
+                    Question, (await session.get(QuizItem, uuid.UUID(i["id"]))).question_id
+                )
+            ).chunk_id
+            for i in quiz["items"]
+        ]
+    assert len(set(slides)) == 3
 
 
 async def test_wrong_answers_come_back_first(client):
