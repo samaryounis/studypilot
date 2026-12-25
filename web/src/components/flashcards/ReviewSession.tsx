@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
+import { useHeartbeat } from "@/hooks/useHeartbeat";
 import { useAnswerReview, useReviewDue } from "@/hooks/useReview";
 import type { ReviewAnswer, ReviewItem, ReviewRating } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
@@ -46,6 +47,8 @@ export function ReviewSession() {
   const answer = useAnswerReview();
   const [index, setIndex] = useState(0);
   const [done, setDone] = useState(0);
+  const shown = due.data?.items[index];
+  useHeartbeat(shown?.course_id, Boolean(shown));
 
   if (due.isPending) return <Loading label="Getting today's review…" />;
   if (due.isError) return <ErrorNote error={due.error} />;

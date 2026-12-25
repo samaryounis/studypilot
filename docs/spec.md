@@ -469,10 +469,14 @@ reviews badge, notification bell.
 
 
 4.11 Stats ( /stats )
-   Components: streak + longest streak, calendar heatmap, minutes per day, quiz score
-   trend, mastery by topic (radar or bar), weak-topics list with "Practice now" buttons,
-   questions answered, accuracy by question type.
-   User can: filter by course/date range and jump straight into practice.
+   Components: streak + longest streak, calendar heatmap (the last 26 weeks: study days
+   and days with some study), minutes per day (with the daily goal as a dashed line),
+   accuracy per day (the quiz score trend), mastery by topic (bars; by course when no
+   course is picked), weak-topics list with "Practice now" buttons, questions answered,
+   accuracy by question type. Every chart has a table view of the same numbers.
+   User can: filter by course and date range (last 7 / 30 / 90 days) and jump straight
+   into practice. The streak and heatmap are always all courses. Opened from the streak
+   badge in the header ("See all your stats") and the account menu.
 
 
 4.12 Group chat summaries ( /groups/[courseId]/summaries )
@@ -1157,7 +1161,12 @@ timezone: finished a section quiz, completed 10 review items, or logged 10 activ
 minutes. The streak is the number of consecutive qualifying days ending today (a day is
 still "open" until local midnight, so yesterday's streak does not break until today ends).
 Active study minutes come from a heartbeat sent every 30 seconds while a study page is
-visible and the user interacted in the last 2 minutes.
+visible and the user interacted in the last 2 minutes. Study pages: the slides, a quiz, a
+mock exam, the review session and the tutor chat (Ask tab). The server never counts more
+than the time since the student's last heartbeat, so two open tabs don't count twice. A
+finished mock exam counts like a finished quiz. Days before the site first timed a
+student's study keep the earlier rule (any answer or question to the tutor), so a
+streak earned before minutes were tracked is not lost.
 
 Study plan algorithm (code, not AI).
 
@@ -1431,7 +1440,9 @@ GET     /study-sessions                                status? (e.g., open )    
 
 GET     /study-sessions/{id}                           –                         state, sections with status and scores
 
-POST    /study-sessions/{id}/heartbeat                 {active_seconds}          204
+POST    /stats/heartbeat                               {course_id?,              204
+                                                       active_seconds (1-60)}
+        (built without study sessions: the page sends its course)
 
 POST    /study-                                        {}                        {quiz:{id, items:
         sessions/{id}/sections/{section_id}/complete                             [{id,type,question,options?}],
@@ -1682,15 +1693,23 @@ POST     /notifications/read-all    –                       204
                                                    w}], suggestions:[...]}
 
  GET       /stats/overview    course_id?,          totals: minutes, questions answered, accuracy,
-                             from?, to?            quizzes, exams, mastery by topic
+                             from?, to?            quizzes, exams, reviews, accuracy by
+                                                   question type, mastery by topic (by course
+                                                   when no course_id), timed_from
 
- GET       /stats/activity    from, to             daily series [{date, minutes, questions,
-                                                   accuracy, qualifying}]
+ GET       /stats/activity    from?, to?,          daily series [{date, minutes (null before
+                             course_id?            timing started), questions, accuracy,
+                                                   quizzes, reviews, qualifying}]; the last 30
+                                                   days by default, at most 400
 
- GET       /stats/streak     –                     {current, longest, today_done}
+ GET       /stats/streak     –                     {current, longest, today_done, today:
+                                                   {minutes, quizzes, reviews}, week} (also
+                                                   GET /me/streak, for the header)
 
- GET       /stats/weak-       course_id?,          [{topic_id, name, mastery, attempts,
-           topics            limit                 recent_errors, practice_link}]
+ GET       /stats/weak-       course_id?,          [{topic_id, course_id, course_name, name,
+           topics            limit                 mastery, answered, recent_errors,
+                                                   material_id, page_from, page_to}]; the web
+                                                   builds the "Practice now" link
 
 
 
@@ -1723,8 +1742,9 @@ POST     /notifications/read-all    –                       204
  Method    Path                        Request              Response
 
  POST       /internal/cron/tick        header X-Cron-        {reminders_sent,
-                                       Secret               stats_rolled,
-                                                            kept_alive:true}
+                                       Secret               kept_alive:true}
+                                                            (stats need no roll-up:
+                                                            see F16)
 
 
 
@@ -1957,19 +1977,18 @@ study_plan_items   id , plan_id , plan_date ,       Calendar rows. title keeps
                    planned_minutes , position ,     topic is renamed or removed.
                    done_at
 
-activity_log       id , user_id , course_id ,       Raw events used for streaks
-                   type ( study_time , quiz ,       and statistics.
-                   review , exam ), minutes ,
-                   items_count , local_date
-                   (date in the user's timezone),
-                   occurred_at
-
-daily_stats        user_id , local_date ,           PK ( user_id , local_date ).
-                   minutes ,                        Rolled up from
-                   questions_answered ,              activity_log by the cron
-                   correct_count ,                  job.
-                   reviews_done , qualifying
-                   (bool)
+study_time         id , user_id , course_id         Active study seconds per day
+                   (null for pages outside a        from heartbeats. One row per
+                   course), local_date (date in     (user, course, day): unique
+                   the user's timezone), seconds    (user_id, course_id,
+                   (0 to 86400), last_beat_at       local_date), and (user_id,
+                                                    local_date) when course_id is
+                                                    null. last_beat_at caps each
+                                                    beat at the time since the
+                                                    last one. The other stats
+                                                    (questions, quizzes, exams,
+                                                    reviews) are counted from the
+                                                    tables that record them.
 
 
 
@@ -2104,9 +2123,12 @@ daily_stats        user_id , local_date ,           PK ( user_id , local_date ).
                  mastery < 0.6 and attempts ≥ 3, or
                  recent_errors ≥ 2
 
- Streak          daily_stats for me ordered by        PK ( user_id , local_date )
-                 date descending, count consecutive
-                 qualifying days
+ Streak          per local day for me: study_time      ( user_id , local_date ) on
+                 seconds, finished quizzes and         study_time; created_at /
+                 mock exams, reviews (and, before      finished_at indexes on the
+                 timing started, answers and tutor     others
+                 questions); count consecutive
+                 qualifying days ending today
 
 
 
@@ -2557,13 +2579,15 @@ Acceptance criteria
 
 
 F16. Streaks and statistics [P3]
-How: activity_log → daily_stats (cron) → streak query; study minutes from
-heartbeats.
+How: counted on request from the tables that already record the work (attempts,
+quizzes, exams, review_logs, chat_messages), grouped by the student's local day; study
+minutes from heartbeats in study_time. No activity_log, daily_stats or cron roll-up:
+history from before F16 shows at once, and there is no roll-up delay.
 
 Acceptance criteria
 
-    A day with a qualifying activity (a finished section quiz, 10 reviews, or 10 active
-    minutes) in the student's timezone counts toward the streak.
+    A day with a qualifying activity (a finished quiz or mock exam, 10 reviews, or 10
+    active minutes) in the student's timezone counts toward the streak.
     The streak does not break until local midnight of the following day.
     Heatmap, minutes per day, accuracy trend, and mastery by topic match the
     underlying data (verified with a seeded test dataset).

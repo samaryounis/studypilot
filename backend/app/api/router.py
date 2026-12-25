@@ -18,6 +18,7 @@ from app.api.v1 import (
     roadmap,
     search,
     slides,
+    stats,
     summaries,
 )
 
@@ -36,6 +37,7 @@ for module in (
     roadmap,
     slides,
     plans,
+    stats,
     planner,
     notifications,
     summaries,

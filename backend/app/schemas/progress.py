@@ -32,9 +32,19 @@ class DayOut(BaseModel):
     active: bool
 
 
+class TodayOut(BaseModel):
+    """Today so far, against the study-day rule (spec §5.6)."""
+
+    minutes: int  # active study minutes
+    quizzes: int  # quizzes and mock exams finished
+    reviews: int  # review cards answered
+
+
 class StreakOut(BaseModel):
     current: int
+    longest: int  # the most study days in a row ever
     today_done: bool
+    today: TodayOut
     week: list[DayOut]  # the last seven days, oldest first
 
 

@@ -20,7 +20,8 @@ async def patch_me(body: MeUpdate, user: UserDep, services: ServicesDep) -> MeOu
 
 @router.get("/streak", response_model=StreakOut)
 async def get_streak(user: UserDep, services: ServicesDep) -> StreakOut:
-    return await services.progress.streak(user.id)
+    """The header's streak: the same as GET /stats/streak."""
+    return await services.stats.streak(user.id)
 
 
 @router.get("/usage", response_model=UsageOut)

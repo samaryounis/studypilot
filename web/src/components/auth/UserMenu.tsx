@@ -23,7 +23,8 @@ export function UserMenu() {
   const email = session?.user.email ?? me.data?.email ?? "";
   const name = me.data?.display_name || email;
   const initial = (name.trim()[0] ?? "?").toUpperCase();
-  const item = "block w-full rounded-xl px-3 py-2 text-start text-sm font-semibold hover:bg-stone-50";
+  const item =
+    "block w-full rounded-xl px-3 py-2 text-start text-sm font-semibold hover:bg-stone-50";
 
   return (
     <div ref={box} className="relative">
@@ -38,8 +39,15 @@ export function UserMenu() {
       </button>
       {open && (
         <div className="absolute end-0 top-full z-30 mt-2 w-60 rounded-[18px] bg-white p-2 shadow-[0_12px_40px_rgb(20_33_61/0.16)] ring-1 ring-stone-200">
-          {email && <p className="truncate px-3 pb-2 pt-1 text-xs text-stone-500">{email}</p>}
+          {email && (
+            <p className="truncate px-3 pb-2 pt-1 text-xs text-stone-500">
+              {email}
+            </p>
+          )}
           <div onClick={() => setOpen(false)}>
+            <Link href="/stats" className={item}>
+              Your stats
+            </Link>
             {me.data?.is_admin && (
               <Link href="/admin" className={item}>
                 Admin

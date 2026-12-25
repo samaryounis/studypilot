@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
+import { useHeartbeat } from "@/hooks/useHeartbeat";
 import { useSlideNotes } from "@/hooks/useSlides";
 import { saveSlideNotes } from "@/lib/api/slides";
 import type { SlideNote, SlideNotes } from "@/lib/api/types";
@@ -91,6 +92,7 @@ function Reader({
   savedNotes: SlideNotes[];
 }) {
   const queryClient = useQueryClient();
+  useHeartbeat(courseId);
   const [scrollBox, setScrollBox] = useState<HTMLDivElement | null>(null);
   const [baseWidth, setBaseWidth] = useState(0);
   const [zoom, setZoom] = useState(1);

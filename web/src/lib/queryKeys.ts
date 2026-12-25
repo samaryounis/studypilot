@@ -42,6 +42,13 @@ export const keys = {
   plan: (courseId: string) => ["plans", "course", courseId] as const,
   todayPlans: () => ["plans", "today"] as const,
   streak: () => ["streak"] as const,
+  stats: () => ["stats"] as const,
+  statsActivity: (from: string, to: string, courseId: string | null) =>
+    ["stats", "activity", from, to, courseId ?? "all"] as const,
+  statsOverview: (from: string, to: string, courseId: string | null) =>
+    ["stats", "overview", from, to, courseId ?? "all"] as const,
+  weakTopics: (courseId: string | null) =>
+    ["stats", "weak", courseId ?? "all"] as const,
   usage: () => ["usage"] as const,
   invite: () => ["admin", "invite"] as const,
 };

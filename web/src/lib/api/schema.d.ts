@@ -788,7 +788,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Streak */
+        /**
+         * Get Streak
+         * @description The header's streak: the same as GET /stats/streak.
+         */
         get: operations["get_streak_api_v1_me_streak_get"];
         put?: never;
         post?: never;
@@ -1152,6 +1155,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stats/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Activity
+         * @description One entry per day, oldest first.
+         */
+        get: operations["get_activity_api_v1_stats_activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/heartbeat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Heartbeat
+         * @description Sent every 30 seconds by a study page while it is visible and in use.
+         */
+        post: operations["heartbeat_api_v1_stats_heartbeat_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Overview */
+        get: operations["get_overview_api_v1_stats_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/streak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Streak */
+        get: operations["get_streak_api_v1_stats_streak_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stats/weak-topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Weak Topics */
+        get: operations["get_weak_topics_api_v1_stats_weak_topics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/study-plans": {
         parameters: {
             query?: never;
@@ -1476,6 +1570,26 @@ export interface components {
             /** Temp Password */
             temp_password: string | null;
             user: components["schemas"]["AllowedUserOut"];
+        };
+        /** ActivityDayOut */
+        ActivityDayOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Minutes */
+            minutes: number | null;
+            /** Qualifying */
+            qualifying: boolean;
+            /** Questions */
+            questions: number;
+            /** Quizzes */
+            quizzes: number;
+            /** Reviews */
+            reviews: number;
         };
         /** AllowedUserCreate */
         AllowedUserCreate: {
@@ -2166,6 +2280,16 @@ export interface components {
             version: string;
         };
         /**
+         * HeartbeatIn
+         * @description Seconds of active study since the last heartbeat, on a page of a course.
+         */
+        HeartbeatIn: {
+            /** Active Seconds */
+            active_seconds: number;
+            /** Course Id */
+            course_id?: string | null;
+        };
+        /**
          * InviteOut
          * @description The live invite code, or None when sign-up is off.
          */
@@ -2218,6 +2342,25 @@ export interface components {
             score: number;
             /** Verdict */
             verdict: ("correct" | "partially_correct" | "wrong") | null;
+        };
+        /**
+         * MasteryRowOut
+         * @description A topic of the chosen course, or a whole course when none is chosen.
+         */
+        MasteryRowOut: {
+            /** Answered */
+            answered: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Mastery */
+            mastery: number | null;
+            /** Name */
+            name: string;
+            /** Topic Id */
+            topic_id: string | null;
         };
         /** MaterialOut */
         MaterialOut: {
@@ -3102,10 +3245,46 @@ export interface components {
              */
             status: "ready" | "preparing" | "unavailable";
         };
+        /** StatsOverviewOut */
+        StatsOverviewOut: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** By Type */
+            by_type: components["schemas"]["TypeAccuracyOut"][];
+            /** Course Id */
+            course_id: string | null;
+            /**
+             * End
+             * Format: date
+             */
+            end: string;
+            /** Exams */
+            exams: number;
+            /** Mastery */
+            mastery: components["schemas"]["MasteryRowOut"][];
+            /** Minutes */
+            minutes: number;
+            /** Questions */
+            questions: number;
+            /** Quizzes */
+            quizzes: number;
+            /** Reviews */
+            reviews: number;
+            /**
+             * Start
+             * Format: date
+             */
+            start: string;
+            /** Timed From */
+            timed_from: string | null;
+        };
         /** StreakOut */
         StreakOut: {
             /** Current */
             current: number;
+            /** Longest */
+            longest: number;
+            today: components["schemas"]["TodayOut"];
             /** Today Done */
             today_done: boolean;
             /** Week */
@@ -3326,6 +3505,18 @@ export interface components {
             updated_at: string;
         };
         /**
+         * TodayOut
+         * @description Today so far, against the study-day rule (spec §5.6).
+         */
+        TodayOut: {
+            /** Minutes */
+            minutes: number;
+            /** Quizzes */
+            quizzes: number;
+            /** Reviews */
+            reviews: number;
+        };
+        /**
          * TodayPlanOut
          * @description One course's plan on the home page: today's items and how far behind.
          */
@@ -3430,6 +3621,18 @@ export interface components {
             /** Summary */
             summary?: string | null;
         };
+        /** TypeAccuracyOut */
+        TypeAccuracyOut: {
+            /** Accuracy */
+            accuracy: number;
+            /** Answered */
+            answered: number;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "mcq" | "true_false" | "short" | "multi";
+        };
         /**
          * UsageOut
          * @description Today's use against the daily limits. A limit of None means no limit
@@ -3478,6 +3681,38 @@ export interface components {
             where: string;
             /** Wrong */
             wrong: number;
+        };
+        /** WeakTopicOut */
+        WeakTopicOut: {
+            /** Answered */
+            answered: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** Mastery */
+            mastery: number | null;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Name */
+            name: string;
+            /** Page From */
+            page_from: number;
+            /** Page To */
+            page_to: number;
+            /** Recent Errors */
+            recent_errors: number;
+            /**
+             * Topic Id
+             * Format: uuid
+             */
+            topic_id: string;
         };
         /**
          * WeekMinutes
@@ -5885,6 +6120,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_activity_api_v1_stats_activity_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityDayOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    heartbeat_api_v1_stats_heartbeat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HeartbeatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_overview_api_v1_stats_overview_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_streak_api_v1_stats_streak_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StreakOut"];
+                };
+            };
+        };
+    };
+    get_weak_topics_api_v1_stats_weak_topics_get: {
+        parameters: {
+            query?: {
+                course_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeakTopicOut"][];
                 };
             };
             /** @description Validation Error */

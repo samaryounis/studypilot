@@ -1,15 +1,21 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useStreak } from "@/hooks/useProgress";
 import { cn } from "@/lib/cn";
+import { todayHint } from "@/lib/stats";
 import { FlameIcon } from "./FlameIcon";
 
-const DAY = new Intl.DateTimeFormat("en", { weekday: "narrow", timeZone: "UTC" });
+const DAY = new Intl.DateTimeFormat("en", {
+  weekday: "narrow",
+  timeZone: "UTC",
+});
 
 /**
- * "4-day streak" in the header. A day counts when you answer a quiz question
- * or ask the tutor something. Opens to show the last seven days.
+ * "4-day streak" in the header. A day counts when you finish a quiz or mock
+ * exam, review 10 cards, or study for 10 minutes (spec §5.6). Opens to show
+ * the last seven days, what is left today, and a link to the stats page.
  */
 export function StreakBadge() {
   const streak = useStreak();
@@ -19,7 +25,11 @@ export function StreakBadge() {
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !box.current?.contains(e.target as Node))
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !box.current?.contains(e.target as Node)
+      )
         setOpen(false);
     };
     document.addEventListener("mousedown", close);
@@ -31,7 +41,7 @@ export function StreakBadge() {
   }, [open]);
 
   if (!streak.data) return null;
-  const { current, today_done, week } = streak.data;
+  const { current, longest, today_done, today, week } = streak.data;
   const active = week.filter((d) => d.active).length;
 
   return (
@@ -54,7 +64,8 @@ export function StreakBadge() {
         <div className="absolute end-0 top-full z-30 mt-2 w-64 rounded-[18px] bg-white p-4 shadow-[0_12px_40px_rgb(20_33_61/0.16)] ring-1 ring-stone-200">
           <p className="text-sm font-extrabold">This week</p>
           <p className="mt-0.5 text-xs text-stone-500">
-            You studied on {active} of the last 7 days.
+            Study days: {active} of the last 7. Longest streak: {longest}{" "}
+            {longest === 1 ? "day" : "days"}.
           </p>
           <ol className="mt-3 flex justify-between">
             {week.map((d) => (
@@ -62,7 +73,9 @@ export function StreakBadge() {
                 <span
                   className={cn(
                     "grid size-7 place-items-center rounded-full",
-                    d.active ? "bg-brand-500 text-white" : "bg-stone-100 text-stone-400",
+                    d.active
+                      ? "bg-brand-500 text-white"
+                      : "bg-stone-100 text-stone-400",
                   )}
                   title={d.date}
                 >
@@ -75,12 +88,15 @@ export function StreakBadge() {
             ))}
           </ol>
           <p className="mt-3 rounded-xl bg-stone-50 px-3 py-2 text-xs text-stone-600">
-            {today_done
-              ? "Done for today. See you tomorrow!"
-              : current > 0
-                ? "Answer a question or ask the tutor today to keep it going."
-                : "Answer a quiz question or ask the tutor to start one."}
+            {todayHint(today, today_done, current)}
           </p>
+          <Link
+            href="/stats"
+            onClick={() => setOpen(false)}
+            className="mt-3 block text-center text-sm font-bold text-brand-700 hover:text-brand-800"
+          >
+            See all your stats →
+          </Link>
         </div>
       )}
     </div>

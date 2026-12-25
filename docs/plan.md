@@ -227,7 +227,7 @@ stats_service.py
  reminders.py
  │   │   │             notifications.py dashboard.py stats.py admin.py
  internal.py
- │   │   └── jobs/ cron.py reminders.py stats_rollup.py retention.py
+ │   │   └── jobs/ cron.py reminders.py retention.py
  │   │                 exam_expiry.py ingestion_runner.py
  │   └── tests/ unit/ integration/ api/ ai/ fakes/ factories/
  conftest.py
@@ -318,8 +318,10 @@ MasteryUpdate     topic_id , before , after ,       Tells the UI and agent what 
                       entity_created , done , error ),       converts it to SSE.
                       payload
 
-  TickReport          reminders_sent , stats_rolled ,        What a cron run did, returned
-                      exams_closed , imports_purged          for logging.
+  TickReport          reminders_sent , exams_closed ,        What a cron run did, returned
+                      imports_purged                         for logging. (Stats are
+                                                             counted on request: no
+                                                             roll-up job.)
 
 
 
@@ -528,9 +530,11 @@ content.py     Material , Chunk , Topic ,      Material.chunks (cascade delete).
                                                generated item to its source.
 
 progress.py    UserSectionProgress ,           StudySession.sections ordered by
-               TopicMastery , StudySession ,   position . DailyStat has the
-               StudySessionSection ,           composite key (user, local date).
-               ActivityLog , DailyStat
+               TopicMastery , StudySession ,   position . StudyTime holds active
+               StudySessionSection ,           study seconds per (user, course,
+               StudyTime                       local date), with partial unique
+                                               indexes because course_id can be
+                                               null. Built so far: StudyTime.
 
 quiz.py        Quiz , QuizItem , Attempt       Quiz.items ordered by position .
                                                Attempt can point to a quiz item or
@@ -1361,23 +1365,31 @@ Why separate from quizzes: attempts also come from exams and reviews.)
 
  Function                               Inputs → Output     Purpose and why here
 
- log_activity(user_id, course_id,       → None              Raw activity event.
- type, minutes, items, local_date)
+ A Span is (timezone, first day or      Every "by day" query groups by the student's
+ none, last day, course or none).       local date: date(timezone(tz, column)).
 
- rollup_day(user_id, local_date)        → DailyStat         Recomputes one day's
-                                                            summary from raw
-                                                            events; idempotent.
+ add_seconds(user_id, course_id?,       → None              One upsert per heartbeat;
+ local_date, seconds, beat_at)                              capped at a full day.
 
- users_with_activity_since(since)       → list[(user_id,    Tells the cron job
-                                        timezone)]          whom to roll up.
+ last_beat_at(user_id)                  → datetime | None   Caps a beat at the time
+                                                            since the last one.
 
- daily_series(user_id, from, to)        → list[DailyStat]   Heatmap and charts.
+ first_timed_day(user_id)               → date | None       Days before it keep the
+                                                            older streak rule.
 
- qualifying_dates_desc(user_id,         → list[date]        Input to the pure
- limit)                                                     streak function.
+ seconds_by_day / quizzes_by_day /      → dict[date, int]   Counted straight from
+ exams_by_day / reviews_by_day /                            the tables that record
+ tutor_by_day(user_id, span)                                the work: no copies to
+                                                            keep in step.
 
- totals(user_id, course_id?, from?,     → dict              Overview numbers.
- to?)
+ answers_by_day(user_id, span)          → dict[date,        Questions and summed
+                                        (count, score)]     score (half-right = 0.5).
+
+ answers_by_type(user_id, span)         → dict[type,        Accuracy by question
+                                        (count, score)]     type.
+
+ misses_since(user_id, course_id?,      → list[(material,   Recent mistakes, matched
+ since)                                 page)]              to topics by page.
 
 
 
@@ -2382,19 +2394,27 @@ StatsService
 
  Function                            Inputs → Output            Purpose and why here
 
-  log_activity(user_id,              → None                     Writes raw activity with
- course_id, type, minutes,                                      the student's local date.
- items)
+  heartbeat(user_id,                 → None                     Adds active seconds to
+ HeartbeatIn)                                                   today (student's
+                                                                timezone), never more
+                                                                than the time since the
+                                                                last beat.
 
-  overview(user_id,                  → StatsOverviewOut         Totals and mastery by
- course_id?, from?, to?)                                        topic.
+  overview(user_id,                  → StatsOverviewOut         Totals, accuracy by type,
+ course_id?, from?, to?)                                        mastery by topic (by
+                                                                course without one).
 
-  activity_series(user_id,           →                          Heatmap and charts.
- from, to)                           list[ActivityPointOut]
+  activity(user_id, from?, to?,      →                          Heatmap and charts: one
+ course_id?)                         list[ActivityDayOut]       entry per day.
 
-  streak(user_id)                    → StreakOut                Fetches qualifying dates,
-                                                                calls the pure
-                                                                compute_streak .
+  streak(user_id)                    → StreakOut                Counts per day, calls the
+                                                                pure study_days ,
+                                                                compute_streak and
+                                                                longest_streak .
+
+  weak_topics(user_id,               → list[WeakTopicOut]       Low mastery or recent
+ course_id?, limit)                                             mistakes, with the pages
+                                                                to practice.
 
   header_strip(user_id)              → HeaderStripOut           Streak, minutes today
                                                                 versus goal, due reviews,
@@ -2904,10 +2924,6 @@ cron.py               CronRunner.tick(now)                 → TickReport   Open
 
 reminders.py          send_due_reminders(services, now)    → int          Calls ReminderService.deliver_due .
 
-stats_rollup.py       rollup_recent_days(services, now)    → int          Recomputes daily_stats for users with
-                                                                          recent activity (today and yesterday, to catch
-                                                                          late events).
-
 retention.py          purge_expired_imports(services,      → int          Deletes chat imports older than 30 days.
                       now)
 
@@ -3134,7 +3150,8 @@ lib/cn.ts                    cn(...classes)             → string          Clas
                                                          debounces autosave.
 
  usePlan(courseId) ,            queries                  Statistics and plan.
- useStats(range) ,
+ useStats(range) ,                                       useStudyDays feeds the
+ useStudyDays(from, to) ,                                heatmap (all courses).
  useWeakTopics(courseId)
 
 
@@ -3150,11 +3167,15 @@ lib/cn.ts                    cn(...classes)             → string          Clas
  useSummary(courseId, days) ,        query, mutation           Summary panel and
  useImportChat()                                               import.
 
- useHeartbeat(sessionId)             → None                    Sends active-time
-                                                               heartbeats only while
+ useHeartbeat(courseId,              → None                    Sends active-time
+ enabled?)                                                     heartbeats only while
                                                                the tab is visible and the
                                                                user interacted in the
-                                                               last 2 minutes.
+                                                               last 2 minutes; the rest
+                                                               goes on leaving the page.
+                                                               Used by the slides, quiz,
+                                                               mock exam, review and tutor
+                                                               chat.
 
  useWakeUpBanner()                   {isWaking}                True if the first API call
                                                                is slow; drives the
@@ -3281,11 +3302,17 @@ plan/     PlanCalendar ,         plan                  Calendar of items with
           PlanItemRow ,                                check-off and the exam-
           PlanForm                                     date form.
 
-stats/    StreakBadge ,          stats                 Recharts-based charts and
-          ActivityHeatmap ,                            the weak list with Practice
-          ScoreTrendChart ,                            now.
-          MasteryChart ,
-          WeakTopicsList
+stats/    StatsPage ,            stats                 Recharts-based charts and
+          StreakPanel ,                                the weak list with Practice
+          ActivityHeatmap ,                            now. Every chart card has a
+          StatsFilters ,                               table view (ChartCard).
+          KpiRow ,                                     (StreakBadge lives in
+          MinutesChart ,                               progress/.)
+          AccuracyChart ,
+          MasteryCard ,
+          TypeAccuracyCard ,
+          WeakTopicsList ,
+          ChartCard , MeterList
 
 
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { left, useUsage } from "@/hooks/useAccess";
 import { useChat } from "@/hooks/useChat";
+import { useHeartbeat } from "@/hooks/useHeartbeat";
 import { useMaterials } from "@/hooks/useMaterials";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Field";
@@ -14,6 +15,7 @@ import { MessageBubble } from "./MessageBubble";
 export function ChatPanel({ courseId }: { courseId: string }) {
   const chat = useChat(courseId);
   const materials = useMaterials(courseId);
+  useHeartbeat(courseId); // asking the tutor is studying
   const [materialId, setMaterialId] = useState("");
   const list = useRef<HTMLDivElement>(null); // the part that scrolls
 

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useExam } from "@/hooks/useExam";
+import { useHeartbeat } from "@/hooks/useHeartbeat";
 import type { Exam, ExamAnswerSave, ExamItem } from "@/lib/api/types";
 import { cn } from "@/lib/cn";
 import { firstOpen, isAnswered, pickOption } from "@/lib/exam";
@@ -22,6 +23,7 @@ const TYPE_HINT: Record<ExamItem["type"], string> = {
 /** The exam page: the sitting while it runs, the results once graded. */
 export function ExamRunner({ examId }: { examId: string }) {
   const run = useExam(examId);
+  useHeartbeat(run.exam?.course_id, Boolean(run.exam));
 
   if (run.query.isPending) return <Loading />;
   if (run.query.isError) return <ErrorNote error={run.query.error} />;

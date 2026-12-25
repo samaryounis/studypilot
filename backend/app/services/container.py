@@ -37,6 +37,7 @@ from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.repositories.reminder_repo import ReminderRepository
 from app.repositories.review_repo import ReviewRepository
+from app.repositories.stats_repo import StatsRepository
 from app.repositories.summary_repo import SummaryRepository
 from app.repositories.task_repo import TaskRepository
 from app.repositories.topic_repo import TopicRepository
@@ -60,6 +61,7 @@ from app.services.review_service import ReviewService
 from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
+from app.services.stats_service import StatsService
 from app.services.summary_service import SummaryService
 from app.services.task_service import TaskService
 from app.services.usage_service import UsageService
@@ -138,6 +140,10 @@ class ServiceContainer:
         return PlanRepository(self.session)
 
     @cached_property
+    def stats_repo(self) -> StatsRepository:
+        return StatsRepository(self.session)
+
+    @cached_property
     def invite_repo(self) -> InviteRepository:
         return InviteRepository(self.session)
 
@@ -185,9 +191,7 @@ class ServiceContainer:
 
     @cached_property
     def progress(self) -> ProgressService:
-        return ProgressService(
-            self.attempt_repo, self.chat_repo, self.accounts, self.access, self.clock
-        )
+        return ProgressService(self.attempt_repo, self.access, self.clock)
 
     @cached_property
     def events(self) -> EventService:
@@ -221,6 +225,18 @@ class ServiceContainer:
             self.storage,
             max_upload_bytes=self.settings.max_upload_mb * 1024 * 1024,
             notes=NotesRepository(self.session),
+            clock=self.clock,
+        )
+
+    @cached_property
+    def stats(self) -> StatsService:
+        return StatsService(
+            stats=self.stats_repo,
+            attempts=self.attempt_repo,
+            courses=self.course_repo,
+            roadmap=self.roadmap,
+            accounts=self.accounts,
+            access=self.access,
             clock=self.clock,
         )
 
