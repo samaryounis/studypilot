@@ -457,12 +457,15 @@ reviews badge, notification bell.
    User can: start, resume (if the page reloads), submit, review history.
 
 
-4.10 Study plan ( /plan )
+4.10 Study plan (the Plan tab in each course; today's items on the home page)
    Components: exam picker/date field, daily availability (minutes per weekday),
    generated calendar with daily items (learn / review / mock exam), check-off boxes,
    "Regenerate from today" button, on-track indicator.
    User can: create a plan from an exam date, tick items, shift or skip a day, regenerate
    when she falls behind.
+   A plan belongs to one course (like the Exam tab), so it is a tab of the course
+   instead of a page of its own. The home page's "Today's study" panel lists today's
+   items from every course's plan, to tick them there.
 
 
 4.11 Stats ( /stats )
@@ -1073,7 +1076,7 @@ P7 — Flashcard generation
 
 
                                                                                 25 / 67
-P8 — Study plan overview (optional, cosmetic)
+P8 — Study plan overview (optional, cosmetic; not used: code writes the overview, §5.6)
 
  SYSTEM:
  You are given a study plan that was already computed by code. Write a
@@ -1173,8 +1176,15 @@ Study plan algorithm (code, not AI).
     they fall before the exam.
  6. If total need exceeds capacity, mark the plan overloaded , show the coverage
     percentage achievable, and prioritize weakest and largest topics first.
- 7. "Regenerate from today" keeps completed items and reschedules the rest. The LLM
-    only writes the friendly overview (P8).
+ 7. "Regenerate from today" keeps completed items and reschedules the rest. The short
+    overview above the plan is written by code from the plan's own numbers (no AI
+    call, so P8 is not used).
+ 8. Defaults: a topic at 80% mastery or more gets no new study time; a topic ticked
+    "done" on the roadmap with no quiz answers counts as studied; a review is 10
+    minutes and moves to the next study day when a day has no room; the mock exam
+    takes up to 60 minutes, and the light review up to 3 of the weakest topics at 20
+    minutes each; a sitting doesn't start with under 15 minutes left in the day
+    (unless the whole day is that short). "Skip today" regenerates from tomorrow.
 
 Exam generation and timing. Question count per topic is proportional to the topic's
 number of slides (or admin-set weights); mix about 50% multiple-choice, 40% short, 10%
@@ -1558,8 +1568,13 @@ GET     /exams/{id}/result            –                              {status, 
  PATCH           /study-                           {done?, date?}                    item
                plans/items/{id}
 
- POST            /study-                           {from_date?}                      updated plan
-               plans/{id}/regenerate
+ POST            /study-                           {from_date?,                      updated plan
+               plans/{id}/regenerate               minutes_by_weekday?,
+                                                   exam_date?}
+
+ GET             /study-plans/today                –                                 today's items
+                                                                                     of each course's
+                                                                                     plan (home page)
 
 
 
@@ -1936,10 +1951,10 @@ study_plans        id , user_id , course_id ,       One active plan per user
                    coverage_pct ,
                    overview_text
 
-study_plan_items   id , plan_id , plan_date ,       Calendar rows.
-                   type ( learn , review ,
-                   mock_exam ), topic_id ,
-                   planned_minutes , position ,
+study_plan_items   id , plan_id , plan_date ,       Calendar rows. title keeps
+                   type ( learn , review ,          the topic's name, so the
+                   mock_exam ), topic_id , title ,  plan still reads well if the
+                   planned_minutes , position ,     topic is renamed or removed.
                    done_at
 
 activity_log       id , user_id , course_id ,       Raw events used for streaks
@@ -2524,7 +2539,8 @@ Acceptance criteria
 
 
 F15. Study plan generator [P3]
-How: deterministic algorithm (§5.6) plus an optional overview from P8.
+How: deterministic algorithm (§5.6); its short overview is written by code too, so
+making a plan needs no AI call (P8 is not used).
 
 Acceptance criteria
 

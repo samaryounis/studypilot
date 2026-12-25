@@ -1,6 +1,13 @@
 import { CourseTabs, type CourseTab } from "@/components/course/CourseTabs";
 
-const TABS: CourseTab[] = ["materials", "roadmap", "ask", "quiz", "exam"];
+const TABS: CourseTab[] = [
+  "materials",
+  "roadmap",
+  "plan",
+  "ask",
+  "quiz",
+  "exam",
+];
 
 export default async function CoursePage({
   params,

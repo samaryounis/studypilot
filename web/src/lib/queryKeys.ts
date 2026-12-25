@@ -38,6 +38,9 @@ export const keys = {
   // Under "progress": answers move it, so refreshProgress() refreshes it too.
   roadmap: (courseId: string) => ["progress", courseId, "roadmap"] as const,
   group: ["group"] as const,
+  // Under "plans": ticking an item on the home page refreshes the course's plan.
+  plan: (courseId: string) => ["plans", "course", courseId] as const,
+  todayPlans: () => ["plans", "today"] as const,
   streak: () => ["streak"] as const,
   usage: () => ["usage"] as const,
   invite: () => ["admin", "invite"] as const,

@@ -146,6 +146,17 @@ class TopicRepository(BaseRepository):
             .where(Topic.id == topic_id, *_live_material())
         )
 
+    async def by_ids(self, topic_ids: Sequence[UUID]) -> dict[UUID, Topic]:
+        """The topics that still exist, in files that are not deleted."""
+        if not topic_ids:
+            return {}
+        rows = await self.session.execute(
+            select(Topic)
+            .join(Material, Material.id == Topic.material_id)
+            .where(Topic.id.in_(set(topic_ids)), *_live_material())
+        )
+        return {topic.id: topic for topic in rows.scalars()}
+
     async def replace_for_material(
         self,
         course_id: UUID,

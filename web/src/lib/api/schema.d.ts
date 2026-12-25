@@ -1152,6 +1152,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/study-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_v1_study_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-plans/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Active Plan */
+        get: operations["get_active_plan_api_v1_study_plans_active_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-plans/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Plan Item */
+        patch: operations["patch_plan_item_api_v1_study_plans_items__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/study-plans/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Todays Plan
+         * @description Today's items in each course's plan, for the home page.
+         */
+        get: operations["todays_plan_api_v1_study_plans_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Plan */
+        delete: operations["delete_plan_api_v1_study_plans__plan_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-plans/{plan_id}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Regenerate Plan */
+        post: operations["regenerate_plan_api_v1_study_plans__plan_id__regenerate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/summaries": {
         parameters: {
             query?: never;
@@ -2404,6 +2509,137 @@ export interface components {
             };
         };
         /**
+         * PlanCreate
+         * @description The exam: a date, or one of the student's events (its date is used,
+         *     and the plan follows it if it moves).
+         */
+        PlanCreate: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Exam Date */
+            exam_date?: string | null;
+            /** Exam Event Id */
+            exam_event_id?: string | null;
+            minutes_by_weekday: components["schemas"]["WeekMinutes"];
+        };
+        /** PlanDayOut */
+        PlanDayOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Done Minutes */
+            done_minutes: number;
+            /** Items */
+            items: components["schemas"]["PlanItemOut"][];
+            /** Minutes */
+            minutes: number;
+        };
+        /** PlanItemOut */
+        PlanItemOut: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Done */
+            done: boolean;
+            /**
+             * Final
+             * @default false
+             */
+            final: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Material Id */
+            material_id?: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Page From */
+            page_from?: number | null;
+            /** Page To */
+            page_to?: number | null;
+            /** Part */
+            part?: number | null;
+            /** Parts */
+            parts?: number | null;
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "learn" | "review" | "mock_exam";
+        };
+        /**
+         * PlanItemUpdate
+         * @description Tick or untick an item, or move it to another day.
+         */
+        PlanItemUpdate: {
+            /** Date */
+            date?: string | null;
+            /** Done */
+            done?: boolean | null;
+        };
+        /** PlanOut */
+        PlanOut: {
+            /** Behind Items */
+            behind_items: number;
+            /** Behind Minutes */
+            behind_minutes: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Coverage Pct */
+            coverage_pct: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Days */
+            days: components["schemas"]["PlanDayOut"][];
+            /** Days Left */
+            days_left: number;
+            /** Done Minutes */
+            done_minutes: number;
+            /**
+             * Exam Date
+             * Format: date
+             */
+            exam_date: string;
+            /** Exam Event Id */
+            exam_event_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            minutes_by_weekday: components["schemas"]["WeekMinutes"];
+            /** Overloaded */
+            overloaded: boolean;
+            /** Overview Text */
+            overview_text: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /** Total Minutes */
+            total_minutes: number;
+        };
+        /**
          * QuizCreate
          * @description One or more files of the same course. A slide range needs exactly one
          *     file (slide numbers mean nothing across files). material_id is the older
@@ -2524,6 +2760,18 @@ export interface components {
              * Format: date-time
              */
             server_time: string;
+        };
+        /**
+         * RegenerateRequest
+         * @description Make the plan again from a day (today when left out), keeping the
+         *     ticked items; optionally with new study minutes or a new exam date.
+         */
+        RegenerateRequest: {
+            /** Exam Date */
+            exam_date?: string | null;
+            /** From Date */
+            from_date?: string | null;
+            minutes_by_weekday?: components["schemas"]["WeekMinutes"] | null;
         };
         /** ReminderIn */
         ReminderIn: {
@@ -3077,6 +3325,35 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * TodayPlanOut
+         * @description One course's plan on the home page: today's items and how far behind.
+         */
+        TodayPlanOut: {
+            /** Behind Items */
+            behind_items: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** Days Left */
+            days_left: number;
+            /**
+             * Exam Date
+             * Format: date
+             */
+            exam_date: string;
+            /** Items */
+            items: components["schemas"]["PlanItemOut"][];
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+        };
         /** TopicDoneIn */
         TopicDoneIn: {
             /** Completed */
@@ -3201,6 +3478,47 @@ export interface components {
             where: string;
             /** Wrong */
             wrong: number;
+        };
+        /**
+         * WeekMinutes
+         * @description Study minutes for each day of the week.
+         */
+        WeekMinutes: {
+            /**
+             * Fri
+             * @default 0
+             */
+            fri: number;
+            /**
+             * Mon
+             * @default 0
+             */
+            mon: number;
+            /**
+             * Sat
+             * @default 0
+             */
+            sat: number;
+            /**
+             * Sun
+             * @default 0
+             */
+            sun: number;
+            /**
+             * Thu
+             * @default 0
+             */
+            thu: number;
+            /**
+             * Tue
+             * @default 0
+             */
+            tue: number;
+            /**
+             * Wed
+             * @default 0
+             */
+            wed: number;
         };
     };
     responses: never;
@@ -5567,6 +5885,189 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_study_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_active_plan_api_v1_study_plans_active_get: {
+        parameters: {
+            query: {
+                course_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_plan_item_api_v1_study_plans_items__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanItemUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    todays_plan_api_v1_study_plans_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayPlanOut"][];
+                };
+            };
+        };
+    };
+    delete_plan_api_v1_study_plans__plan_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    regenerate_plan_api_v1_study_plans__plan_id__regenerate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegenerateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanOut"];
                 };
             };
             /** @description Validation Error */

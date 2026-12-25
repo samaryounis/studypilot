@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { useCourse } from "@/hooks/useCourses";
 import { cn } from "@/lib/cn";
 import { ChatPanel } from "@/components/chat/ChatPanel";
@@ -9,14 +10,22 @@ import { ReviewNext } from "@/components/progress/ReviewNext";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { ExamPanel } from "./ExamPanel";
 import { MaterialsPanel } from "./MaterialsPanel";
+import { PlanPanel } from "./PlanPanel";
 import { QuizSetup } from "./QuizSetup";
 import { RoadmapPanel } from "./RoadmapPanel";
 
-export type CourseTab = "materials" | "roadmap" | "ask" | "quiz" | "exam";
+export type CourseTab =
+  | "materials"
+  | "roadmap"
+  | "plan"
+  | "ask"
+  | "quiz"
+  | "exam";
 
 const LABELS: Record<CourseTab, string> = {
   materials: "Materials",
   roadmap: "Roadmap",
+  plan: "Plan",
   ask: "Ask",
   quiz: "Quiz",
   exam: "Exam",
@@ -40,6 +49,19 @@ export function CourseTabs({
   to?: string;
 }) {
   const course = useCourse(courseId);
+  const tabRow = useRef<HTMLElement>(null);
+
+  // Phones: the tab row scrolls sideways, so bring the open tab into view.
+  useEffect(() => {
+    const row = tabRow.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row || !open) return;
+    const shown = row.getBoundingClientRect();
+    const box = open.getBoundingClientRect();
+    if (box.right > shown.right) row.scrollLeft += box.right - shown.right + 16;
+    else if (box.left < shown.left)
+      row.scrollLeft -= shown.left - box.left + 16;
+  }, [tab, course.isPending]);
 
   if (course.isPending) return <Loading />;
   if (course.isError) return <ErrorNote error={course.error} />;
@@ -77,7 +99,9 @@ export function CourseTabs({
         )}
       >
         <nav
-          className="sticky top-0 z-10 flex shrink-0 gap-[22px] border-b border-stone-100 bg-white px-6 pt-4"
+          ref={tabRow}
+          // Six tabs don't fit a phone: the row scrolls sideways there.
+          className="sticky top-0 z-10 flex shrink-0 gap-4 overflow-x-auto whitespace-nowrap border-b border-stone-100 bg-white px-4 pt-4 [scrollbar-width:none] sm:gap-[22px] sm:px-6"
           aria-label="Course sections"
         >
           {(Object.keys(LABELS) as CourseTab[]).map((t) => (
@@ -86,7 +110,7 @@ export function CourseTabs({
               href={`/courses/${courseId}?tab=${t}`}
               aria-current={t === tab ? "page" : undefined}
               className={cn(
-                "text-sm transition-colors",
+                "shrink-0 text-sm transition-colors",
                 t === tab
                   ? "border-b-[3px] border-brand-500 pb-2.5 font-extrabold text-ink"
                   : "pb-3 font-semibold text-stone-500 hover:text-ink",
@@ -106,6 +130,7 @@ export function CourseTabs({
         >
           {tab === "materials" && <MaterialsPanel courseId={courseId} />}
           {tab === "roadmap" && <RoadmapPanel courseId={courseId} />}
+          {tab === "plan" && <PlanPanel courseId={courseId} />}
           {tab === "ask" && <ChatPanel courseId={courseId} />}
           {tab === "quiz" && (
             <QuizSetup

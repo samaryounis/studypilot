@@ -2986,7 +2986,10 @@ backend (UI → hooks → API client), so each piece is replaceable and testable
  exams/[examId]/page.tsx ,                     taking, result        ExamResultView .
  exams/[examId]/result/page.tsx
 
- (app)/plan/page.tsx                           study plan            PlanCalendar .
+ (app)/courses/[courseId]?tab=plan             study plan            PlanCalendar , PlanForm
+                                                                     (the course's Plan tab; the
+                                                                     home page shows today's items
+                                                                     in TodayPlanPanel ).
 
  (app)/stats/page.tsx                          statistics            Charts and weak list.
 

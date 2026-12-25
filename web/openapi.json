@@ -2989,6 +2989,335 @@
         "title": "PastPaperOut",
         "type": "object"
       },
+      "PlanCreate": {
+        "additionalProperties": false,
+        "description": "The exam: a date, or one of the student's events (its date is used,\nand the plan follows it if it moves).",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "exam_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "exam_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Event Id"
+          },
+          "minutes_by_weekday": {
+            "$ref": "#/components/schemas/WeekMinutes"
+          }
+        },
+        "required": [
+          "course_id",
+          "minutes_by_weekday"
+        ],
+        "title": "PlanCreate",
+        "type": "object"
+      },
+      "PlanDayOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "done_minutes": {
+            "title": "Done Minutes",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "minutes",
+          "done_minutes",
+          "items"
+        ],
+        "title": "PlanDayOut",
+        "type": "object"
+      },
+      "PlanItemOut": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "final": {
+            "default": false,
+            "title": "Final",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Material Id"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "page_from": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page From"
+          },
+          "page_to": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page To"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
+          },
+          "parts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parts"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "type": {
+            "enum": [
+              "learn",
+              "review",
+              "mock_exam"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "type",
+          "title",
+          "minutes",
+          "done",
+          "topic_id"
+        ],
+        "title": "PlanItemOut",
+        "type": "object"
+      },
+      "PlanItemUpdate": {
+        "additionalProperties": false,
+        "description": "Tick or untick an item, or move it to another day.",
+        "properties": {
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date"
+          },
+          "done": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done"
+          }
+        },
+        "title": "PlanItemUpdate",
+        "type": "object"
+      },
+      "PlanOut": {
+        "properties": {
+          "behind_items": {
+            "title": "Behind Items",
+            "type": "integer"
+          },
+          "behind_minutes": {
+            "title": "Behind Minutes",
+            "type": "integer"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "coverage_pct": {
+            "title": "Coverage Pct",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PlanDayOut"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "days_left": {
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "done_minutes": {
+            "title": "Done Minutes",
+            "type": "integer"
+          },
+          "exam_date": {
+            "format": "date",
+            "title": "Exam Date",
+            "type": "string"
+          },
+          "exam_event_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Event Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes_by_weekday": {
+            "$ref": "#/components/schemas/WeekMinutes"
+          },
+          "overloaded": {
+            "title": "Overloaded",
+            "type": "boolean"
+          },
+          "overview_text": {
+            "title": "Overview Text",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "total_minutes": {
+            "title": "Total Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "exam_date",
+          "exam_event_id",
+          "minutes_by_weekday",
+          "overloaded",
+          "coverage_pct",
+          "overview_text",
+          "created_at",
+          "today",
+          "days_left",
+          "total_minutes",
+          "done_minutes",
+          "behind_items",
+          "behind_minutes",
+          "days"
+        ],
+        "title": "PlanOut",
+        "type": "object"
+      },
       "QuizCreate": {
         "additionalProperties": false,
         "description": "One or more files of the same course. A slide range needs exactly one\nfile (slide numbers mean nothing across files). material_id is the older\none-file form, kept so existing callers still work.",
@@ -3363,6 +3692,48 @@
           "server_time"
         ],
         "title": "QuizTimeOut",
+        "type": "object"
+      },
+      "RegenerateRequest": {
+        "additionalProperties": false,
+        "description": "Make the plan again from a day (today when left out), keeping the\nticked items; optionally with new study minutes or a new exam date.",
+        "properties": {
+          "exam_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Date"
+          },
+          "from_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Date"
+          },
+          "minutes_by_weekday": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WeekMinutes"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RegenerateRequest",
         "type": "object"
       },
       "ReminderIn": {
@@ -4953,6 +5324,56 @@
         "title": "ThreadOut",
         "type": "object"
       },
+      "TodayPlanOut": {
+        "description": "One course's plan on the home page: today's items and how far behind.",
+        "properties": {
+          "behind_items": {
+            "title": "Behind Items",
+            "type": "integer"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "days_left": {
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "exam_date": {
+            "format": "date",
+            "title": "Exam Date",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id",
+          "course_id",
+          "course_name",
+          "exam_date",
+          "days_left",
+          "behind_items",
+          "items"
+        ],
+        "title": "TodayPlanOut",
+        "type": "object"
+      },
       "TopicDoneIn": {
         "additionalProperties": false,
         "properties": {
@@ -5268,6 +5689,63 @@
           "page"
         ],
         "title": "WeakSpotOut",
+        "type": "object"
+      },
+      "WeekMinutes": {
+        "additionalProperties": false,
+        "description": "Study minutes for each day of the week.",
+        "properties": {
+          "fri": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Fri",
+            "type": "integer"
+          },
+          "mon": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Mon",
+            "type": "integer"
+          },
+          "sat": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Sat",
+            "type": "integer"
+          },
+          "sun": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Sun",
+            "type": "integer"
+          },
+          "thu": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Thu",
+            "type": "integer"
+          },
+          "tue": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Tue",
+            "type": "integer"
+          },
+          "wed": {
+            "default": 0,
+            "maximum": 720.0,
+            "minimum": 0.0,
+            "title": "Wed",
+            "type": "integer"
+          }
+        },
+        "title": "WeekMinutes",
         "type": "object"
       }
     }
@@ -8531,6 +9009,266 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/api/v1/study-plans": {
+      "post": {
+        "operationId": "create_plan_api_v1_study_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Plan",
+        "tags": [
+          "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-plans/active": {
+      "get": {
+        "operationId": "get_active_plan_api_v1_study_plans_active_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PlanOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Active Plan Api V1 Study Plans Active Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Active Plan",
+        "tags": [
+          "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-plans/items/{item_id}": {
+      "patch": {
+        "operationId": "patch_plan_item_api_v1_study_plans_items__item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanItemUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patch Plan Item",
+        "tags": [
+          "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-plans/today": {
+      "get": {
+        "description": "Today's items in each course's plan, for the home page.",
+        "operationId": "todays_plan_api_v1_study_plans_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TodayPlanOut"
+                  },
+                  "title": "Response Todays Plan Api V1 Study Plans Today Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Todays Plan",
+        "tags": [
+          "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-plans/{plan_id}": {
+      "delete": {
+        "operationId": "delete_plan_api_v1_study_plans__plan_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Plan",
+        "tags": [
+          "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-plans/{plan_id}/regenerate": {
+      "post": {
+        "operationId": "regenerate_plan_api_v1_study_plans__plan_id__regenerate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Regenerate Plan",
+        "tags": [
+          "study-plans"
         ]
       }
     },

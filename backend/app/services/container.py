@@ -32,6 +32,7 @@ from app.repositories.material_repo import MaterialRepository
 from app.repositories.notes_repo import NotesRepository
 from app.repositories.notification_repo import NotificationRepository
 from app.repositories.past_paper_repo import PastPaperRepository
+from app.repositories.plan_repo import PlanRepository
 from app.repositories.question_repo import QuestionRepository
 from app.repositories.quiz_repo import QuizRepository
 from app.repositories.reminder_repo import ReminderRepository
@@ -49,6 +50,7 @@ from app.services.grading_service import GradingService
 from app.services.material_service import MaterialService
 from app.services.notification_service import NotificationService
 from app.services.past_paper_service import PastPaperService
+from app.services.plan_service import PlanService
 from app.services.planner_assistant import PlannerAssistant
 from app.services.profile_service import ProfileService
 from app.services.progress_service import ProgressService
@@ -130,6 +132,10 @@ class ServiceContainer:
     @cached_property
     def past_paper_repo(self) -> PastPaperRepository:
         return PastPaperRepository(self.session)
+
+    @cached_property
+    def plan_repo(self) -> PlanRepository:
+        return PlanRepository(self.session)
 
     @cached_property
     def invite_repo(self) -> InviteRepository:
@@ -225,6 +231,18 @@ class ServiceContainer:
         )
 
     # AI building blocks
+    @cached_property
+    def plans(self) -> PlanService:
+        return PlanService(
+            plans=self.plan_repo,
+            roadmap=self.roadmap,
+            topics=self.topic_repo,
+            events=self.event_repo,
+            accounts=self.accounts,
+            access=self.access,
+            clock=self.clock,
+        )
+
     @cached_property
     def prompts(self) -> PromptRegistry:
         return PromptRegistry()
