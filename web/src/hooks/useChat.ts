@@ -105,6 +105,10 @@ export function useChat(courseId: string) {
       if (result.assistant_message.status === "planner") {
         queryClient.invalidateQueries({ queryKey: ["planner"] });
       }
+      // Or started a study session (or its quiz): the open ones refetch.
+      if (result.assistant_message.status === "study") {
+        queryClient.invalidateQueries({ queryKey: ["study"] });
+      }
       queryClient.invalidateQueries({ queryKey: keys.chatThreads(courseId) });
       refreshProgress(queryClient); // asking counts as studying today
       refreshUsage(queryClient);

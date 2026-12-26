@@ -95,3 +95,11 @@ export type ChatImport = S["ChatImportOut"];
 export type ChatSummary = S["SummaryOut"];
 export type SummaryItem = S["SummaryItemOut"];
 export type AcceptResult = S["AcceptOut"];
+
+// Study Partner Mode
+export type StudyStart = S["StudyStartRequest"];
+export type StudySession = S["StudySessionOut"];
+export type StudySection = S["StudySectionOut"];
+export type StudySessionBrief = S["StudySessionBriefOut"];
+export type StudySummary = S["SessionSummaryOut"];
+export type SectionComplete = S["SectionCompleteOut"];

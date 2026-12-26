@@ -65,66 +65,71 @@ export function QuizRunner({
           />
         )}
       </div>
-      <Progress done={run.answeredCount} total={run.total} />
+      <QuizProgress done={run.answeredCount} total={run.total} />
       {asked && run.total < asked && run.answeredCount === 0 && (
         <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
           You asked for {asked} questions. These slides had enough material for{" "}
           {run.total} different ones, so that’s how many you got.
         </p>
       )}
-
-      <div className="mt-6 space-y-4">
-        {run.finish.isPending && (
-          <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
-            Handing in your quiz…
-          </p>
-        )}
-        {run.current && (
-          <Card>
-            <p
-              dir="auto"
-              className="whitespace-pre-wrap font-medium leading-relaxed"
-            >
-              {run.current.question}
-            </p>
-            <div className="mt-4">
-              <AnswerBox
-                key={run.current.id}
-                item={run.current}
-                busy={run.submit.isPending || run.finish.isPending}
-                isLast={run.isLast}
-                onSubmit={(answer) =>
-                  run.submit.mutate({
-                    quiz_item_id: run.current!.id,
-                    ...answer,
-                  })
-                }
-              />
-            </div>
-          </Card>
-        )}
-
-        {!run.current && !run.finish.isPending && (
-          <Card className="text-center">
-            <p className="text-sm text-stone-600">
-              You answered every question.
-            </p>
-            <Button
-              className="mt-4"
-              onClick={() => run.finish.mutate()}
-              disabled={run.finish.isPending}
-            >
-              See my score
-            </Button>
-          </Card>
-        )}
-        <ErrorNote error={run.submit.error ?? run.finish.error} />
-      </div>
+      <QuizSteps run={run} />
     </div>
   );
 }
 
-function Progress({ done, total }: { done: number; total: number }) {
+/** The questions one at a time; once all are answered, "See my score".
+ * Also the quiz after each section of a study session. */
+export function QuizSteps({ run }: { run: ReturnType<typeof useQuiz> }) {
+  return (
+    <div className="mt-6 space-y-4">
+      {run.finish.isPending && (
+        <p className="rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+          Handing in your quiz…
+        </p>
+      )}
+      {run.current && (
+        <Card>
+          <p
+            dir="auto"
+            className="whitespace-pre-wrap font-medium leading-relaxed"
+          >
+            {run.current.question}
+          </p>
+          <div className="mt-4">
+            <AnswerBox
+              key={run.current.id}
+              item={run.current}
+              busy={run.submit.isPending || run.finish.isPending}
+              isLast={run.isLast}
+              onSubmit={(answer) =>
+                run.submit.mutate({
+                  quiz_item_id: run.current!.id,
+                  ...answer,
+                })
+              }
+            />
+          </div>
+        </Card>
+      )}
+
+      {!run.current && !run.finish.isPending && (
+        <Card className="text-center">
+          <p className="text-sm text-stone-600">You answered every question.</p>
+          <Button
+            className="mt-4"
+            onClick={() => run.finish.mutate()}
+            disabled={run.finish.isPending}
+          >
+            See my score
+          </Button>
+        </Card>
+      )}
+      <ErrorNote error={run.submit.error ?? run.finish.error} />
+    </div>
+  );
+}
+
+export function QuizProgress({ done, total }: { done: number; total: number }) {
   return (
     <div
       className="mt-3 h-1.5 overflow-hidden rounded-full bg-stone-200"

@@ -22,11 +22,13 @@ class QuizRepository(BaseRepository):
         page_from: int | None,
         page_to: int | None,
         question_ids: Sequence[UUID],
+        source: str = "adhoc",
         time_limit_sec: int | None = None,
         deadline_at: datetime | None = None,
         started_at: datetime | None = None,
     ) -> Quiz:
         quiz = Quiz(
+            source=source,
             time_limit_sec=time_limit_sec,
             deadline_at=deadline_at,
             user_id=user_id,

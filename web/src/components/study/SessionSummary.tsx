@@ -8,7 +8,15 @@ import { cn } from "@/lib/cn";
 import { ReviewSlide, VERDICT_TONE } from "./ReviewSlide";
 import { ScoreRing, scoreTone } from "./ScoreRing";
 
-export function SessionSummary({ quiz }: { quiz: Quiz }) {
+/** A finished quiz: the score and every answer. `action` replaces the
+ * "New quiz" button (a study session goes on to its next section instead). */
+export function SessionSummary({
+  quiz,
+  action,
+}: {
+  quiz: Quiz;
+  action?: React.ReactNode;
+}) {
   const toReview = quiz.items.filter((i) => i.result?.verdict !== "correct");
   const correct = quiz.items.filter((i) => i.result?.verdict === "correct");
   const unanswered = quiz.items.filter((i) => !i.result?.answered).length;
@@ -42,12 +50,14 @@ export function SessionSummary({ quiz }: { quiz: Quiz }) {
             ? "Every answer was right. Nice work."
             : `${toReview.length} to review. They come back first in your next quiz.`}
         </p>
-        <Link
-          href={`/courses/${quiz.course_id}?tab=quiz&material=${quiz.material_ids.join(",")}`}
-          className={buttonStyles({ className: "mt-4" })}
-        >
-          New quiz
-        </Link>
+        {action ?? (
+          <Link
+            href={`/courses/${quiz.course_id}?tab=quiz&material=${quiz.material_ids.join(",")}`}
+            className={buttonStyles({ className: "mt-4" })}
+          >
+            New quiz
+          </Link>
+        )}
       </Card>
 
       {toReview.length > 0 && (

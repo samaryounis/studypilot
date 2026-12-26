@@ -19,6 +19,7 @@ from app.api.v1 import (
     search,
     slides,
     stats,
+    study_sessions,
     summaries,
 )
 
@@ -35,6 +36,7 @@ for module in (
     past_papers,
     review,
     roadmap,
+    study_sessions,
     slides,
     plans,
     stats,

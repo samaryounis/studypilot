@@ -1,8 +1,9 @@
 """ChatService: conversations with the tutor, kept until the student deletes
 them (L5 in the plan; this MVP version answers with the RAG answerer, not an
-agent). Planner messages ("what's due?", "remind me to...") go to the
-PlannerAssistant instead, which adds tasks and events and says what it
-added. The reply can be streamed: stream_message yields it piece by piece
+agent). Study requests ("where do I start?", "I finished") go to the
+StudyAssistant, which runs Study Partner Mode; planner messages ("what's
+due?", "remind me to...") go to the PlannerAssistant, which adds tasks and
+events and says what it added. The reply can be streamed: stream_message yields it piece by piece
 while it is written, then the saved messages."""
 
 from collections.abc import AsyncIterator
@@ -12,7 +13,7 @@ from uuid import UUID
 
 from app.ai.rag.answerer import GroundedAnswerer
 from app.core.errors import NotFound
-from app.core.types import AnswerDraft, ChatTurn, GroundedResult
+from app.core.types import AnswerDraft, ChatTurn, CurrentUser, GroundedResult
 from app.db.models import ChatMessage, ChatThread
 from app.repositories.chat_repo import ChatRepository
 from app.schemas.chat import (
@@ -25,7 +26,8 @@ from app.schemas.chat import (
     ThreadOut,
 )
 from app.services.access_service import AccessService
-from app.services.planner_assistant import PlannerAssistant
+from app.services.planner_assistant import PlannerAssistant, PlannerReply
+from app.services.study_assistant import StudyAssistant
 
 # How many earlier messages the tutor sees: enough for follow-ups ("explain it
 # again", "and an example?"), small enough to keep prompts cheap.
@@ -40,11 +42,13 @@ class ChatService:
         answerer: GroundedAnswerer,
         access: AccessService,
         planner: PlannerAssistant,
+        study: StudyAssistant,
     ):
         self.chats = chats
         self.answerer = answerer
         self.access = access
         self.planner = planner
+        self.study = study
 
     async def list_threads(self, user_id: UUID, course_id: UUID) -> list[ThreadOut]:
         await self.access.get_access(user_id, course_id)
@@ -65,21 +69,22 @@ class ChatService:
         await self.access.get_access(user_id, thread.course_id)
 
     async def send_message(
-        self, user_id: UUID, thread_id: UUID, req: SendMessageRequest
+        self, user: CurrentUser, thread_id: UUID, req: SendMessageRequest
     ) -> SendMessageOut:
         """The whole reply at once."""
-        async for event in self.stream_message(user_id, thread_id, req):
+        async for event in self.stream_message(user, thread_id, req):
             if isinstance(event, SendMessageOut):
                 return event
         raise AssertionError("stream_message always ends with SendMessageOut")
 
     async def stream_message(
-        self, user_id: UUID, thread_id: UUID, req: SendMessageRequest
+        self, user: CurrentUser, thread_id: UUID, req: SendMessageRequest
     ) -> AsyncIterator[StreamToken | StreamReset | SendMessageOut]:
         """Answers with the recent messages as context: the reply's text while
         it is written, then both messages, saved. If the AI fails, nothing is
         saved (the transaction rolls back), so the student can simply send the
         message again."""
+        user_id = user.id
         thread = await self._thread(user_id, thread_id)
         await self.access.get_access(user_id, thread.course_id)  # still a member?
         history = [
@@ -88,17 +93,14 @@ class ChatService:
         ]
         content = req.content.strip()
 
+        studied = await self.study.reply(user, thread.course_id, content)
+        if studied is not None:
+            async for event in self._reply(thread, content, studied, status="study"):
+                yield event
+            return
         planned = await self.planner.reply(user_id, thread.course_id, content)
         if planned is not None:
-            yield StreamToken(text=planned.text)
-            async for event in self._save(
-                thread,
-                content,
-                answer=planned.text,
-                status="planner",
-                prompt_version=planned.prompt_version,
-                actions=[a.model_dump(mode="json") for a in planned.actions],
-            ):
+            async for event in self._reply(thread, content, planned, status="planner"):
                 yield event
             return
 
@@ -128,6 +130,21 @@ class ChatService:
             citations=[_jsonable(asdict(c)) for c in result.citations],
             missing_info=result.missing_info,
             prompt_version=result.prompt_version,
+        ):
+            yield event
+
+    async def _reply(
+        self, thread: ChatThread, content: str, reply: PlannerReply, *, status: str
+    ) -> AsyncIterator[StreamToken | SendMessageOut]:
+        """A reply written by code (planner or study), shown at once and saved."""
+        yield StreamToken(text=reply.text)
+        async for event in self._save(
+            thread,
+            content,
+            answer=reply.text,
+            status=status,
+            prompt_version=reply.prompt_version,
+            actions=[a.model_dump(mode="json") for a in reply.actions],
         ):
             yield event
 

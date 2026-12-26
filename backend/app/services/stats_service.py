@@ -24,6 +24,7 @@ from app.repositories.account_repo import AccountRepository
 from app.repositories.attempt_repo import AttemptRepository
 from app.repositories.course_repo import CourseRepository
 from app.repositories.stats_repo import Span, StatsRepository
+from app.repositories.study_session_repo import StudySessionRepository
 from app.schemas.progress import DayOut, StreakOut, TodayOut
 from app.schemas.stats import (
     ActivityDayOut,
@@ -93,7 +94,9 @@ class StatsService:
         accounts: AccountRepository,
         access: AccessService,
         clock: Clock,
+        sessions: StudySessionRepository | None = None,
     ):
+        self.sessions = sessions
         self.stats = stats
         self.attempts = attempts
         self.courses = courses
@@ -116,6 +119,8 @@ class StatsService:
             return
         today = self.clock.today_for(await self._tz(user_id))
         await self.stats.add_seconds(user_id, req.course_id, today, seconds, now)
+        if req.study_session_id is not None and self.sessions is not None:
+            await self.sessions.add_active_seconds(req.study_session_id, user_id, seconds)
 
     async def streak(self, user_id: UUID) -> StreakOut:
         tz = await self._tz(user_id)

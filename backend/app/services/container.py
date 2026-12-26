@@ -38,6 +38,7 @@ from app.repositories.quiz_repo import QuizRepository
 from app.repositories.reminder_repo import ReminderRepository
 from app.repositories.review_repo import ReviewRepository
 from app.repositories.stats_repo import StatsRepository
+from app.repositories.study_session_repo import StudySessionRepository
 from app.repositories.summary_repo import SummaryRepository
 from app.repositories.task_repo import TaskRepository
 from app.repositories.topic_repo import TopicRepository
@@ -62,6 +63,8 @@ from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
 from app.services.stats_service import StatsService
+from app.services.study_assistant import StudyAssistant
+from app.services.study_session_service import StudySessionService
 from app.services.summary_service import SummaryService
 from app.services.task_service import TaskService
 from app.services.usage_service import UsageService
@@ -240,6 +243,27 @@ class ServiceContainer:
             accounts=self.accounts,
             access=self.access,
             clock=self.clock,
+            sessions=self.study_session_repo,
+        )
+
+    @cached_property
+    def study_session_repo(self) -> StudySessionRepository:
+        return StudySessionRepository(self.session)
+
+    @cached_property
+    def study_sessions(self) -> StudySessionService:
+        return StudySessionService(
+            sessions=self.study_session_repo,
+            roadmap=self.roadmap,
+            topics=self.topic_repo,
+            quizzes=self.quizzes,
+            quiz_repo=self.quiz_repo,
+            attempts=self.attempt_repo,
+            chunks=self.chunk_repo,
+            materials=self.material_repo,
+            retriever=self.retriever,
+            clock=self.clock,
+            min_similarity=self.settings.relevance_min_similarity,
         )
 
     @cached_property
@@ -369,7 +393,13 @@ class ServiceContainer:
 
     @cached_property
     def chat(self) -> ChatService:
-        return ChatService(self.chat_repo, self.answerer, self.access, self.planner_assistant)
+        return ChatService(
+            self.chat_repo, self.answerer, self.access, self.planner_assistant, self.study_assistant
+        )
+
+    @cached_property
+    def study_assistant(self) -> StudyAssistant:
+        return StudyAssistant(self.study_sessions, self.course_repo, self.usage)
 
     @cached_property
     def signup(self) -> SignupService:

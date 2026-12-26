@@ -31,6 +31,9 @@ export const keys = {
   chatThreads: (courseId: string) => ["courses", courseId, "chat"] as const,
   chatMessages: (threadId: string) => ["chat", threadId, "messages"] as const,
   quiz: (quizId: string) => ["quizzes", quizId] as const,
+  // Under "study": a change to one session refreshes the open list too.
+  studySession: (sessionId: string) => ["study", sessionId] as const,
+  openStudySessions: () => ["study", "open"] as const,
   exam: (examId: string) => ["exams", examId] as const,
   exams: (courseId: string) => ["exams", "course", courseId] as const,
   progress: (courseId: string) => ["progress", courseId] as const,

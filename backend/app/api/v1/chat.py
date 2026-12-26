@@ -46,7 +46,7 @@ async def send_message(
     thread_id: UUID, body: SendMessageRequest, user: UserDep, services: ServicesDep
 ) -> SendMessageOut:
     await services.usage.ensure_can_ask(user)
-    return await services.chat.send_message(user.id, thread_id, body)
+    return await services.chat.send_message(user, thread_id, body)
 
 
 @router.post(
@@ -77,7 +77,7 @@ async def stream_message(
             done: SendMessageOut | None = None
             async with session_scope(request.app.state.session_factory) as session:
                 chat = services_for(request, session, settings, clock).chat
-                async for event in chat.stream_message(user.id, thread_id, body):
+                async for event in chat.stream_message(user, thread_id, body):
                     if isinstance(event, SendMessageOut):
                         done = event
                     else:

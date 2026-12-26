@@ -93,7 +93,16 @@ class QuizService:
 
     # ---- use cases -------------------------------------------------------
 
-    async def create_quiz(self, user_id: UUID, req: QuizCreate) -> QuizOut:
+    async def create_quiz(
+        self,
+        user_id: UUID,
+        req: QuizCreate,
+        *,
+        source: str = "adhoc",
+        prefer_difficulty: str | None = None,
+    ) -> QuizOut:
+        """source "session": a study session's section quiz. prefer_difficulty
+        picks that difficulty first where the bank has a choice."""
         materials = [await self._load_material(user_id, mid) for mid in req.material_ids]
         if len({m.course_id for m in materials}) > 1:
             raise ValidationFailed("All files must be from the same course.")
@@ -112,7 +121,11 @@ class QuizService:
                 if len(materials) == 1:
                     raise ValidationFailed("There are no slides with text in that range.")
                 continue  # a file with no text: the others still make a quiz
-            picked.append(await self.questions_for(user_id, material, chunks, share))
+            picked.append(
+                await self.questions_for(
+                    user_id, material, chunks, share, prefer_difficulty=prefer_difficulty
+                )
+            )
         selected = self._interleave(picked)
         if not selected:
             raise AIUnavailable("Couldn't write questions for these slides. Please try again.")
@@ -125,6 +138,7 @@ class QuizService:
             page_from=req.page_from,
             page_to=req.page_to,
             question_ids=[q.id for q in selected],
+            source=source,
             time_limit_sec=limit,
             # The clock starts once the questions are written, not while waiting.
             deadline_at=self.clock.now() + timedelta(seconds=limit) if limit else None,
@@ -171,15 +185,20 @@ class QuizService:
         plan: list[str],
         *,
         unseen_first: bool = False,
+        prefer_difficulty: str | None = None,
     ) -> list[Question]:
         """Questions on these slides of one file, one per plan position: from
         the bank, generating what is missing. Quizzes bring back missed
         questions first; mock exams (unseen_first) prefer new ones."""
-        selected = await self._select_questions(user_id, chunks, plan, unseen_first)
+        selected = await self._select_questions(
+            user_id, chunks, plan, unseen_first, prefer_difficulty
+        )
         missing = self._missing_types(plan, selected)
         if missing:
             failed = await self._ensure_supply(material, chunks, missing)
-            selected = await self._select_questions(user_id, chunks, plan, unseen_first)
+            selected = await self._select_questions(
+                user_id, chunks, plan, unseen_first, prefer_difficulty
+            )
             # Short of a type because the AI failed: say so, rather than
             # quietly serving another type in its place.
             if failed and self._missing_types(plan, selected):
@@ -361,7 +380,12 @@ class QuizService:
         return [mix[i % len(mix)] for i in range(count)]
 
     async def _select_questions(
-        self, user_id: UUID, chunks: list[Chunk], plan: list[str], unseen_first: bool = False
+        self,
+        user_id: UUID,
+        chunks: list[Chunk],
+        plan: list[str],
+        unseen_first: bool = False,
+        prefer_difficulty: str | None = None,
     ) -> list[Question]:
         """Fill the plan from the bank in this student's priority order.
         Positions whose type is unavailable take any remaining allowed type."""
@@ -371,7 +395,12 @@ class QuizService:
         pool: list[Question] = []
         for kind, k in sorted(Counter(plan).items()):
             pool += await self.questions.candidates_for_chunks(
-                chunk_ids, user_id, [kind], limit=k * 4, unseen_first=unseen_first
+                chunk_ids,
+                user_id,
+                [kind],
+                limit=k * 4,
+                unseen_first=unseen_first,
+                prefer_difficulty=prefer_difficulty,
             )
         chosen: list[Question] = []
         for wanted in plan:

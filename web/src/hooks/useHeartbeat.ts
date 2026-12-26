@@ -20,10 +20,12 @@ const INPUTS = [
  * Times active study on this page for the stats and the streak: a heartbeat
  * every 30 seconds while the tab is visible and the student did something in
  * the last 2 minutes. A lost heartbeat is a few seconds, so errors are ignored.
+ * In a study session the time also counts toward that session's minutes.
  */
 export function useHeartbeat(
   courseId: string | null | undefined,
   enabled = true,
+  studySessionId: string | null = null,
 ) {
   const queryClient = useQueryClient();
 
@@ -37,7 +39,11 @@ export function useHeartbeat(
       const seconds = time.take();
       if (seconds <= 0) return;
       sendHeartbeat(
-        { course_id: courseId ?? null, active_seconds: seconds },
+        {
+          course_id: courseId ?? null,
+          active_seconds: seconds,
+          study_session_id: studySessionId,
+        },
         keepalive,
       )
         .then(() => {
@@ -75,5 +81,5 @@ export function useHeartbeat(
       window.removeEventListener("pagehide", onPageHide);
       send(visible(), true); // leaving the page: what is left of this beat
     };
-  }, [courseId, enabled, queryClient]);
+  }, [courseId, enabled, studySessionId, queryClient]);
 }

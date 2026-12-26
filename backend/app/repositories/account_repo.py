@@ -37,6 +37,8 @@ from app.db.models import (
     SlideAnnotation,
     StudyPlan,
     StudyPlanItem,
+    StudySession,
+    StudySessionSection,
     StudyTime,
     Task,
     UserTopicProgress,
@@ -57,6 +59,7 @@ _OWNED = (
     ("reviews", ReviewLog, ReviewLog.user_id),
     ("tutor_chats", ChatThread, ChatThread.user_id),
     ("study_plans", StudyPlan, StudyPlan.user_id),
+    ("study_sessions", StudySession, StudySession.user_id),
     ("study_time", StudyTime, StudyTime.user_id),
     ("topics_done", UserTopicProgress, UserTopicProgress.user_id),
     ("slide_drawings", SlideAnnotation, SlideAnnotation.user_id),
@@ -73,6 +76,13 @@ _CHILDREN = (
     ("quiz_questions", QuizItem, QuizItem.quiz_id, Quiz.id, Quiz.user_id),
     ("mock_exam_questions", ExamItem, ExamItem.exam_id, Exam.id, Exam.user_id),
     ("tutor_messages", ChatMessage, ChatMessage.thread_id, ChatThread.id, ChatThread.user_id),
+    (
+        "study_session_steps",
+        StudySessionSection,
+        StudySessionSection.session_id,
+        StudySession.id,
+        StudySession.user_id,
+    ),
     (
         "study_plan_items",
         StudyPlanItem,
@@ -244,9 +254,10 @@ class AccountRepository(BaseRepository):
 
 
 def _order(model: type) -> list:
-    """Oldest first where rows have a creation time; the key keeps it stable."""
+    """Oldest first where rows have a creation time, else in their own order
+    (a position); the key keeps it stable."""
     table = model.__table__  # type: ignore[attr-defined]
-    first = [table.c.created_at] if "created_at" in table.c else []
+    first = [table.c[name] for name in ("created_at", "position") if name in table.c]
     return [*first, *table.primary_key.columns]
 
 

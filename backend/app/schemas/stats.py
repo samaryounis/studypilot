@@ -19,6 +19,8 @@ class HeartbeatIn(BaseModel):
 
     course_id: UUID | None = None
     active_seconds: int = Field(ge=1, le=MAX_BEAT_SECONDS)
+    # On a study session's page: its time too, for the session's summary.
+    study_session_id: UUID | None = None
 
 
 class ActivityDayOut(BaseModel):

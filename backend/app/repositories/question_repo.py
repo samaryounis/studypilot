@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from uuid import UUID
 
-from sqlalchemy import case, func, select
+from sqlalchemy import case, func, literal, select
 
 from app.core.types import QuestionDraft
 from app.db.models import Attempt, Question, Quiz, QuizItem
@@ -47,6 +47,7 @@ class QuestionRepository(BaseRepository):
         limit: int,
         *,
         unseen_first: bool = False,
+        prefer_difficulty: str | None = None,
     ) -> list[Question]:
         """Active questions for these slides, ranked for this student:
         last answered wrong or partly first, then never seen, then the rest.
@@ -56,6 +57,8 @@ class QuestionRepository(BaseRepository):
         Within each of those, spread over the slides: every slide's first
         question, then every slide's second..., so a quiz or exam doesn't ask
         about one slide twice while other slides have questions.
+        With prefer_difficulty, a slide's question of that difficulty comes
+        first (a study session's quiz, by the student's mastery).
         (Joins the student's own attempts, hence user_id.)"""
         last_verdict = (
             select(Attempt.verdict)
@@ -67,8 +70,19 @@ class QuestionRepository(BaseRepository):
         missed, unseen = last_verdict.in_(("wrong", "partially_correct")), last_verdict.is_(None)
         first, second = (unseen, missed) if unseen_first else (missed, unseen)
         priority = case((first, 0), (second, 1), else_=2)
+        fit = (
+            case((Question.difficulty == prefer_difficulty, 0), else_=1)
+            if prefer_difficulty
+            else literal(0)
+        )
         ranked = (
-            select(Question.id, Question.chunk_id, Question.created_at, priority.label("priority"))
+            select(
+                Question.id,
+                Question.chunk_id,
+                Question.created_at,
+                priority.label("priority"),
+                fit.label("fit"),
+            )
             .where(
                 Question.chunk_id.in_(chunk_ids),
                 Question.status == "active",
@@ -79,7 +93,7 @@ class QuestionRepository(BaseRepository):
         )
         turn = func.row_number().over(
             partition_by=(ranked.c.priority, ranked.c.chunk_id),
-            order_by=(ranked.c.created_at, ranked.c.id),
+            order_by=(ranked.c.fit, ranked.c.created_at, ranked.c.id),
         )
         spread = select(
             ranked.c.id, ranked.c.priority, ranked.c.created_at, turn.label("turn")

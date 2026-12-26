@@ -22,9 +22,11 @@ class ThreadOut(BaseModel):
 
 
 class ChatActionOut(BaseModel):
-    """Something the chat added to the planner (shown under its reply, with Undo)."""
+    """Something the chat did: a task or event it added to the planner (shown
+    under its reply, with Undo), or a study session it started or found (a
+    link to it)."""
 
-    kind: Literal["task", "event"]
+    kind: Literal["task", "event", "study"]
     id: UUID
     title: str
     when: str | None
@@ -37,7 +39,7 @@ class MessageOut(BaseModel):
     content: str
     # Assistant messages only (same values as AskResponse.status).
     # "planner": a reply about the student's events and tasks, not the slides.
-    status: Literal["answered", "partial", "not_found", "chat", "planner"] | None
+    status: Literal["answered", "partial", "not_found", "chat", "planner", "study"] | None
     citations: list[CitationOut]
     missing_info: str | None
     actions: list[ChatActionOut] = []

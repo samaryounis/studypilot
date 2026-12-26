@@ -490,7 +490,7 @@
         "type": "object"
       },
       "ChatActionOut": {
-        "description": "Something the chat added to the planner (shown under its reply, with Undo).",
+        "description": "Something the chat did: a task or event it added to the planner (shown\nunder its reply, with Undo), or a study session it started or found (a\nlink to it).",
         "properties": {
           "id": {
             "format": "uuid",
@@ -500,7 +500,8 @@
           "kind": {
             "enum": [
               "task",
-              "event"
+              "event",
+              "study"
             ],
             "title": "Kind",
             "type": "string"
@@ -2179,6 +2180,18 @@
               }
             ],
             "title": "Course Id"
+          },
+          "study_session_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Session Id"
           }
         },
         "required": [
@@ -2715,7 +2728,8 @@
                   "partial",
                   "not_found",
                   "chat",
-                  "planner"
+                  "planner",
+                  "study"
                 ],
                 "type": "string"
               },
@@ -4641,6 +4655,30 @@
         "title": "SearchResultOut",
         "type": "object"
       },
+      "SectionCompleteOut": {
+        "description": "\"I finished this section\": its quiz, or None when its slides have no\ntext to ask about (the section then counts as done and the session moved on).",
+        "properties": {
+          "quiz": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuizOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "session": {
+            "$ref": "#/components/schemas/StudySessionOut"
+          }
+        },
+        "required": [
+          "quiz",
+          "session"
+        ],
+        "title": "SectionCompleteOut",
+        "type": "object"
+      },
       "SendMessageOut": {
         "description": "The saved question and the tutor's saved reply.",
         "properties": {
@@ -4688,6 +4726,57 @@
           "content"
         ],
         "title": "SendMessageRequest",
+        "type": "object"
+      },
+      "SessionSummaryOut": {
+        "properties": {
+          "avg_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Score"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "next_steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Next Steps",
+            "type": "array"
+          },
+          "sections_done": {
+            "title": "Sections Done",
+            "type": "integer"
+          },
+          "sections_total": {
+            "title": "Sections Total",
+            "type": "integer"
+          },
+          "weak_topics": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Weak Topics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sections_done",
+          "sections_total",
+          "avg_score",
+          "minutes",
+          "weak_topics",
+          "next_steps"
+        ],
+        "title": "SessionSummaryOut",
         "type": "object"
       },
       "SignupOut": {
@@ -5020,6 +5109,311 @@
           "points"
         ],
         "title": "StrokeIn",
+        "type": "object"
+      },
+      "StudySectionOut": {
+        "properties": {
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "material_id": {
+            "format": "uuid",
+            "title": "Material Id",
+            "type": "string"
+          },
+          "page_from": {
+            "title": "Page From",
+            "type": "integer"
+          },
+          "page_to": {
+            "title": "Page To",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "quiz_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiz Id"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "reading",
+              "quizzing",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          },
+          "topic_name": {
+            "title": "Topic Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title",
+          "topic_id",
+          "topic_name",
+          "material_id",
+          "file_name",
+          "page_from",
+          "page_to",
+          "status",
+          "quiz_id",
+          "score"
+        ],
+        "title": "StudySectionOut",
+        "type": "object"
+      },
+      "StudySessionBriefOut": {
+        "description": "A session to resume (\"Continue studying\").",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "current_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Title"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sections_done": {
+            "title": "Sections Done",
+            "type": "integer"
+          },
+          "sections_total": {
+            "title": "Sections Total",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "reading",
+              "quizzing",
+              "done",
+              "abandoned"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "course_name",
+          "state",
+          "current_title",
+          "sections_done",
+          "sections_total",
+          "updated_at"
+        ],
+        "title": "StudySessionBriefOut",
+        "type": "object"
+      },
+      "StudySessionOut": {
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_name": {
+            "title": "Course Name",
+            "type": "string"
+          },
+          "current_position": {
+            "title": "Current Position",
+            "type": "integer"
+          },
+          "current_section": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudySectionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/StudySectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "reading",
+              "quizzing",
+              "done",
+              "abandoned"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SessionSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why_this_order": {
+            "title": "Why This Order",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "course_name",
+          "state",
+          "why_this_order",
+          "current_position",
+          "sections",
+          "current_section",
+          "started_at",
+          "ended_at",
+          "summary"
+        ],
+        "title": "StudySessionOut",
+        "type": "object"
+      },
+      "StudyStartRequest": {
+        "additionalProperties": false,
+        "description": "Where to start: a topic picked on the roadmap, a topic named in words\n(\"normalization\"), or neither (the first topic that still needs work).",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "restudy": {
+            "default": false,
+            "title": "Restudy",
+            "type": "boolean"
+          },
+          "topic_hint": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Hint"
+          },
+          "topic_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Id"
+          }
+        },
+        "required": [
+          "course_id"
+        ],
+        "title": "StudyStartRequest",
         "type": "object"
       },
       "SummaryCreate": {
@@ -10046,6 +10440,276 @@
         "summary": "Regenerate Plan",
         "tags": [
           "study-plans"
+        ]
+      }
+    },
+    "/api/v1/study-sessions": {
+      "get": {
+        "description": "The sessions to resume (open ones), the most recently used first.",
+        "operationId": "list_sessions_api_v1_study_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "const": "open",
+              "default": "open",
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StudySessionBriefOut"
+                  },
+                  "title": "Response List Sessions Api V1 Study Sessions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "study"
+        ]
+      },
+      "post": {
+        "operationId": "start_session_api_v1_study_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study-sessions/{session_id}": {
+      "get": {
+        "operationId": "get_session_api_v1_study_sessions__session_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Session",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study-sessions/{session_id}/advance": {
+      "post": {
+        "operationId": "advance_session_api_v1_study_sessions__session_id__advance_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudySessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Advance Session",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study-sessions/{session_id}/end": {
+      "post": {
+        "operationId": "end_session_api_v1_study_sessions__session_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Session",
+        "tags": [
+          "study"
+        ]
+      }
+    },
+    "/api/v1/study-sessions/{session_id}/sections/{section_id}/complete": {
+      "post": {
+        "operationId": "complete_section_api_v1_study_sessions__session_id__sections__section_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionCompleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Section",
+        "tags": [
+          "study"
         ]
       }
     },

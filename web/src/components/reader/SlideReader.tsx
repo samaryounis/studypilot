@@ -34,16 +34,21 @@ type Quick = { page: number; at: Point; left: number; top: number };
  * under the other, scrolled through, with a bar to jump, zoom, and draw or
  * write notes on the slides. The notes are the student's own and saved by
  * themselves.
+ *
+ * In a study session the reader fills its part of the session page, shows the
+ * section's slides, and leaves timing to the session page.
  */
 export function SlideReader({
   materialId,
   startPage,
   topic = null,
+  inSession = false,
 }: {
   materialId: string;
   startPage: number;
-  /** Opened from a roadmap topic: its slides. */
+  /** Opened from a roadmap topic (or a session's section): its slides. */
   topic?: { from: number; to: number } | null;
+  inSession?: boolean;
 }) {
   const { view, pdf, textOnly, preparing } = useSlidePdf(materialId);
   const notes = useSlideNotes(materialId);
@@ -65,6 +70,7 @@ export function SlideReader({
       pdf={pdf}
       preparing={preparing}
       topic={topic}
+      inSession={inSession}
       savedNotes={notes.data}
     />
   );
@@ -79,6 +85,7 @@ function Reader({
   pdf,
   preparing,
   topic,
+  inSession,
   savedNotes,
 }: {
   materialId: string;
@@ -89,10 +96,11 @@ function Reader({
   pdf: OpenPdf | null;
   topic: { from: number; to: number } | null;
   preparing: boolean;
+  inSession: boolean;
   savedNotes: SlideNotes[];
 }) {
   const queryClient = useQueryClient();
-  useHeartbeat(courseId);
+  useHeartbeat(courseId, !inSession);
   const [scrollBox, setScrollBox] = useState<HTMLDivElement | null>(null);
   const [baseWidth, setBaseWidth] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -351,9 +359,15 @@ function Reader({
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
 
   return (
-    <div className="fill-screen -mx-4 -my-5 flex min-h-0 flex-1 flex-col sm:-mx-8 sm:-my-6">
+    <div
+      className={
+        inSession
+          ? "flex min-h-0 flex-1 flex-col"
+          : "fill-screen -mx-4 -my-5 flex min-h-0 flex-1 flex-col sm:-mx-8 sm:-my-6"
+      }
+    >
       <ReaderToolbar
-        backHref={`/courses/${courseId}?tab=materials`}
+        backHref={`/courses/${courseId}?tab=${inSession ? "roadmap" : "materials"}`}
         fileName={fileName}
         current={current}
         pageCount={pageCount}
@@ -377,7 +391,8 @@ function Reader({
       />
       {topic && (
         <p className="shrink-0 border-b border-brand-100 bg-brand-50 px-4 py-1.5 text-center text-sm text-brand-800">
-          This topic is slides {topic.from}–{topic.to}
+          This {inSession ? "section" : "topic"} is slides {topic.from}–
+          {topic.to}
           {current > topic.to && (
             <button
               type="button"

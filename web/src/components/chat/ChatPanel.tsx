@@ -147,7 +147,8 @@ export function ChatPanel({ courseId }: { courseId: string }) {
             <br />
             <span className="mt-3 inline-block">
               It can also keep your planner: try “remind me to study chapter 3
-              tomorrow at 8”.
+              tomorrow at 8”. Or ask “where do I start?” to study the course
+              with it, a few slides at a time.
             </span>
           </p>
         ) : (
@@ -176,6 +177,14 @@ export function ChatPanel({ courseId }: { courseId: string }) {
             className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-brand-300 hover:text-brand-700 disabled:opacity-50"
           >
             📅 What&apos;s due?
+          </button>
+          <button
+            type="button"
+            onClick={() => send("Where do I start?")}
+            disabled={chat.isSending || questionsLeft === 0}
+            className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:border-brand-300 hover:text-brand-700 disabled:opacity-50"
+          >
+            📖 Where do I start?
           </button>
         </div>
         <ChatInput

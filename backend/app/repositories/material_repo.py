@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from datetime import datetime
 from uuid import UUID
 
@@ -40,6 +41,15 @@ class MaterialRepository(BaseRepository):
         return await self._one_or_none(
             select(Material).where(Material.id == material_id, Material.deleted_at.is_(None))
         )
+
+    async def file_names(self, material_ids: Iterable[UUID]) -> dict[UUID, str]:
+        ids = list(material_ids)
+        if not ids:
+            return {}
+        rows = await self.session.execute(
+            select(Material.id, Material.file_name).where(Material.id.in_(ids))
+        )
+        return {mid: name for mid, name in rows.all()}
 
     async def find_by_hash(self, course_id: UUID, sha256: str) -> Material | None:
         return await self._one_or_none(

@@ -814,17 +814,32 @@ other users, role or membership changes, and file uploads.
 States: PLANNED → READING(section i) → QUIZZING(section i, question j) →
 FEEDBACK → (next section | SUMMARY) → DONE (also PAUSED , ABANDONED ).
 
+(Built: reading → quizzing → reading of the next section … → done, and abandoned when
+a newer session in the same course replaces it; one open session per course. There is
+no separate paused state: leaving the page pauses, and the session waits at its section.
+Feedback is the quiz's score page: every answer with its verdict, explanation and source
+slide, as for any quiz.)
+
 Building the path ("where do I start?")
 
  1. Resolve the subject/topic: exact course name match, else the nearest topic by
    embedding similarity to the topic_hint ; if two courses match equally, ask the
    student.
+   (Built: the course is where she starts it: the Roadmap tab, the home page, or the
+   course chat. The topic_hint matches a topic name exactly, then as part of a name,
+   then by searching the slides (hybrid search, same relevance gate as answers) and
+   taking the topic that covers the best slide. If nothing matches, the path starts at
+   the beginning and the reason says no topic matched.)
  2. Take the course roadmap in order. Skip topics already completed and with mastery ≥
    80% (unless the student asks to restudy).
  3. If the first chosen topic has a prerequisite with mastery under 50%, insert that
    prerequisite first (at most one insertion, to avoid endless detours).
  4. Split each topic's slides into sections of about 3–8 consecutive slides (or about 10
     minutes of reading). A section is the unit of "I finished" and of quiz.
+    (Built: about 5 slides each, at most 8, at least 3 unless the topic is shorter, even
+    sizes. The simplified roadmap has no sections table: a section is a page range of a
+    topic, stored on study_session_sections. Topics marked done with mastery under 80%
+    come back; never-quizzed prerequisites are not inserted.)
  5. Return the first section: ordered slide list with titles, why this order ("Start with
     Relational Model because Normalization builds on it"), and viewer links.
 
@@ -842,6 +857,20 @@ Section quiz
  6. After the last question: section score, topic mastery update, review items scheduled
     for wrong or partly-correct answers, roadmap progress update, streak/activity log
     entry, and "next section" or session summary.
+ 7. (Built:) the section's questions are written in the background while she reads
+    (short answers included), so the quiz usually opens at once. A section quiz counts
+    toward the daily quiz limit. Slides with no text complete without a quiz. When all of
+    a topic's sections are completed, the topic is marked done on the roadmap. Candidate
+    order is the bank's: missed by her first, then not seen yet, spread over the slides;
+    the difficulty preference applies when picking from the bank.
+
+From the course chat (built without the agent): a word check (StudyAssistant) catches
+"where do I start?", "ابدأ منين", "help me study X", "I'm studying X, where do I start?" and
+"I finished" / "خلصت" (only while a session in that course is open). The reply is written
+by code: the sections with slide links, the reason for the order and a button to the
+session; "I finished" starts the section's quiz. Asking again with a session open points
+back to it instead of starting over. Questions such as "where do I start the recursion?"
+still go to the tutor.
 
 All state lives in study_sessions and study_session_sections (see §7), so a refresh or
 a Render cold start never loses progress.
@@ -1443,27 +1472,40 @@ Used by the slide viewer and for fast, cheap lookups.
 
 Method Path                                            Request                   Response
 
-POST    /study-sessions                                {course_id,               {id, state, why_this_order,
-                                                       topic_hint?, topic_id?,   sections:
-                                                       restudy?}                 [{id,title,topic,pages[]}],
-                                                                                 current_section}
+POST    /study-sessions                                {course_id,               {id, course_id, course_name,
+                                                       topic_id? or              state, why_this_order,
+                                                       topic_hint?, restudy?}    current_position, sections:
+                                                                                 [{id, position, title, topic_id,
+                                                                                 topic_name, material_id,
+                                                                                 file_name, page_from, page_to,
+                                                                                 status, quiz_id, score}],
+                                                                                 current_section, started_at,
+                                                                                 ended_at, summary}
+        (starting replaces an open session in the same course: it becomes abandoned)
 
-GET     /study-sessions                                status? (e.g., open )     list (used for "Resume")
+GET     /study-sessions                                status=open               [{id, course_id, course_name,
+                                                                                 state, current_title,
+                                                                                 sections_done, sections_total,
+                                                                                 updated_at}] (for "Continue")
 
-GET     /study-sessions/{id}                           –                         state, sections with status and scores
+GET     /study-sessions/{id}                           –                         the session (as above)
 
 POST    /stats/heartbeat                               {course_id?,              204
-                                                       active_seconds (1-60)}
-        (built without study sessions: the page sends its course)
+                                                       active_seconds (1-60),
+                                                       study_session_id?}
+        (study_session_id also adds the seconds to that session's minutes)
 
-POST    /study-                                        {}                        {quiz:{id, items:
-        sessions/{id}/sections/{section_id}/complete                             [{id,type,question,options?}],
-                                                                                 current_item}}
+POST    /study-                                        {}                        {quiz: QuizOut or null,
+        sessions/{id}/sections/{section_id}/complete                             session}
+        ("I finished this section": counts toward the daily quiz limit; null when the
+        slides have no text, and the session moves on)
 
-POST    /study-sessions/{id}/advance                   –                         next section, or the final summary
+POST    /study-sessions/{id}/advance                   –                         the session: next section, or
+                                                                                 state done with its summary
 
-POST    /study-sessions/{id}/end                       –                          {sections_done, avg_score,
-                                                                                 weak_topics, next_steps, minutes}
+POST    /study-sessions/{id}/end                       –                         {sections_done, sections_total,
+                                                                                 avg_score, minutes,
+                                                                                 weak_topics, next_steps}
 
 
 
@@ -1894,16 +1936,22 @@ topic_mastery            user_id , topic_id , mastery     PK ( user_id , topic_i
                          completed_at
 
 study_sessions           id , user_id , course_id ,       One row per "I'm studying X
-                         topic_hint , state ,             now."
-                         current_position ,
+                         topic_hint , state ( reading ,   now." At most one open
+                         quizzing , done , abandoned ),   (reading or quizzing) per
+                         current_position ,               student and course.
                          why_this_order ,
                          active_seconds , summary
                          (jsonb), started_at ,
                          ended_at
 
-study_session_sections   id , session_id , section_id ,   session_id →
-                         position , status , quiz_id ,    study_sessions .
-                         score
+study_session_sections   id , session_id , position ,     session_id →
+                         topic_id (null once deleted),    study_sessions . A section
+                         topic_name , part , parts ,      is a page range of a topic
+                         material_id , page_from ,        (no sections table in the
+                         page_to , status ( pending ,     simplified roadmap).
+                         reading , quizzing ,
+                         completed ), quiz_id , score ,
+                         completed_at
 
 quizzes                  id , user_id , course_id ,       A set of questions served to
                          topic_id ,                       one student.
@@ -1911,6 +1959,9 @@ quizzes                  id , user_id , course_id ,       A set of questions ser
                          (nullable), source ( session ,
                           adhoc ), status , score ,
                           started_at , finished_at
+                         (Built: no topic_id or session_section_id; a session's
+                         section points to its quiz with quiz_id, and source says
+                         session or adhoc.)
 
 quiz_items               id , quiz_id , question_id ,     Which questions were
                          position , status ( pending ,    served, in order.

@@ -52,6 +52,44 @@ async def prepare_questions(
             _running.discard(material_id)
 
 
+async def prepare_section(
+    app: FastAPI,
+    material_id: UUID,
+    page_from: int,
+    page_to: int,
+    counts: dict[str, int],
+    user_id: UUID,
+) -> None:
+    """While the student reads a study session's section, write the questions
+    its quiz needs that the bank lacks (unseen by her), so "I finished this
+    section" rarely waits for the AI. Never raises: it is a background job."""
+    if not app.state.settings.prepare_questions:
+        return
+    try:
+        factory = app.state.session_factory
+        async with session_scope(factory) as session:
+            material = await MaterialRepository(session).get(material_id)
+            if material is None or material.status != "ready":
+                return
+            chunks = await ChunkRepository(session).list_for_range(material_id, page_from, page_to)
+            if not chunks:
+                return
+            chunk_ids = [c.id for c in chunks]
+            have = await QuestionRepository(session).count_by_type(chunk_ids, user_id)
+            existing = await QuestionRepository(session).existing_texts(chunk_ids)
+        need = {t: k - have.get(t, 0) for t, k in counts.items() if have.get(t, 0) < k}
+        if not need:
+            return
+        generator = QuestionGenerator(app.state.llm, PromptRegistry())
+        sources = [ScoredChunk(chunk=c, file_name=material.file_name) for c in chunks]
+        drafts = await _generate(generator, sources, need, existing)
+        if drafts:
+            async with session_scope(factory) as session:
+                await QuestionRepository(session).insert_many(material.course_id, drafts)
+    except Exception:
+        logger.exception("Could not prepare a section's questions (material %s)", material_id)
+
+
 async def _prepare_file(app: FastAPI, material_id: UUID, user_id: UUID | None) -> None:
     factory = app.state.session_factory
     async with session_scope(factory) as session:

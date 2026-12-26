@@ -1376,6 +1376,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/study-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description The sessions to resume (open ones), the most recently used first.
+         */
+        get: operations["list_sessions_api_v1_study_sessions_get"];
+        put?: never;
+        /** Start Session */
+        post: operations["start_session_api_v1_study_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_v1_study_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-sessions/{session_id}/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Advance Session */
+        post: operations["advance_session_api_v1_study_sessions__session_id__advance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-sessions/{session_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Session */
+        post: operations["end_session_api_v1_study_sessions__session_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-sessions/{session_id}/sections/{section_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Section */
+        post: operations["complete_section_api_v1_study_sessions__session_id__sections__section_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/summaries": {
         parameters: {
             query?: never;
@@ -1735,7 +1824,9 @@ export interface components {
         };
         /**
          * ChatActionOut
-         * @description Something the chat added to the planner (shown under its reply, with Undo).
+         * @description Something the chat did: a task or event it added to the planner (shown
+         *     under its reply, with Undo), or a study session it started or found (a
+         *     link to it).
          */
         ChatActionOut: {
             /**
@@ -1747,7 +1838,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "task" | "event";
+            kind: "task" | "event" | "study";
             /** Reminder */
             reminder: boolean;
             /** Title */
@@ -2356,6 +2447,8 @@ export interface components {
             active_seconds: number;
             /** Course Id */
             course_id?: string | null;
+            /** Study Session Id */
+            study_session_id?: string | null;
         };
         /**
          * InviteOut
@@ -2548,7 +2641,7 @@ export interface components {
              */
             role: "user" | "assistant";
             /** Status */
-            status: ("answered" | "partial" | "not_found" | "chat" | "planner") | null;
+            status: ("answered" | "partial" | "not_found" | "chat" | "planner" | "study") | null;
         };
         /** MyTopicOut */
         MyTopicOut: {
@@ -3229,6 +3322,15 @@ export interface components {
             vector_score: number | null;
         };
         /**
+         * SectionCompleteOut
+         * @description "I finished this section": its quiz, or None when its slides have no
+         *     text to ask about (the section then counts as done and the session moved on).
+         */
+        SectionCompleteOut: {
+            quiz: components["schemas"]["QuizOut"] | null;
+            session: components["schemas"]["StudySessionOut"];
+        };
+        /**
          * SendMessageOut
          * @description The saved question and the tutor's saved reply.
          */
@@ -3243,6 +3345,21 @@ export interface components {
             content: string;
             /** Material Id */
             material_id?: string | null;
+        };
+        /** SessionSummaryOut */
+        SessionSummaryOut: {
+            /** Avg Score */
+            avg_score: number | null;
+            /** Minutes */
+            minutes: number;
+            /** Next Steps */
+            next_steps: string[];
+            /** Sections Done */
+            sections_done: number;
+            /** Sections Total */
+            sections_total: number;
+            /** Weak Topics */
+            weak_topics: string[];
         };
         /** SignupOut */
         SignupOut: {
@@ -3374,6 +3491,132 @@ export interface components {
             tool: "pen" | "highlighter";
             /** Width */
             width: number;
+        };
+        /** StudySectionOut */
+        StudySectionOut: {
+            /** File Name */
+            file_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Material Id
+             * Format: uuid
+             */
+            material_id: string;
+            /** Page From */
+            page_from: number;
+            /** Page To */
+            page_to: number;
+            /** Position */
+            position: number;
+            /** Quiz Id */
+            quiz_id: string | null;
+            /** Score */
+            score: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "reading" | "quizzing" | "completed";
+            /** Title */
+            title: string;
+            /** Topic Id */
+            topic_id: string | null;
+            /** Topic Name */
+            topic_name: string;
+        };
+        /**
+         * StudySessionBriefOut
+         * @description A session to resume ("Continue studying").
+         */
+        StudySessionBriefOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** Current Title */
+            current_title: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sections Done */
+            sections_done: number;
+            /** Sections Total */
+            sections_total: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reading" | "quizzing" | "done" | "abandoned";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** StudySessionOut */
+        StudySessionOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Name */
+            course_name: string;
+            /** Current Position */
+            current_position: number;
+            current_section: components["schemas"]["StudySectionOut"] | null;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sections */
+            sections: components["schemas"]["StudySectionOut"][];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "reading" | "quizzing" | "done" | "abandoned";
+            summary: components["schemas"]["SessionSummaryOut"] | null;
+            /** Why This Order */
+            why_this_order: string;
+        };
+        /**
+         * StudyStartRequest
+         * @description Where to start: a topic picked on the roadmap, a topic named in words
+         *     ("normalization"), or neither (the first topic that still needs work).
+         */
+        StudyStartRequest: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Restudy
+             * @default false
+             */
+            restudy: boolean;
+            /** Topic Hint */
+            topic_hint?: string | null;
+            /** Topic Id */
+            topic_id?: string | null;
         };
         /** SummaryCreate */
         SummaryCreate: {
@@ -6571,6 +6814,195 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_study_sessions_get: {
+        parameters: {
+            query?: {
+                status?: "open";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionBriefOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_session_api_v1_study_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_study_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    advance_session_api_v1_study_sessions__session_id__advance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudySessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_session_api_v1_study_sessions__session_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_section_api_v1_study_sessions__session_id__sections__section_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionCompleteOut"];
                 };
             };
             /** @description Validation Error */

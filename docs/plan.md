@@ -628,10 +628,11 @@ search.py    SearchRequest , SearchHitOut ,          Direct search and ask.
              AskResponse
 
 study.py     StudyStartRequest ,                     Study Partner Mode.
-             StudySessionOut , StudySectionOut ,
-             HeartbeatRequest ,
-             SectionCompleteOut ,
-             SessionSummaryOut
+             StudySessionOut , StudySectionOut ,     (Built: the heartbeat is
+             StudySessionBriefOut ,                  stats.HeartbeatIn, with an
+             SectionCompleteOut ,                    optional study_session_id;
+             SessionSummaryOut                       StudySessionBriefOut feeds
+                                                     "Continue studying".)
 
 quiz.py      QuizCreateRequest , QuizOut ,           Quiz loop. QuizItemOut
              QuizItemOut , AnswerRequest ,           deliberately omits the correct
@@ -1070,6 +1071,12 @@ detection, and the session engine all read these tables.
 
 
 7.10 study_session_repo.py — StudySessionRepository
+
+(Built, smaller: create, get, sections, list_open, abandon_open (a new session in the
+same course ends the open one), add_active_seconds (open sessions only, at most a day),
+course_name and flush. The state and section changes are made on the loaded rows by
+StudySessionService, inside the request's one transaction, so no set_state,
+set_section_status or finish.)
 
  Function                                     Inputs → Output      Purpose and why
                                                                    here
@@ -2673,6 +2680,28 @@ course_id, hint, topic_id)                               otherwise hybrid search
                                                          the hint and map chunks to
                                                          topics.
 
+(Built: the dependencies are StudySessionRepository, RoadmapService (the topics and her
+standing on each, and the membership check), TopicRepository (marks a topic done once
+all its sections are completed), QuizService (the section quiz, with source "session"
+and a difficulty preference from domain/path_planner.preferred_difficulty),
+QuizRepository and AttemptRepository (the quiz's score and her mastery in the topic's
+range), ChunkRepository (a range with no text completes without a quiz),
+MaterialRepository (file names), HybridRetriever (hint search) and the clock. The rules
+are pure, in domain/path_planner.py: build_study_path, split_pages, explain_order,
+session_totals, next_steps. There is no heartbeat() here: the stats heartbeat carries
+study_session_id and calls StudySessionRepository.add_active_seconds.
+
+StudyAssistant (built; services/study_assistant.py) is the chat's side: reply(user,
+course_id, message) uses domain/study_intent.py (study_request, finished_section) and
+StudySessionService, and returns a reply written by code (status "study", an action of
+kind "study" linking to the session), or None so the planner or the tutor answers. The
+chat service asks it before the PlannerAssistant; send_message and stream_message now
+take the CurrentUser, because "I finished" checks the daily quiz limit.
+
+Jobs: question_prep.prepare_section(app, material_id, page_from, page_to, counts,
+user_id) writes the section's questions she hasn't seen while she reads (started by the
+router after start, advance and an empty completion).
+
 
 ExamService
 
@@ -2867,6 +2896,11 @@ study_sessions.py   start_session , list_sessions , get_session ,
                     heartbeat , complete_section ,
                     advance_session , end_session →
                     StudySessionService
+                    (Built: no heartbeat route here, the stats
+                    heartbeat takes study_session_id; complete
+                    checks the daily quiz limit first. Start,
+                    advance and an empty completion start
+                    prepare_section in the background.)
 
 quizzes.py          create_quiz , get_quiz , submit_answer ,
                     finish_quiz , flag_question → QuizService
@@ -3150,6 +3184,9 @@ lib/cn.ts                    cn(...classes)             → string          Clas
  useStudySession(sessionId)     {session,                Wraps study endpoints
                                 completeSection,         and invalidates the
                                 advance, end}            roadmap on completion.
+ (Built in hooks/useStudy.ts: useStudySession returns {query, session, complete,
+ advance, end}; useOpenSessions and useStartStudy (opens the new session) too.
+ useHeartbeat(courseId, enabled, studySessionId?) sends the session's id.)
 
  useQuiz(quizId)                {quiz, submit, finish,   Handles answer
                                 feedback}                submission and next-
@@ -3300,6 +3337,17 @@ study/    StudySessionView       sessionId             Split layout: slides left
 
           SessionSummary         summary               Final score, weak topics,
                                                        next steps.
+
+          (Built: StudySessionView, SectionChecklist, SectionQuiz (the quiz
+          after a section: QuizRunner's QuizSteps and the quiz score page),
+          StudySummary (the session's end; SessionSummary was already the
+          quiz score page) and ContinueStudying (home page). The slides are
+          SlideReader with inSession, which leaves timing to the session page.
+          The "I finished" button sits in the session panel on computers and
+          in a bar under the slides on phones. Entry points: "Start studying"
+          or "Continue studying" and each topic's "Study" on the Roadmap tab,
+          "Continue studying" on the home page, and the chat's "Where do I
+          start?" chip.)
 
 review/   ReviewSession ,        items                 Reveal and self-rating
           ReviewCard ,                                 (Again/Hard/Good/Easy).

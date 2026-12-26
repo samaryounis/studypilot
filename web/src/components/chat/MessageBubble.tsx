@@ -5,6 +5,7 @@ import { Spinner } from "@/components/ui/Feedback";
 import { SourceList } from "./SourceList";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 import { PlannerActions } from "./PlannerActions";
+import { StudyAction } from "./StudyAction";
 
 export function MessageBubble({ message }: { message: ChatMessage }) {
   if (message.role === "user") {
@@ -55,6 +56,14 @@ function AssistantBody({
       <>
         <MarkdownAnswer text={answer} />
         <PlannerActions actions={actions} />
+      </>
+    );
+  }
+  if (status === "study") {
+    return (
+      <>
+        <MarkdownAnswer text={answer} />
+        <StudyAction actions={actions} />
       </>
     );
   }
