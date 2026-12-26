@@ -2661,7 +2661,7 @@ export interface components {
              */
             role: "user" | "assistant";
             /** Status */
-            status: ("answered" | "partial" | "not_found" | "chat" | "planner" | "study") | null;
+            status: ("answered" | "partial" | "not_found" | "chat" | "planner" | "study" | "slides") | null;
         };
         /** MyTopicOut */
         MyTopicOut: {

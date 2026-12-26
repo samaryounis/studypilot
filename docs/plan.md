@@ -2194,6 +2194,8 @@ rules live in services, so the chat and the UI behave identically (spec §6.8).
                           page_end?) →
                           MaterialService.get_pages
 
+(Built: search_materials as the chat's SlidesAssistant, §11.5, until the agent exists.)
+
 
 
 
@@ -2805,6 +2807,20 @@ ChatService
                                                                         rolling_summary
                                                                        once messages
                                                                        exceed a limit.
+
+(Built, smaller, with no agent yet: ChatService routes each message with cheap word
+checks before the tutor: the StudyAssistant ("where do I start?", "I finished"), then
+the SlidesAssistant ("show me the slides about X"), then the PlannerAssistant ("what's
+due?", "remind me to ..."); anything else goes to the RAG answerer. The SlidesAssistant
+(services/slides_assistant.py) stands in for the agent's search_materials:
+domain/slides_intent.py spots the request and keeps the topic as she wrote it; the
+HybridRetriever searches the course, or the file picked in "Search in";
+retriever.slides_about keeps the hits that have every word of the topic, else those
+closest in meaning (at least SLIDES_MIN_SIMILARITY, 0.65, and within 0.08 of the best,
+both measured on real lectures with Gemini); domain/slide_ranges.py joins neighbouring
+slides into one link and keeps the best 8, in course order. The reply is written by
+code (status "slides", one citation per link with the slides' titles as its snippet),
+so there is no AI call; the exam lock applies.)
 
 
 DashboardService : build(user_id, course_id?) → DashboardOut (header strip, latest

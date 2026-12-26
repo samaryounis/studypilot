@@ -1,10 +1,12 @@
 """ChatService: conversations with the tutor, kept until the student deletes
 them (L5 in the plan; this MVP version answers with the RAG answerer, not an
 agent). Study requests ("where do I start?", "I finished") go to the
-StudyAssistant, which runs Study Partner Mode; planner messages ("what's
-due?", "remind me to...") go to the PlannerAssistant, which adds tasks and
-events and says what it added. The reply can be streamed: stream_message yields it piece by piece
-while it is written, then the saved messages."""
+StudyAssistant, which runs Study Partner Mode; "show me the slides about
+X" goes to the SlidesAssistant, which links those slides; planner messages
+("what's due?", "remind me to...") go to the PlannerAssistant, which adds
+tasks and events and says what it added. The reply can be streamed:
+stream_message yields it piece by piece while it is written, then the saved
+messages."""
 
 from collections.abc import AsyncIterator
 from dataclasses import asdict
@@ -27,6 +29,7 @@ from app.schemas.chat import (
 )
 from app.services.access_service import AccessService
 from app.services.planner_assistant import PlannerAssistant, PlannerReply
+from app.services.slides_assistant import SlidesAssistant
 from app.services.study_assistant import StudyAssistant
 
 # How many earlier messages the tutor sees: enough for follow-ups ("explain it
@@ -43,12 +46,14 @@ class ChatService:
         access: AccessService,
         planner: PlannerAssistant,
         study: StudyAssistant,
+        slides: SlidesAssistant,
     ):
         self.chats = chats
         self.answerer = answerer
         self.access = access
         self.planner = planner
         self.study = study
+        self.slides = slides
 
     async def list_threads(self, user_id: UUID, course_id: UUID) -> list[ThreadOut]:
         await self.access.get_access(user_id, course_id)
@@ -96,6 +101,18 @@ class ChatService:
         studied = await self.study.reply(user, thread.course_id, content)
         if studied is not None:
             async for event in self._reply(thread, content, studied, status="study"):
+                yield event
+            return
+        listed = await self.slides.reply(user_id, thread.course_id, content, req.material_id)
+        if listed is not None:
+            yield StreamToken(text=listed.text)
+            async for event in self._save(
+                thread,
+                content,
+                answer=listed.text,
+                status="slides",
+                citations=[_jsonable(asdict(c)) for c in listed.citations],
+            ):
                 yield event
             return
         planned = await self.planner.reply(user_id, thread.course_id, content)

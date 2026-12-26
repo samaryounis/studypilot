@@ -2729,7 +2729,8 @@
                   "not_found",
                   "chat",
                   "planner",
-                  "study"
+                  "study",
+                  "slides"
                 ],
                 "type": "string"
               },

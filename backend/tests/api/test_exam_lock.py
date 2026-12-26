@@ -38,6 +38,11 @@ async def test_the_course_tutor_waits_until_the_exam_is_submitted(client):
         f"{CHAT}/{thread}/messages/stream", json={"content": "What is a heap?"}
     )
     assert "event: error" in streamed.text and "exam_running" in streamed.text
+    # "Show me the slides about X" is a search: it waits too.
+    slides = await client.post(
+        f"{CHAT}/{thread}/messages", json={"content": "Show me the slides about heaps"}
+    )
+    assert slides.status_code == 409 and slides.json()["error"]["code"] == "exam_running"
 
     # What's due and reminders aren't course content: they still work.
     due = await client.post(f"{CHAT}/{thread}/messages", json={"content": "What's due?"})

@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     ai_prices: dict[str, tuple[float, float]] = {}
     # Relevance gate: below this similarity AND no keyword hit => "not found".
     relevance_min_similarity: float = 0.35
+    # "Show me the slides about X" when no slide has her words: only slides at
+    # least this similar are listed (no AI checks the list). Measured with
+    # Gemini embeddings: slides on the topic 0.66-0.78, the rest of a course
+    # 0.55-0.64.
+    slides_min_similarity: float = 0.65
     context_max_tokens: int = 6000
 
     # Sign-in. "dev": no sign-in, every request acts as DEV_USER (local and

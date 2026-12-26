@@ -32,6 +32,49 @@ export function SourceList({ citations }: { citations: Citation[] }) {
   );
 }
 
+/**
+ * The slides she asked for ("show me the slides about X"): one row per run
+ * of slides, under their titles, in the order of the course. A row opens the
+ * slides in the same window over the chat as a source chip.
+ */
+export function SlideLinks({ citations }: { citations: Citation[] }) {
+  const [open, setOpen] = useState<Citation | null>(null);
+  if (citations.length === 0) return null;
+  return (
+    <div className="mt-3">
+      <ul className="flex flex-col gap-2" aria-label="Slides">
+        {citations.map((c) => (
+          <li key={c.marker}>
+            <button
+              type="button"
+              onClick={() => setOpen(c)}
+              className="flex w-full items-start gap-2.5 rounded-xl bg-white px-3 py-2.5 text-start ring-1 ring-stone-200 transition-shadow hover:ring-2 hover:ring-brand-500"
+            >
+              <span className="mt-0.5 shrink-0">
+                <SlideIcon />
+              </span>
+              <span className="min-w-0">
+                <span className="block break-words text-xs font-bold text-ink">
+                  {c.file_name} · {pageLabel(c.page_start, c.page_end)}
+                </span>
+                {c.snippet && (
+                  <span
+                    dir="auto"
+                    className="mt-0.5 line-clamp-2 text-xs text-stone-500"
+                  >
+                    {c.snippet}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {open && <SlideDialog citation={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
 function SlideIcon() {
   return (
     <svg

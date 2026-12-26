@@ -2,7 +2,7 @@ import type { ChatMessage } from "@/stores/chatStore";
 import { cn } from "@/lib/cn";
 import { Badge } from "@/components/ui/Badge";
 import { Spinner } from "@/components/ui/Feedback";
-import { SourceList } from "./SourceList";
+import { SlideLinks, SourceList } from "./SourceList";
 import { MarkdownAnswer } from "./MarkdownAnswer";
 import { PlannerActions } from "./PlannerActions";
 import { StudyAction } from "./StudyAction";
@@ -64,6 +64,23 @@ function AssistantBody({
       <>
         <MarkdownAnswer text={answer} />
         <StudyAction actions={actions} />
+      </>
+    );
+  }
+  if (status === "slides") {
+    // Written by code around a search: a sentence, then the slides found.
+    return (
+      <>
+        <p
+          dir="auto"
+          className={cn(
+            "whitespace-pre-wrap leading-relaxed",
+            citations.length === 0 && "text-stone-500",
+          )}
+        >
+          {answer}
+        </p>
+        <SlideLinks citations={citations} />
       </>
     );
   }

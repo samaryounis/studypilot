@@ -39,7 +39,7 @@ class MessageOut(BaseModel):
     content: str
     # Assistant messages only (same values as AskResponse.status).
     # "planner": a reply about the student's events and tasks, not the slides.
-    status: Literal["answered", "partial", "not_found", "chat", "planner", "study"] | None
+    status: Literal["answered", "partial", "not_found", "chat", "planner", "study", "slides"] | None
     citations: list[CitationOut]
     missing_info: str | None
     actions: list[ChatActionOut] = []

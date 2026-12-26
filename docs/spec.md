@@ -2438,6 +2438,16 @@ Acceptance criteria
                                                                                          52 / 67
     "Show me the slides about normalization" returns slide links in a sensible order
     without LLM-written facts.
+    (Built: in the course chat, before the agent. A word check spots the request in
+    English or Egyptian Arabic ("which slides cover X?", "وريني السلايدز اللي عن X",
+    "فين X في السلايدز؟"); the plain hybrid search keeps the slides that have every word of
+    the topic, or, when none does (a typo, the topic in another language than the
+    slides), the ones closest in meaning above a measured threshold. Code writes the
+    reply: one sentence, then up to 8 links in the order of the course (its files in
+    upload order, then slide order), neighbouring slides joined into one link under
+    their titles, each opening the slides over the chat. A topic the slides don't cover
+    gets "I couldn't find slides about …". No AI call; it searches only the file picked
+    in "Search in", if one is; and it waits during a mock exam, like the tutor.)
     Course-content facts never appear without a citation from ask_materials .
     The agent cannot read or modify another student's data, proven by an automated test
     that tries via crafted arguments and prompts.

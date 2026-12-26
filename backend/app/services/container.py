@@ -63,6 +63,7 @@ from app.services.review_service import ReviewService
 from app.services.roadmap_service import RoadmapService
 from app.services.search_service import SearchService
 from app.services.signup_service import SignupService
+from app.services.slides_assistant import SlidesAssistant
 from app.services.stats_service import StatsService
 from app.services.study_assistant import StudyAssistant
 from app.services.study_session_service import StudySessionService
@@ -395,7 +396,21 @@ class ServiceContainer:
     @cached_property
     def chat(self) -> ChatService:
         return ChatService(
-            self.chat_repo, self.answerer, self.access, self.planner_assistant, self.study_assistant
+            self.chat_repo,
+            self.answerer,
+            self.access,
+            self.planner_assistant,
+            self.study_assistant,
+            self.slides_assistant,
+        )
+
+    @cached_property
+    def slides_assistant(self) -> SlidesAssistant:
+        return SlidesAssistant(
+            self.retriever,
+            self.material_repo,
+            self.access,
+            min_similarity=self.settings.slides_min_similarity,
         )
 
     @cached_property

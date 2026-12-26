@@ -5,6 +5,7 @@ Vector search (meaning) + keyword search (exact terms), merged with RRF.
 
 import re
 from collections.abc import Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from app.ai.embeddings import Embedder
@@ -89,3 +90,47 @@ def passes_gate(result: RetrievalResult, min_similarity: float) -> bool:
     if not result.chunks:
         return False
     return result.best_similarity >= min_similarity or result.keyword_hits > 0
+
+
+# How far below the best match a slide may be, by meaning, and still be listed
+# for "show me the slides about X". Measured on real lectures with Gemini:
+# the slides on a topic sit within ~0.07 of the best one, the rest of the
+# course 0.1 or more below.
+MEANING_MARGIN = 0.08
+
+
+@dataclass(frozen=True)
+class SlideMatches:
+    hits: list[ScoredChunk]  # best first
+    by_words: bool  # every hit has all the topic's words (else: closest in meaning)
+
+
+def slides_about(result: RetrievalResult, topic: str, min_similarity: float) -> SlideMatches:
+    """Which hits to list for "show me the slides about X". No AI reads them,
+    so this choice is all the checking there is. First the slides that have
+    every word of the topic; when none does (a typo, the topic in another
+    language than the slides, other words), the ones closest in meaning,
+    if close enough: at least min_similarity, and within MEANING_MARGIN of
+    the best. A topic the slides don't cover finds nothing."""
+    terms = keyword_terms(topic)
+    if terms:
+        worded = [
+            hit
+            for hit in result.chunks
+            if hit.keyword_rank is not None and _has_all(hit.chunk, terms)
+        ]
+        if worded:
+            return SlideMatches(sorted(worded, key=lambda h: h.keyword_rank), by_words=True)
+    scored = [hit for hit in result.chunks if hit.vector_score is not None]
+    if not scored:
+        return SlideMatches([], by_words=False)
+    cut = max(min_similarity, max(h.vector_score for h in scored) - MEANING_MARGIN)
+    close = [hit for hit in scored if hit.vector_score >= cut]
+    return SlideMatches(sorted(close, key=lambda h: -h.vector_score), by_words=False)
+
+
+def _has_all(chunk, terms: list[str]) -> bool:
+    """Whether the chunk's words (its title too, as keyword search reads it)
+    include every term."""
+    words = set(_WORD.findall(f"{chunk.title or ''} {chunk.text}".lower()))
+    return all(term in words for term in terms)
