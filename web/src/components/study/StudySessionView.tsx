@@ -129,7 +129,7 @@ function SessionPanel({
 
   function end() {
     const ask =
-      "End this session? You get a summary of what you did, and can start a new one any time.";
+      "End this session? You get a summary of what you did. To take a break instead, just leave: the session waits at this section.";
     if (window.confirm(ask)) study.end.mutate();
   }
 
@@ -143,9 +143,23 @@ function SessionPanel({
         >
           ← {session.course_name}
         </Link>
-        <h1 className="mt-1 text-xl font-extrabold tracking-tight text-ink">
-          Study session
-        </h1>
+        {/* End session up here: visible however long the path is. */}
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <h1 className="text-xl font-extrabold tracking-tight text-ink">
+            Study session
+          </h1>
+          {open && (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="shrink-0"
+              onClick={end}
+              disabled={study.end.isPending}
+            >
+              {study.end.isPending ? "Ending…" : "End session"}
+            </Button>
+          )}
+        </div>
         <p className="text-sm text-stone-600">
           {done} of {total} sections done
         </p>
@@ -161,6 +175,11 @@ function SessionPanel({
             style={{ width: `${total ? (done / total) * 100 : 0}%` }}
           />
         </div>
+        {study.end.error ? (
+          <div className="mt-2">
+            <ErrorNote error={study.end.error} />
+          </div>
+        ) : null}
       </div>
 
       <div className="rounded-xl bg-brand-50 px-3.5 py-3 text-sm text-brand-900">
@@ -185,23 +204,6 @@ function SessionPanel({
         sections={session.sections}
         currentId={open ? (session.current_section?.id ?? null) : null}
       />
-
-      {open && (
-        <div className="space-y-2 border-t border-stone-100 pt-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={end}
-            disabled={study.end.isPending}
-          >
-            {study.end.isPending ? "Ending…" : "End session"}
-          </Button>
-          <p className="text-xs text-stone-500">
-            Or just leave: the session waits here, at this section.
-          </p>
-          <ErrorNote error={study.end.error} />
-        </div>
-      )}
     </div>
   );
 }
