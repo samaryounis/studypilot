@@ -187,7 +187,9 @@ class ServiceContainer:
     # L2
     @cached_property
     def profile(self) -> ProfileService:
-        return ProfileService(self.accounts)
+        return ProfileService(
+            self.accounts, self.allowed_users, self.auth_admin, self.storage, self.clock
+        )
 
     @cached_property
     def progress(self) -> ProgressService:

@@ -1,4 +1,5 @@
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Annotated, Any, Literal
 from uuid import UUID
 from zoneinfo import available_timezones
 
@@ -33,3 +34,21 @@ class MeUpdate(BaseModel):
         if value is not None and value not in available_timezones():
             raise ValueError("unknown timezone")
         return value
+
+
+class AccountDeleteIn(BaseModel):
+    """Deleting an account can't be undone, so the request must say so."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confirm: Literal[True]
+
+
+class DataExportOut(BaseModel):
+    """Everything the app keeps about one person, to download as a file."""
+
+    app: Literal["StudyPilot"] = "StudyPilot"
+    format_version: int = 1
+    exported_at: datetime
+    profile: dict[str, Any]
+    data: dict[str, list[dict[str, Any]]]

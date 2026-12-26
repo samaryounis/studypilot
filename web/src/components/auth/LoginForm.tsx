@@ -2,15 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { callbackUrl, rememberSetPassword } from "@/lib/auth";
 import { getSupabase } from "@/lib/supabase/client";
+import { accountWasDeleted, forgetAccountDeleted } from "@/lib/settings";
 import { Button } from "@/components/ui/Button";
 import { Logo } from "@/components/layout/Logo";
 import { Card } from "@/components/ui/Card";
 import { Input, Label } from "@/components/ui/Field";
 
 type Mode = "password" | "link" | "sent";
+
+const neverChanges = () => () => {};
 
 /** Email + password sign-in. The first time (or after forgetting it), the user
  *  asks for an email link instead, which signs them in and leads to
@@ -23,6 +26,13 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Right after deleting an account. The page is pre-rendered without the
+  // browser's storage, so the server's answer is "no".
+  const deleted = useSyncExternalStore(
+    neverChanges,
+    accountWasDeleted,
+    () => false,
+  );
 
   function switchTo(next: Mode) {
     setMode(next);
@@ -38,7 +48,10 @@ export function LoginForm() {
       password,
     });
     setBusy(false);
-    if (!error) return router.replace("/");
+    if (!error) {
+      forgetAccountDeleted();
+      return router.replace("/");
+    }
     setError(
       error.status === 429
         ? "Too many attempts. Please wait a few minutes and try again."
@@ -94,6 +107,14 @@ export function LoginForm() {
       <div className="mb-6">
         <Logo />
       </div>
+      {deleted && (
+        <p
+          role="status"
+          className="mb-4 rounded-lg bg-stone-100 px-3 py-2 text-sm text-ink"
+        >
+          Your account and your data were deleted.
+        </p>
+      )}
 
       {mode === "sent" && (
         <div aria-live="polite">
@@ -146,7 +167,10 @@ export function LoginForm() {
             href="/signup"
             className="block text-center text-sm text-stone-500 hover:text-ink"
           >
-            Have an invite code? <span className="font-semibold text-brand-700">Create an account</span>
+            Have an invite code?{" "}
+            <span className="font-semibold text-brand-700">
+              Create an account
+            </span>
           </Link>
         </form>
       )}

@@ -774,11 +774,36 @@ export interface paths {
         get: operations["get_me_api_v1_me_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Me
+         * @description Delete my account and my data (body: {"confirm": true}). Courses shared
+         *     with others stay. Can't be undone.
+         */
+        delete: operations["delete_me_api_v1_me_delete"];
         options?: never;
         head?: never;
         /** Patch Me */
         patch: operations["patch_me_api_v1_me_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Me
+         * @description All my data as one JSON file.
+         */
+        get: operations["export_me_api_v1_me_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/me/streak": {
@@ -1571,6 +1596,17 @@ export interface components {
             temp_password: string | null;
             user: components["schemas"]["AllowedUserOut"];
         };
+        /**
+         * AccountDeleteIn
+         * @description Deleting an account can't be undone, so the request must say so.
+         */
+        AccountDeleteIn: {
+            /**
+             * Confirm
+             * @constant
+             */
+            confirm: true;
+        };
         /** ActivityDayOut */
         ActivityDayOut: {
             /** Accuracy */
@@ -1889,6 +1925,38 @@ export interface components {
         CourseUpdate: {
             /** Name */
             name: string;
+        };
+        /**
+         * DataExportOut
+         * @description Everything the app keeps about one person, to download as a file.
+         */
+        DataExportOut: {
+            /**
+             * App
+             * @default StudyPilot
+             * @constant
+             */
+            app: "StudyPilot";
+            /** Data */
+            data: {
+                [key: string]: {
+                    [key: string]: unknown;
+                }[];
+            };
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /**
+             * Format Version
+             * @default 1
+             */
+            format_version: number;
+            /** Profile */
+            profile: {
+                [key: string]: unknown;
+            };
         };
         /** DayOut */
         DayOut: {
@@ -5468,6 +5536,37 @@ export interface operations {
             };
         };
     };
+    delete_me_api_v1_me_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     patch_me_api_v1_me_patch: {
         parameters: {
             query?: never;
@@ -5497,6 +5596,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_me_api_v1_me_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataExportOut"];
                 };
             };
         };

@@ -799,8 +799,15 @@ in one class prevents forgetting one.
   export_all(user_id)                       → dict           Collects every personal table
                                                              for the data export.
 
-  delete_personal_data(user_id)             → None           Deletes attempts, chats,
-                                                             tasks, progress, etc.; keeps
+  solo_course_ids(user_id)                  → list[UUID]     Courses no one else is in:
+                                                             they go with the account.
+
+  stored_files(user_id, course_ids)         → list[str]      Storage paths to delete (old
+                                                             exams, those courses' slides).
+
+  delete_personal_data(user_id,             → None           Deletes those courses and the
+ course_ids)                                                 profile; the database cascades
+                                                             every personal table; keeps
                                                              shared content.
 
 
@@ -2354,8 +2361,10 @@ ProgressService (what an answer changes about the student)
 
 
 ProfileService : get_me(user_id) → MeOut ; update_me(user_id, data) → MeOut ;
-export_data(user_id) → dict ; delete_account(user_id, confirm) → None. Why:
-account concerns are separate from learning concerns.
+export_data(user) → DataExportOut ; delete_account(user) → None (the router checks
+{confirm:true}; a site admin is refused; the allow-list entry and the sign-in, through
+AuthAdmin.delete_account , go too, the sign-in last so a failure rolls everything
+back). Why: account concerns are separate from learning concerns.
 
 EventService
 
@@ -3118,6 +3127,11 @@ lib/cn.ts                    cn(...classes)             → string          Clas
 
  useCourses() , useCourse(id)   query results            Course lists and details.
 
+ useUpdateMe() ,                mutations                Settings: save the profile
+ useExportData() ,                                       (a new time zone refreshes
+ useDeleteAccount()                                      every query), download the
+                                                         JSON, delete and sign out.
+
  useRoadmap(courseId) +         query, mutation          Roadmap with
  useCompleteTopic()                                      optimistic completion
                                                          toggle.
@@ -3322,6 +3336,11 @@ stats/    StatsPage ,            stats                 Recharts-based charts and
 
   planner/       TaskList ,              lists                    Tasks and reminders UI.
                  ReminderEditor
+
+  settings/      SettingsPage ,          me                       Profile form, data
+                 ProfileForm ,                                    download, delete account
+                 DataCard ,                                       (typed DELETE; a site
+                 DeleteAccountCard                                admin sees why not).
 
   summaries/     ImportBox ,             course id                Paste or upload chat;
                  SummaryHistory                                   browse past summaries.

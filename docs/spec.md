@@ -493,8 +493,12 @@ reviews badge, notification bell.
 
 
 4.14 Settings ( /settings )
-   Components: profile, timezone, language, daily goal, notification preferences (in-app /
-   email), data export (JSON), delete my data, sign out.
+   Components: profile (name, email, change password, sign out), daily goal, timezone
+   (with "use this device's time zone"), data export (JSON), delete my account, sign out.
+   Opened from the account menu. Not shown yet: language (the site's text is English and
+   the chat already answers in the language asked) and notification preferences (there
+   are no emails yet; reminders appear in the bell), so the page offers only settings
+   that do something.
 
 
 
@@ -1275,11 +1279,19 @@ In the tables, "–" means no body. Response fields are summarized, not exhausti
                                     notification_prefs
 
  GET           /me/export           –                                         JSON file with all of the user's
-                                                                              data
+                                                                              data (attachment); leaves out
+                                                                              storage paths and the
+                                                                              classmates' raw messages of an
+                                                                              imported group chat
 
  DELETE        /me                  {confirm:true}                            204 ; deletes personal data
                                                                               (attempts, chats, tasks,
-                                                                              progress)
+                                                                              progress), the courses no one
+                                                                              else is in (with their files),
+                                                                              the allow-list entry and the
+                                                                              sign-in; 403 for a site admin
+                                                                              (ADMIN_EMAILS); if the sign-in
+                                                                              can't be deleted, nothing is
 
 
 

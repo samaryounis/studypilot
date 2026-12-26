@@ -48,6 +48,9 @@ export function UserMenu() {
             <Link href="/stats" className={item}>
               Your stats
             </Link>
+            <Link href="/settings" className={item}>
+              Settings
+            </Link>
             {me.data?.is_admin && (
               <Link href="/admin" className={item}>
                 Admin

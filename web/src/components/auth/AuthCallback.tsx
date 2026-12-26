@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { takeNextAfterSignIn } from "@/lib/auth";
+import { forgetAccountDeleted } from "@/lib/settings";
 import { authEnabled, getSupabase } from "@/lib/supabase/client";
 import { Loading } from "@/components/ui/Feedback";
 
@@ -19,7 +20,9 @@ export function AuthCallback() {
     void getSupabase()
       .auth.getSession()
       .then(({ data }) =>
-        data.session ? router.replace(takeNextAfterSignIn()) : setFailed(true),
+        data.session
+          ? (forgetAccountDeleted(), router.replace(takeNextAfterSignIn()))
+          : setFailed(true),
       );
   }, [router]);
 

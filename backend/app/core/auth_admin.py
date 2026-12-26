@@ -1,8 +1,9 @@
-"""Creating and updating sign-in accounts (Supabase Auth's admin API).
+"""Creating, updating and deleting sign-in accounts (Supabase Auth's admin API).
 
-Only the Admin page uses this. It needs the project's secret key, which stays
-on the server. AUTH_MODE=dev uses InMemoryAuthAdmin instead, so the Admin page
-also works locally and in tests without Supabase."""
+The Admin page uses this, and Settings when someone deletes their account. It
+needs the project's secret key, which stays on the server. AUTH_MODE=dev uses
+InMemoryAuthAdmin instead, so both also work locally and in tests without
+Supabase."""
 
 import uuid
 from dataclasses import dataclass
@@ -34,6 +35,7 @@ class AuthAdmin(Protocol):
     async def list_accounts(self) -> list[AuthAccount]: ...
     async def create_account(self, email: str, password: str) -> AuthAccount: ...
     async def set_password(self, account_id: uuid.UUID, password: str) -> None: ...
+    async def delete_account(self, account_id: uuid.UUID) -> None: ...
 
 
 class SupabaseAuthAdmin:
@@ -72,6 +74,11 @@ class SupabaseAuthAdmin:
         response = await self._client.put(f"/users/{account_id}", json={"password": password})
         self._check(response, "set the password")
 
+    async def delete_account(self, account_id: uuid.UUID) -> None:
+        response = await self._client.delete(f"/users/{account_id}")
+        if response.status_code != 404:  # already gone is fine
+            self._check(response, "delete the account")
+
     async def aclose(self) -> None:
         await self._client.aclose()
 
@@ -108,6 +115,12 @@ class InMemoryAuthAdmin:
                 return
         raise AuthAdminError("Could not set the password (404).")
 
+    async def delete_account(self, account_id: uuid.UUID) -> None:
+        for email, account in list(self.accounts.items()):
+            if account.id == account_id:
+                del self.accounts[email]
+                self.passwords.pop(email, None)
+
 
 class UnavailableAuthAdmin:
     """AUTH_MODE=supabase without SUPABASE_SECRET_KEY: say so, never pretend."""
@@ -119,6 +132,9 @@ class UnavailableAuthAdmin:
         return await self.list_accounts()  # type: ignore[return-value]
 
     async def set_password(self, account_id: uuid.UUID, password: str) -> None:
+        await self.list_accounts()
+
+    async def delete_account(self, account_id: uuid.UUID) -> None:
         await self.list_accounts()
 
 

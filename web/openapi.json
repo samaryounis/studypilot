@@ -49,6 +49,22 @@
         "title": "AccessGrantedOut",
         "type": "object"
       },
+      "AccountDeleteIn": {
+        "additionalProperties": false,
+        "description": "Deleting an account can't be undone, so the request must say so.",
+        "properties": {
+          "confirm": {
+            "const": true,
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "AccountDeleteIn",
+        "type": "object"
+      },
       "ActivityDayOut": {
         "properties": {
           "accuracy": {
@@ -960,6 +976,50 @@
           "name"
         ],
         "title": "CourseUpdate",
+        "type": "object"
+      },
+      "DataExportOut": {
+        "description": "Everything the app keeps about one person, to download as a file.",
+        "properties": {
+          "app": {
+            "const": "StudyPilot",
+            "default": "StudyPilot",
+            "title": "App",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": {
+              "items": {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "title": "Data",
+            "type": "object"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "format_version": {
+            "default": 1,
+            "title": "Format Version",
+            "type": "integer"
+          },
+          "profile": {
+            "additionalProperties": true,
+            "title": "Profile",
+            "type": "object"
+          }
+        },
+        "required": [
+          "exported_at",
+          "profile",
+          "data"
+        ],
+        "title": "DataExportOut",
         "type": "object"
       },
       "DayOut": {
@@ -8495,6 +8555,39 @@
       }
     },
     "/api/v1/me": {
+      "delete": {
+        "description": "Delete my account and my data (body: {\"confirm\": true}). Courses shared\nwith others stay. Can't be undone.",
+        "operationId": "delete_me_api_v1_me_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Me",
+        "tags": [
+          "me"
+        ]
+      },
       "get": {
         "operationId": "get_me_api_v1_me_get",
         "responses": {
@@ -8549,6 +8642,28 @@
           }
         },
         "summary": "Patch Me",
+        "tags": [
+          "me"
+        ]
+      }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "description": "All my data as one JSON file.",
+        "operationId": "export_me_api_v1_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export Me",
         "tags": [
           "me"
         ]

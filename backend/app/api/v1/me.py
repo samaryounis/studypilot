@@ -1,8 +1,8 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Response, status
 
 from app.api.deps import ServicesDep, UserDep
 from app.schemas.access import UsageOut
-from app.schemas.me import MeOut, MeUpdate
+from app.schemas.me import AccountDeleteIn, DataExportOut, MeOut, MeUpdate
 from app.schemas.progress import StreakOut
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -16,6 +16,22 @@ async def get_me(user: UserDep, services: ServicesDep) -> MeOut:
 @router.patch("", response_model=MeOut)
 async def patch_me(body: MeUpdate, user: UserDep, services: ServicesDep) -> MeOut:
     return await services.profile.update_me(user, body)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(body: AccountDeleteIn, user: UserDep, services: ServicesDep) -> None:
+    """Delete my account and my data (body: {"confirm": true}). Courses shared
+    with others stay. Can't be undone."""
+    await services.profile.delete_account(user)
+
+
+@router.get("/export", response_model=DataExportOut)
+async def export_me(user: UserDep, services: ServicesDep, response: Response) -> DataExportOut:
+    """All my data as one JSON file."""
+    data = await services.profile.export_data(user)
+    name = f"studypilot-data-{data.exported_at.date().isoformat()}.json"
+    response.headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return data
 
 
 @router.get("/streak", response_model=StreakOut)
