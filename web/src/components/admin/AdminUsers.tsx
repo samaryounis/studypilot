@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorNote, Loading } from "@/components/ui/Feedback";
 import { Input, Label } from "@/components/ui/Field";
+import { AiUsage } from "./AiUsage";
 import { InviteCard } from "./InviteCard";
 
 /** Shown once, right after a password was made: the admin sends it on. */
@@ -167,6 +168,8 @@ export function AdminUsers() {
           </div>
         )}
       </div>
+
+      <AiUsage />
     </div>
   );
 }

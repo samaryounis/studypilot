@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.asker import note_asker
 from app.core.clock import Clock
 from app.core.config import Settings, get_settings
 from app.core.errors import Forbidden, Unauthorized
@@ -75,6 +76,7 @@ async def get_current_user(
             raise Forbidden("This account isn't allowed to use StudyPilot.")
         user = CurrentUser(id=UUID(claims.sub), email=claims.email, is_admin=is_admin)
     await services.profile.ensure_profile(user, can_create_course=True)
+    note_asker(user.id)  # the AI calls of this request are logged as hers
     return user
 
 

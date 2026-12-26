@@ -8,6 +8,7 @@ from app.ai.guards import wrap_untrusted
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.schemas import QuestionBatchLLM, QuestionLLM
+from app.ai.usage import course_of
 from app.core.types import QuestionDraft, ScoredChunk
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,12 @@ class QuestionGenerator:
             sources=wrap_untrusted("SOURCE", blocks),
         )
         batch = await self.llm.generate_structured(
-            "bulk", QuestionBatchLLM, messages, prompt_version=version
+            "bulk",
+            QuestionBatchLLM,
+            messages,
+            prompt_version=version,
+            feature="quiz_gen",
+            course_id=course_of(s.chunk for s in sources),
         )
         seen = {q.strip().lower() for q in existing_questions}
         drafts: list[QuestionDraft] = []

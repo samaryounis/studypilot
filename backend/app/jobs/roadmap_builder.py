@@ -84,7 +84,10 @@ async def _build_file(app: FastAPI, material_id: UUID) -> None:
     for delay in (*quiz_service.RETRY_DELAYS, None):
         try:
             draft = await generator.generate(
-                course.name if course else "", material.file_name, outline
+                course.name if course else "",
+                material.file_name,
+                outline,
+                course_id=material.course_id,
             )
             break
         except AIUnavailable:

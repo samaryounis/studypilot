@@ -14,10 +14,15 @@ from sqlalchemy.ext.asyncio import (
 from app.core.config import Settings
 
 
-def create_engine_from_settings(settings: Settings) -> AsyncEngine:
+def create_engine_from_settings(
+    settings: Settings, pool_size: int = 5, max_overflow: int = 2
+) -> AsyncEngine:
     # Small pool: free-tier Postgres allows few connections.
     return create_async_engine(
-        settings.database_url, pool_size=5, max_overflow=2, pool_pre_ping=True
+        settings.database_url,
+        pool_size=pool_size,
+        max_overflow=max_overflow,
+        pool_pre_ping=True,
     )
 
 

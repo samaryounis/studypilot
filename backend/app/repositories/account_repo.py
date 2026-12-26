@@ -24,6 +24,7 @@ from app.db.models import (
     Exam,
     ExamItem,
     Flashcard,
+    LLMUsage,
     Material,
     Notification,
     PastPaper,
@@ -68,6 +69,7 @@ _OWNED = (
     ("group_chats", ChatImport, ChatImport.imported_by),
     ("group_summaries", ChatSummary, ChatSummary.created_by),
     ("group_item_choices", ChatSummaryItemState, ChatSummaryItemState.user_id),
+    ("ai_usage", LLMUsage, LLMUsage.user_id),
 )
 
 # Rows under those: (section, model, link to the parent, the parent's key,

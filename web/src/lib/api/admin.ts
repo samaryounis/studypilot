@@ -1,5 +1,5 @@
 import { apiFetch, json } from "./client";
-import type { AccessGranted, AllowedUser, Me, PasswordReset } from "./types";
+import type { AccessGranted, AiUsageReport, AllowedUser, Me, PasswordReset } from "./types";
 
 export const getMe = () => apiFetch<Me>("/me");
 
@@ -15,3 +15,7 @@ export const resetPassword = (email: string) =>
 
 export const removeAccess = (email: string) =>
   apiFetch<void>(`/admin/users/${encodeURIComponent(email)}`, { method: "DELETE" });
+
+/** Who used the AI how much: the last `days` days, today included. */
+export const getAiUsage = (days: number) =>
+  apiFetch<AiUsageReport>("/admin/usage?days=" + days);

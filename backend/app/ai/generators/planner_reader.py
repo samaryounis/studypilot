@@ -32,7 +32,7 @@ class PlannerReader:
             message=wrap_untrusted("MESSAGE", clamp_text(message, MESSAGE_CHARS)),
         )
         intent = await self.llm.generate_structured(
-            "chat", PlannerIntentLLM, messages, prompt_version=version
+            "chat", PlannerIntentLLM, messages, prompt_version=version, feature="planner"
         )
         intent.items = intent.items[:5]
         return intent

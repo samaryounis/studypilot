@@ -51,6 +51,8 @@ Hugging Face Docker Spaces now need a paid plan, so the no-card option is Railwa
 3. **Variables**: the six from the Render table plus `APP_ENV=production`,
    `AUTH_MODE=supabase`, `STORAGE_PROVIDER=supabase`, `LLM_PROVIDER=gemini`,
    `EMBEDDING_PROVIDER=gemini`, `RELEVANCE_MIN_SIMILARITY=0.60`, `PORT=8080`.
+   Optional: `AI_PRICES`, for the cost column of the Admin page's AI usage (see
+   `backend/.env.example`); leave it out on Gemini's free tier.
 4. **Networking → Generate domain** (port 8080).
 5. Deploy from `backend/` with the Railway CLI: `railway up --service studypilot-api`.
    Use the `*.up.railway.app` URL wherever this guide says `<service>.onrender.com`.

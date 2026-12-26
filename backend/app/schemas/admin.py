@@ -1,5 +1,6 @@
 from datetime import datetime
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -34,3 +35,37 @@ class AccessGrantedOut(BaseModel):
 
 class PasswordResetOut(BaseModel):
     temp_password: str
+
+
+class UsagePersonOut(BaseModel):
+    """One person's AI calls in the period. user_id None: work nobody asked
+    for (such as catching up after a restart)."""
+
+    user_id: UUID | None
+    name: str | None
+    email: str | None  # None when no sign-in account matches
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None  # None: no price set (AI_PRICES) for the models used
+    by_feature: dict[str, int]  # calls per feature, e.g. {"chat": 12, "embed": 30}
+    last_used_at: datetime
+
+
+class UsageModelOut(BaseModel):
+    model: str
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+
+
+class UsageReportOut(BaseModel):
+    days: int  # 1 = today
+    since: datetime  # midnight starting the first day, in the admin's time zone
+    calls: int
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    people: list[UsagePersonOut]  # most calls first
+    models: list[UsageModelOut]  # most calls first

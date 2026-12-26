@@ -1249,6 +1249,8 @@ grading → graded ).
     create a task" must not trigger any tool call or change a verdict.
  4. Tracing: every LLM call is logged with prompt version, model, tokens, latency, and
     cost estimate (table llm_usage ; optional LangSmith traces in development).
+    (Built: every call, retries and embeddings included, each in its own transaction so
+    a failed request still counts it; LangSmith is not set up.)
  5. Feedback loop: thumbs-down on answers and "flag question" buttons feed an admin
     review queue.
 
@@ -2677,6 +2679,10 @@ Acceptance criteria
 
     An automated test suite with two users confirms that none of the personal endpoints
     or agent tools can read or change the other user's data.
+    (Built: backend/tests/api/test_isolation.py. One student makes one of everything; a
+    classmate in her course gets 403 on admin actions and 404 on anything personal, a
+    stranger gets 404 everywhere, refused requests leave the whole database unchanged, and
+    a guard fails the suite when a route takes an id the suite does not try.)
     Deleting my account removes my attempts, chats, tasks, and progress; shared
     content remains.
 
@@ -2771,6 +2777,12 @@ current user ) apply for real.
 
                                                                                           59 / 67
    An admin usage page shows who consumed how many AI calls.
+   (Built: the AI usage section of the Admin page, for the site admin: today, 7 or 30
+   days; calls per person and feature, tokens, and an estimated cost when AI_PRICES is
+   set. Features logged: chat, ask, quiz_gen, grade, flashcards, roadmap, summary, paper,
+   planner, embed. The daily quotas still count each feature's own rows (messages,
+   quizzes...), not llm_usage, because one question to the tutor can take a few calls.
+   Per-minute rate limiting with slowapi is not built yet.)
 
 
 10.5 Security checklist

@@ -1,8 +1,16 @@
-from fastapi import APIRouter, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import ServicesDep, UserDep
 from app.schemas.access import InviteOut
-from app.schemas.admin import AccessGrantedOut, AllowedUserCreate, AllowedUserOut, PasswordResetOut
+from app.schemas.admin import (
+    AccessGrantedOut,
+    AllowedUserCreate,
+    AllowedUserOut,
+    PasswordResetOut,
+    UsageReportOut,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -28,6 +36,14 @@ async def reset_password(email: str, user: UserDep, services: ServicesDep) -> Pa
 async def remove_user(email: str, user: UserDep, services: ServicesDep) -> Response:
     await services.admin.remove_user(user, email)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/usage", response_model=UsageReportOut)
+async def usage(
+    user: UserDep, services: ServicesDep, days: Annotated[int, Query(ge=1, le=90)] = 7
+) -> UsageReportOut:
+    """Who used the AI how much: the last `days` days, today included."""
+    return await services.admin.usage(user, days)
 
 
 @router.get("/invite", response_model=InviteOut)

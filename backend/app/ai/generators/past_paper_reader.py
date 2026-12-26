@@ -6,6 +6,7 @@ The AI's reading is checked here: odd values are dropped, not trusted."""
 
 import base64
 from dataclasses import dataclass, field
+from uuid import UUID
 
 from app.ai.guards import clamp_text, wrap_untrusted
 from app.ai.llm import LLMClient
@@ -37,7 +38,7 @@ class PastPaperReader:
         self.llm = llm
         self.prompts = prompts
 
-    async def read(self, files: list[PaperFile]) -> PaperReading:
+    async def read(self, files: list[PaperFile], *, course_id: UUID | None = None) -> PaperReading:
         text = text_layer(files)
         messages, version = self.prompts.render(
             PROMPT,
@@ -54,7 +55,12 @@ class PastPaperReader:
             *(_part(f) for f in files),
         ]
         reply = await self.llm.generate_structured(
-            "pages", PastPaperLLM, messages, prompt_version=version
+            "pages",
+            PastPaperLLM,
+            messages,
+            prompt_version=version,
+            feature="paper",
+            course_id=course_id,
         )
         slots = [s for s in (_slot(q) for q in reply.questions) if s is not None]
         return PaperReading(

@@ -5,13 +5,14 @@ quality needs a real model.
 """
 
 import itertools
+import json
 import re
 from collections.abc import AsyncIterator
 from datetime import date, timedelta
 
 from pydantic import BaseModel
 
-from app.ai.llm import LLMClient, Messages, Role
+from app.ai.llm import LLMClient, Messages, Reply, Role
 from app.ai.schemas import (
     AnswerCheckBatchLLM,
     ChatSummaryLLM,
@@ -26,6 +27,7 @@ from app.ai.schemas import (
     StandaloneQuestionLLM,
     StyledQuestionBatchLLM,
 )
+from app.ai.usage import CallUsage
 
 _BLOCK = re.compile(r"^\[([SC]\d+)\] .*?title: (.*)$", re.MULTILINE)
 _SENTENCE_END = re.compile(r"(?<=[.!?؟])\s")
@@ -88,6 +90,14 @@ class ExtractiveFakeLLM(LLMClient):
     model_name = "fake-extractive-v1"
 
     async def _complete_json(self, role: Role, schema: type[BaseModel], messages: Messages) -> dict:
+        """The reply, with tokens counted the rough way (4 characters each), so
+        the usage page has numbers offline too."""
+        reply = self._reply(schema, messages)
+        read = sum(len(_text(m["content"])) for m in messages)
+        usage = CallUsage(self.model_name, read // 4, len(json.dumps(reply)) // 4)
+        return Reply(reply, usage)
+
+    def _reply(self, schema: type[BaseModel], messages: Messages) -> dict:
         system, user = messages[0]["content"], _text(messages[-1]["content"])
         if schema is PastPaperLLM:
             return self._past_paper(user)

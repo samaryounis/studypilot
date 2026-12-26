@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMe, giveAccess, listAllowedUsers, removeAccess, resetPassword } from "@/lib/api/admin";
+import {
+  getAiUsage,
+  getMe,
+  giveAccess,
+  listAllowedUsers,
+  removeAccess,
+  resetPassword,
+} from "@/lib/api/admin";
 import { keys } from "@/lib/queryKeys";
 
 /** The signed-in person (is_admin decides whether the Admin page shows). */
@@ -9,6 +16,11 @@ export function useMe() {
 
 export function useAllowedUsers() {
   return useQuery({ queryKey: keys.adminUsers(), queryFn: listAllowedUsers });
+}
+
+/** Who used the AI how much over the last `days` days. */
+export function useAiUsage(days: number) {
+  return useQuery({ queryKey: keys.adminUsage(days), queryFn: () => getAiUsage(days) });
 }
 
 export function useGiveAccess() {

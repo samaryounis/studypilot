@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     google_api_key: SecretStr | None = None
     llm_timeout_sec: int = 30
     llm_pages_timeout_sec: int = 120  # reading an exam paper's pages (P11)
+    # For the cost column of the admin's AI usage page: US dollars per million
+    # input and output tokens, per model as that page names it, e.g.
+    # {"gemini-3.5-flash-lite": [0.1, 0.4]} (Google's price page). A model left
+    # out shows no cost: right for the free tier.
+    ai_prices: dict[str, tuple[float, float]] = {}
     # Relevance gate: below this similarity AND no keyword hit => "not found".
     relevance_min_similarity: float = 0.35
     context_max_tokens: int = 6000

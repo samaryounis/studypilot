@@ -9,11 +9,13 @@ is one more small class like these.
 import logging
 from collections.abc import AsyncIterator
 
+from langchain_core.callbacks import UsageMetadataCallbackHandler
 from langchain_core.exceptions import OutputParserException
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
 from pydantic import BaseModel
 
-from app.ai.llm import LLMClient, Messages, Role
+from app.ai.llm import LLMClient, Messages, Reply, Role
+from app.ai.usage import CallUsage
 from app.core.config import Settings
 from app.core.errors import AIUnavailable
 from app.db.models.content import EMBEDDING_DIM
@@ -67,14 +69,16 @@ class GeminiLLM(LLMClient):
             runnable = clients[model].with_structured_output(
                 schema.model_json_schema(), method="json_schema"
             )
+            counted = UsageMetadataCallbackHandler()  # the tokens Gemini reports
             try:
-                result = await runnable.ainvoke(messages)
+                result = await runnable.ainvoke(messages, config={"callbacks": [counted]})
             except OutputParserException:
-                return {}  # unreadable JSON: LLMClient treats it as invalid and retries once
+                # Unreadable JSON: LLMClient treats it as invalid and retries once.
+                return Reply({}, _usage(model, counted))
             except Exception as exc:  # overloaded, rate-limited, timed out
                 logger.warning("Gemini %s (%s) failed: %s", model, role, exc)
                 continue
-            return result if isinstance(result, dict) else {}
+            return Reply(result if isinstance(result, dict) else {}, _usage(model, counted))
         raise AIUnavailable(BUSY_MESSAGE)
 
     async def _stream_json(
@@ -87,18 +91,32 @@ class GeminiLLM(LLMClient):
             runnable = self._clients[model].with_structured_output(
                 schema.model_json_schema(), method="json_schema"
             )
+            counted = UsageMetadataCallbackHandler()
+            last: dict = {}
             try:
-                async for partial in runnable.astream(messages):
+                async for partial in runnable.astream(messages, config={"callbacks": [counted]}):
                     if isinstance(partial, dict):
+                        last = partial
                         yield partial
             except OutputParserException:
-                yield {}  # unreadable JSON: LLMClient treats it as invalid and retries once
+                # Unreadable JSON: LLMClient treats it as invalid and retries once.
+                yield Reply({}, _usage(model, counted))
                 return
             except Exception as exc:  # overloaded, rate-limited, timed out
                 logger.warning("Gemini %s (%s) stream failed: %s", model, role, exc)
                 continue
+            yield Reply(last, _usage(model, counted))  # the whole reply again, with its tokens
             return
         raise AIUnavailable(BUSY_MESSAGE)
+
+
+def _usage(model: str, counted: UsageMetadataCallbackHandler) -> CallUsage:
+    found = counted.usage_metadata.values()
+    return CallUsage(
+        model,
+        input_tokens=sum(u.get("input_tokens", 0) for u in found),
+        output_tokens=sum(u.get("output_tokens", 0) for u in found),
+    )
 
 
 class GeminiEmbedder:

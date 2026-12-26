@@ -3,6 +3,7 @@
 export const keys = {
   me: () => ["me"] as const,
   adminUsers: () => ["admin", "users"] as const,
+  adminUsage: (days: number) => ["admin", "usage", days] as const,
   courses: () => ["courses"] as const,
   course: (courseId: string) => ["courses", courseId] as const,
   materials: (courseId: string) => ["courses", courseId, "materials"] as const,

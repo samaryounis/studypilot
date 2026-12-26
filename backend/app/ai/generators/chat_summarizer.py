@@ -88,7 +88,7 @@ class ChatSummarizer:
             messages=wrap_untrusted("CHAT", "\n\n".join(blocks)),
         )
         summary = await self.llm.generate_structured(
-            "chat", ChatSummaryLLM, rendered, prompt_version=version
+            "chat", ChatSummaryLLM, rendered, prompt_version=version, feature="summary"
         )
         summary.deadlines = summary.deadlines[:MAX_ITEMS]
         summary.action_items = summary.action_items[:MAX_ITEMS]

@@ -3,6 +3,7 @@ topics from its outline, then repairs the answer (app.domain.roadmap) so the
 topics are always in order, never overlap, and cover every content slide."""
 
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.ai.guards import clamp_text, wrap_untrusted
 from app.ai.llm import LLMClient
@@ -43,7 +44,12 @@ class RoadmapGenerator:
         self.prompts = prompts
 
     async def generate(
-        self, course_name: str, file_name: str, outline: list[OutlinePage]
+        self,
+        course_name: str,
+        file_name: str,
+        outline: list[OutlinePage],
+        *,
+        course_id: UUID | None = None,
     ) -> RoadmapDraft:
         """Raises AIUnavailable when the AI is busy (the caller retries later)."""
         content = content_pages(outline)
@@ -61,7 +67,12 @@ class RoadmapGenerator:
             outline=wrap_untrusted("OUTLINE", f"Course: {course_name}\nFile: {file_name}\n{lines}"),
         )
         answer = await self.llm.generate_structured(
-            "bulk", RoadmapLLM, messages, prompt_version=version
+            "bulk",
+            RoadmapLLM,
+            messages,
+            prompt_version=version,
+            feature="roadmap",
+            course_id=course_id,
         )
         plans = [
             TopicPlan(

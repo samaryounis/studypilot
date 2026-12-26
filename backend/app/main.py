@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.ai.embeddings import build_embedder
 from app.ai.llm import build_llm
+from app.ai.usage import MeteredEmbedder, UsageLog
 from app.api.router import api_router
 from app.core.auth_admin import (
     AuthAdmin,
@@ -58,8 +59,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_engine_from_settings(settings)
         app.state.session_factory = create_session_factory(engine)
-        app.state.embedder = build_embedder(settings)
+        # The AI usage log writes on a few connections of its own: AI calls
+        # wait for their row to be written, and on a busy moment the requests
+        # making them could hold every connection of the main pool.
+        usage_engine = create_engine_from_settings(settings, pool_size=1, max_overflow=2)
+        usage_log = UsageLog(create_session_factory(usage_engine), settings.ai_prices)
+        app.state.embedder = MeteredEmbedder(build_embedder(settings), usage_log)
         app.state.llm = build_llm(settings)
+        app.state.llm.usage_sink = usage_log
         app.state.storage = await build_storage(settings)
         app.state.auth_admin = build_auth_admin(settings)
         app.state.jwt_verifier = (
@@ -96,6 +103,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if isinstance(app.state.storage, SupabaseStorage):
             await app.state.storage.aclose()
         await engine.dispose()
+        await usage_engine.dispose()
 
     app = FastAPI(
         title="StudyPilot API",

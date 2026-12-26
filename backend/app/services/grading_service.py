@@ -61,6 +61,9 @@ class GradingService:
             student_answer=answer_text or "",
             source_text=source.text if source else question.reference_answer,
             source_label=source_label,
+            course_id=getattr(
+                question, "course_id", None
+            ),  # for the usage log; exam copies have none
         )
         return GradeOutcome(
             grade.verdict,

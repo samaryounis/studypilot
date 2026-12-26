@@ -254,7 +254,7 @@ async def test_a_failed_reading_is_tried_again(client, monkeypatch):
     course_id = await _course(client)
     calls = []
 
-    async def busy(self, files):
+    async def busy(self, files, **_):
         calls.append(len(files))
         raise jobs.AIUnavailable("busy")
 

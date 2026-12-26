@@ -19,6 +19,7 @@ the finished answer, so the final result can replace the preview.
 
 import re
 from collections.abc import AsyncIterator, Sequence
+from typing import Any
 from uuid import UUID
 
 from app.ai.guards import clamp_text, neutralize_delimiters, verify_markers, wrap_untrusted
@@ -28,6 +29,7 @@ from app.ai.rag.citations import CitationBuilder
 from app.ai.rag.context_builder import ContextBuilder
 from app.ai.rag.retriever import HybridRetriever, passes_gate
 from app.ai.schemas import ConversationLLM, GroundedAnswerLLM, StandaloneQuestionLLM
+from app.ai.usage import Feature
 from app.core.errors import AppError
 from app.core.types import AnswerDraft, ChatTurn, GroundedResult, SourceBundle
 from app.domain.small_talk import small_talk_reply
@@ -107,9 +109,10 @@ class GroundedAnswerer:
         course_ids: Sequence[UUID],
         material_id: UUID | None = None,
         history: Sequence[ChatTurn] = (),
+        feature: Feature = "chat",
     ) -> GroundedResult:
         """The checked answer, without the previews."""
-        async for item in self.stream(question, course_ids, material_id, history):
+        async for item in self.stream(question, course_ids, material_id, history, feature):
             if isinstance(item, GroundedResult):
                 return item
         raise AssertionError("stream() always ends with a GroundedResult")
@@ -120,19 +123,25 @@ class GroundedAnswerer:
         course_ids: Sequence[UUID],
         material_id: UUID | None = None,
         history: Sequence[ChatTurn] = (),
+        feature: Feature = "chat",
     ) -> AsyncIterator[AnswerDraft | GroundedResult]:
+        """feature: what the AI calls are logged as ("ask" for the admin's
+        search page)."""
         # "hi", "thanks": answered at once, without searching or the AI.
         quick = small_talk_reply(question)
         if quick is not None:
             yield GroundedResult(status="chat", answer=quick, citations=[], prompt_version=None)
             return
+        usage = {"feature": feature, "course_id": course_ids[0] if len(course_ids) == 1 else None}
         history_block = render_history(history)
         language = _language(question, history)
-        query = await self._standalone_question(question, history_block) if history else question
+        query = (
+            await self._standalone_question(question, history_block, usage) if history else question
+        )
         retrieval = await self.retriever.retrieve(query, course_ids, material_id=material_id)
         if not passes_gate(retrieval, self.min_similarity):
             # Nothing relevant: small talk gets a reply, anything else not-found.
-            yield await self._small_talk_or_not_found(question, history_block, language)
+            yield await self._small_talk_or_not_found(question, history_block, language, usage)
             return
 
         bundle = self.context.build(retrieval.chunks, self.max_context_tokens)
@@ -147,7 +156,7 @@ class GroundedAnswerer:
         for _ in range(2):
             llm_result: GroundedAnswerLLM | None = None
             async for item in self.llm.stream_structured(
-                "chat", GroundedAnswerLLM, messages, prompt_version=version
+                "chat", GroundedAnswerLLM, messages, prompt_version=version, **usage
             ):
                 if isinstance(item, GroundedAnswerLLM):
                     llm_result = item
@@ -158,15 +167,17 @@ class GroundedAnswerer:
             if result is not None:
                 if result.status == "not_found":
                     result = await self._small_talk_or_not_found(
-                        question, history_block, language, version
+                        question, history_block, language, usage, version
                     )
                 yield result
                 return
         # Two answers with no real citation: often small talk ("hi") that hit a
         # keyword in the slides. Let P7 decide; it never answers a real question.
-        yield await self._small_talk_or_not_found(question, history_block, language, version)
+        yield await self._small_talk_or_not_found(question, history_block, language, usage, version)
 
-    async def _standalone_question(self, question: str, history_block: str) -> str:
+    async def _standalone_question(
+        self, question: str, history_block: str, usage: dict[str, Any]
+    ) -> str:
         """The follow-up rewritten to stand alone, for retrieval only. If the AI
         is busy or returns nothing, the message itself is searched."""
         messages, version = self.prompts.render(
@@ -176,7 +187,7 @@ class GroundedAnswerer:
         )
         try:
             result = await self.llm.generate_structured(
-                "chat", StandaloneQuestionLLM, messages, prompt_version=version
+                "chat", StandaloneQuestionLLM, messages, prompt_version=version, **usage
             )
         except AppError:
             return question
@@ -202,7 +213,12 @@ class GroundedAnswerer:
         )
 
     async def _small_talk_or_not_found(
-        self, question: str, history_block: str, language: str, version: str | None = None
+        self,
+        question: str,
+        history_block: str,
+        language: str,
+        usage: dict[str, Any],
+        version: str | None = None,
     ) -> GroundedResult:
         messages, p7_version = self.prompts.render(
             CONVERSATION_PROMPT,
@@ -212,7 +228,7 @@ class GroundedAnswerer:
         )
         try:
             verdict = await self.llm.generate_structured(
-                "chat", ConversationLLM, messages, prompt_version=p7_version
+                "chat", ConversationLLM, messages, prompt_version=p7_version, **usage
             )
         except AppError:  # AI busy: the fixed message is still a correct reply
             return self._not_found(question, version)

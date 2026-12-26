@@ -1427,6 +1427,10 @@ Why separate from quizzes: attempts also come from exams and reviews.)
 
   usage_by_user(course_id, from, to)               → list[dict]       Admin usage table.
 
+(Built: record, and usage_by_user summed per person, feature and model with the person's
+name. count_since is not built: the daily limits count each feature's own rows, see
+UsageService.)
+
 
 
 
@@ -1926,6 +1930,15 @@ structured output, token counting, and usage logging are done once.
 
  _record_usage(...)                   → None              Writes to llm_usage
                                                           through UsageRepository .
+
+(Built: generate_structured and stream_structured take feature and course_id as keywords.
+Who asked is not a parameter: the sign-in check notes the student once per request
+(core/asker.py), and the background work the request starts sees the same student, so
+dozens of functions don't carry a user_id only for the log; work nobody asked for, such
+as catching up after a restart, has none. _record_usage hands each attempt to UsageLog
+(ai/usage.py), which writes it in its own short transaction on a small pool of its own,
+so busy requests can't hold every connection while their calls wait to be logged.
+MeteredEmbedder logs embeddings as "embed", with tokens estimated at 4 characters each.)
 
 
 
@@ -3461,7 +3474,9 @@ integration/test_summary_service.py        Window filtering, class-wide summary
 
 api/test_isolation.py                      Two users, every personal endpoint and
                                            tool: user B can never read or change
-                                           user A's data.
+                                           user A's data. (Built: a classmate and
+                                           a stranger, a whole-database check, and
+                                           a guard over every id a route takes.)
 
 api/test_permissions.py                    Student versus admin rules; non-
                                            members receive 404 .
@@ -3656,6 +3671,8 @@ M5 Agent chat               models/chat , migration 0008, chat_repo ,
                                  with P3, summary_service , router summaries ,
                                  jobs/retention ; isolation tests; web: ImportBox ,
                                  SummaryPanel ; admin usage page
+
+(Built: all of M6; the isolation tests and the admin usage page came last, after F9.)
 
 
 

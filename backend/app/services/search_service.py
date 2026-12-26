@@ -52,7 +52,9 @@ class SearchService:
     async def ask(self, user_id: UUID, req: AskRequest) -> AskResponse:
         """A grounded answer with citations, or the fixed not-found message."""
         course_ids = await self._resolve_courses(user_id, req.course_id)
-        result = await self.answerer.answer(req.question, course_ids, material_id=req.material_id)
+        result = await self.answerer.answer(
+            req.question, course_ids, material_id=req.material_id, feature="ask"
+        )
         return AskResponse(
             status=result.status,
             answer=result.answer,

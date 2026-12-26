@@ -105,14 +105,14 @@ async def _read(app: FastAPI, paper_id: UUID) -> None:
         paper = await PastPaperRepository(session).get(paper_id)
         if paper is None or paper.status != "reading":
             return
-        stored = list(paper.files)
+        stored, course_id = list(paper.files), paper.course_id
     files = [
         PaperFile(await app.state.storage.download(f["path"]), f["mime"], f.get("pages", 1))
         for f in stored
     ]
     reader = PastPaperReader(app.state.llm, PromptRegistry())
     try:
-        reading = await _again_when_busy(lambda: reader.read(files))
+        reading = await _again_when_busy(lambda: reader.read(files, course_id=course_id))
     except AIUnavailable:
         await _fail(app, paper_id, ("reading",), READ_FAILED)
         return

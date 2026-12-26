@@ -8,6 +8,7 @@ from app.ai.guards import clamp_text, wrap_untrusted
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.schemas import FlashcardBatchLLM
+from app.ai.usage import course_of
 from app.db.models import Chunk
 
 PROMPT = "p9_flashcards"
@@ -65,7 +66,12 @@ class FlashcardGenerator:
             sources=wrap_untrusted("SOURCE", "\n\n".join(blocks)),
         )
         answer = await self.llm.generate_structured(
-            "bulk", FlashcardBatchLLM, messages, prompt_version=version
+            "bulk",
+            FlashcardBatchLLM,
+            messages,
+            prompt_version=version,
+            feature="flashcards",
+            course_id=course_of(labels.values()),
         )
 
         seen = {_norm(f) for f in existing_fronts}

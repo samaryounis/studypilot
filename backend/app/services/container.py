@@ -42,6 +42,7 @@ from app.repositories.study_session_repo import StudySessionRepository
 from app.repositories.summary_repo import SummaryRepository
 from app.repositories.task_repo import TaskRepository
 from app.repositories.topic_repo import TopicRepository
+from app.repositories.usage_repo import UsageRepository
 from app.services.access_service import AccessService
 from app.services.admin_service import AdminService
 from app.services.chat_service import ChatService
@@ -413,4 +414,11 @@ class ServiceContainer:
 
     @cached_property
     def admin(self) -> AdminService:
-        return AdminService(self.allowed_users, self.auth_admin, self.settings.admin_email_set)
+        return AdminService(
+            self.allowed_users,
+            self.auth_admin,
+            self.settings.admin_email_set,
+            UsageRepository(self.session),
+            self.accounts,
+            self.clock,
+        )

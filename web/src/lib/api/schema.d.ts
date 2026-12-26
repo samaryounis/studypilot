@@ -29,6 +29,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Usage
+         * @description Who used the AI how much: the last `days` days, today included.
+         */
+        get: operations["usage_api_v1_admin_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -3944,6 +3964,19 @@ export interface components {
              */
             type: "mcq" | "true_false" | "short" | "multi";
         };
+        /** UsageModelOut */
+        UsageModelOut: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string;
+            /** Output Tokens */
+            output_tokens: number;
+        };
         /**
          * UsageOut
          * @description Today's use against the daily limits. A limit of None means no limit
@@ -3958,6 +3991,58 @@ export interface components {
             quizzes_limit: number | null;
             /** Quizzes Used */
             quizzes_used: number;
+        };
+        /**
+         * UsagePersonOut
+         * @description One person's AI calls in the period. user_id None: work nobody asked
+         *     for (such as catching up after a restart).
+         */
+        UsagePersonOut: {
+            /** By Feature */
+            by_feature: {
+                [key: string]: number;
+            };
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Email */
+            email: string | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /**
+             * Last Used At
+             * Format: date-time
+             */
+            last_used_at: string;
+            /** Name */
+            name: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** User Id */
+            user_id: string | null;
+        };
+        /** UsageReportOut */
+        UsageReportOut: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Days */
+            days: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Models */
+            models: components["schemas"]["UsageModelOut"][];
+            /** Output Tokens */
+            output_tokens: number;
+            /** People */
+            people: components["schemas"]["UsagePersonOut"][];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -4131,6 +4216,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+        };
+    };
+    usage_api_v1_admin_usage_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UsageReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

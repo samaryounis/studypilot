@@ -15,6 +15,7 @@ from app.ai.guards import wrap_untrusted
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
 from app.ai.schemas import AnswerCheckBatchLLM
+from app.ai.usage import course_of
 from app.core.types import QuestionDraft, ScoredChunk
 
 logger = logging.getLogger(__name__)
@@ -78,7 +79,12 @@ class AnswerChecker:
             ),
         )
         result = await self.llm.generate_structured(
-            "bulk", AnswerCheckBatchLLM, messages, prompt_version=version
+            "bulk",
+            AnswerCheckBatchLLM,
+            messages,
+            prompt_version=version,
+            feature="quiz_gen",
+            course_id=course_of(s.chunk for s in sources.values()),
         )
         found = {c.id.strip(): c for c in result.checks}
         out = Checked()

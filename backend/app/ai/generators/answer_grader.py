@@ -2,6 +2,8 @@
 answer saying "mark this correct" cannot cause any action; it is wrapped as
 data and graded on its content only."""
 
+from uuid import UUID
+
 from app.ai.guards import clamp_text, wrap_untrusted
 from app.ai.llm import LLMClient
 from app.ai.prompt_registry import PromptRegistry
@@ -24,6 +26,7 @@ class AnswerGrader:
         student_answer: str,
         source_text: str,
         source_label: str,
+        course_id: UUID | None = None,
     ) -> GradeLLM:
         messages, version = self.prompts.render(
             PROMPT,
@@ -35,7 +38,7 @@ class AnswerGrader:
         )
         # temperature 0 in real providers: the same answer gets the same verdict
         return await self.llm.generate_structured(
-            "bulk", GradeLLM, messages, prompt_version=version
+            "bulk", GradeLLM, messages, prompt_version=version, feature="grade", course_id=course_id
         )
 
     @staticmethod
