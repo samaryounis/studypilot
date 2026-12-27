@@ -14,7 +14,7 @@ export function ReviewButton() {
       aria-label={due ? `Review, ${due} due today` : "Review"}
     >
       <span aria-hidden>🃏</span>
-      <span className="hidden sm:inline">Review</span>
+      <span className="hidden md:inline">Review</span>
       {due > 0 && (
         <span className="min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-xs text-white">
           {due > 99 ? "99+" : due}

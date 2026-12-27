@@ -13,9 +13,10 @@ const DAY = new Intl.DateTimeFormat("en", {
 });
 
 /**
- * "4-day streak" in the header. A day counts when you finish a quiz or mock
- * exam, review 10 cards, or study for 10 minutes (spec §5.6). Opens to show
- * the last seven days, what is left today, and a link to the stats page.
+ * "4-day streak" in the header (just "4" below tablet width). A day counts
+ * when you finish a quiz or mock exam, review 10 cards, or study for 10
+ * minutes (spec §5.6). Opens to show the last seven days, what is left today,
+ * and a link to the stats page.
  */
 export function StreakBadge() {
   const streak = useStreak();
@@ -43,6 +44,7 @@ export function StreakBadge() {
   if (!streak.data) return null;
   const { current, longest, today_done, today, week } = streak.data;
   const active = week.filter((d) => d.active).length;
+  const label = current > 0 ? `${current}-day streak` : "Start a streak";
 
   return (
     <div ref={box} className="relative">
@@ -50,6 +52,7 @@ export function StreakBadge() {
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
+        aria-label={label}
         className={cn(
           "flex items-center gap-1.5 rounded-full px-3 py-[7px] text-[13px] font-bold transition-colors",
           current > 0
@@ -58,7 +61,9 @@ export function StreakBadge() {
         )}
       >
         <FlameIcon />
-        {current > 0 ? `${current}-day streak` : "Start a streak"}
+        {/* Just the number on a narrow screen, so the header's top row fits. */}
+        <span className="md:hidden">{current}</span>
+        <span className="hidden md:inline">{label}</span>
       </button>
       {open && (
         <div className="absolute end-0 top-full z-30 mt-2 w-64 rounded-[18px] bg-white p-4 shadow-[0_12px_40px_rgb(20_33_61/0.16)] ring-1 ring-stone-200">

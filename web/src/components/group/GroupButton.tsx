@@ -9,7 +9,7 @@ export function GroupButton() {
       aria-label="Group chat"
     >
       <span aria-hidden>💬</span>
-      <span className="hidden sm:inline">Group</span>
+      <span className="hidden md:inline">Group</span>
     </Link>
   );
 }
